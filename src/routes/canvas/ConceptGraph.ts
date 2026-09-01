@@ -1,33 +1,23 @@
-import type { Class, Link, Node} from '$lib/server/db/schema';
-import { katexExtension, getVirtualElementSize, makeCssFromClassArray, addStyleElement, htmlToSprite, getLink, getAllNodeLinks} from './Canvas.ts';
-import showdown from 'showdown';
+import type {Class, Link, Node} from '$lib/server/db/schema';
+import { katexExtension, getVirtualElementSize, makeCssFromClassArray, addStyleElement, htmlToSprite, createNodesHtmlElement, createNodeHtmlElement, addNodeElementData} from './htmlElement.ts';
+import {getLink, getAllNodeLinks} from './data.ts';
+import { selectNode } from './nodeSelection.ts';
+
+import { global } from "../global.svelte.js";
 
 
 export class ConceptGraph {
-    sourceNodeSelected : Set<Node>;
-    targetNodeSelected : Set<Node>;
     imgLoadedElement : Map<string, HTMLImageElement>;
+    nodeElement : Map<number, HTMLElement>;
 
-    data : Object;
     graph : Object;
 
     ForceGraph3D : Object;
     THREE : Object;
 
-    converter : Object;
-
-    constructor(data) {
-        this.sourceNodeSelected = new Set();
-        this.targetNodeSelected = new Set();
+    constructor() {
         this.imgLoadedElement = new Map();
-
-        this.data = data;
-
-        this.converter = new showdown.Converter({
-            extensions: [
-                katexExtension(),
-            ]
-        });
+        this.nodeElement = new Map();
     }
 
     async draw(container){
@@ -35,16 +25,19 @@ export class ConceptGraph {
         this.ForceGraph3D = (await import('3d-force-graph')).default;
         this.graph = new this.ForceGraph3D(container);
         const wait = (msec) => new Promise((resolve, _) => {
-                setTimeout(resolve, msec);
+            setTimeout(resolve, msec);
         });
 
-        addStyleElement(makeCssFromClassArray(this.data.classes));
+        addStyleElement(makeCssFromClassArray(global.data.classes));
+        this.nodeElement = createNodesHtmlElement(global.data.nodes);
+
         this.update();
 
         (async () => {
-         await wait(2000);
-         this.loadALlNodesImgAndUpdateGraph(this.data.nodes);
-         })();
+            await wait(2000);
+            this.loadALlNodesImgAndUpdateGraph(global.data.nodes);
+        })();
+
     }
 
     private update(){
@@ -53,34 +46,27 @@ export class ConceptGraph {
         this.graph.d3Force("link")
         .distance( (d) => this.setLinkStrength(d));
 
-        this.graph.graphData(this.data)
+        this.graph.graphData(global.data)
         //.backgroundColor("rgb(225,225,225)")
-        .linkColor("rgb(255,0,0)")
+        //.linkColor("rgb(255,0,0)")
         .linkWidth(0)
         .linkOpacity(0.2)
-        .onNodeClick(this.selectNode.bind(this))
+        .onNodeClick(selectNode)
         .nodeThreeObject(node => {
-            node.element = document.createElement('div');
+            if(!this.nodeElement.has(node.id)){
+                let el = createNodeHtmlElement(node);
+                this.nodeElement.set(node.id, el);
+            }
+            else{
+                addNodeElementData(node, this.nodeElement.get(node.id));
+            }
 
-            this.addSpecificElementData(node);
-
-            this.addSelectedClasses(node);
-            node.element.classList.add(node.type);
-            node.element.classList.add(node.class);
-            node.element.classList.add("node");
-
-            if(node.element) node.element.remove();
-
-            const {width, height} = getVirtualElementSize(node.element);
-
-            const htmlsprite = htmlToSprite(this.THREE, node.element);
+            let el = this.nodeElement.get(node.id);
+            const {width, height} = getVirtualElementSize(el);
+            const htmlsprite = htmlToSprite(this.THREE, el);
             htmlsprite.scale.set(width * size, height*size);
             return htmlsprite;
         });
-    }
-
-    private makeNodeHTMLElement(node){
-
     }
 
     private loadALlNodesImgAndUpdateGraph(nodes : [Node]){
@@ -95,24 +81,26 @@ export class ConceptGraph {
         let img = new Image;
         img.src = node.data;
         img.onload = (() => {
-            this.imgLoadedElement.set(node.data, img);
-            this.update(img)
+            this.nodeElement.get(node.id).appendChild(img);
+            this.update();
         });
     }
 
     private setLinkStrength(d) // Remove from class
     {
-        let sourcelvl = this.data.classes.find(obj => obj.name === d.source.class).lvl;
-        let targetlvl = this.data.classes.find(obj => obj.name === d.target.class).lvl;
+        let sourceNode = global.data.nodes.find(node => node.id == d.source.id);
+        let targetNode = global.data.nodes.find(node => node.id == d.target.id);
+
+        let sourcelvl = global.data.classes.find(obj => obj.name === sourceNode.class).lvl;
+        let targetlvl = global.data.classes.find(obj => obj.name === targetNode.class).lvl;
 
         const max_level = Math.max(sourcelvl, targetlvl);
 
-        const sourceWidth = d.target.element.getBoundingClientRect().width;
-        const sourceHeight = d.target.element.getBoundingClientRect().height;
+        const sourceWidth = this.nodeElement.get(targetNode.id).getBoundingClientRect().width;
+        const sourceHeight = this.nodeElement.get(targetNode.id).getBoundingClientRect().height;
 
-        const targetWidth = d.target.element.getBoundingClientRect().width;
-        const targetHeight = d.target.element.getBoundingClientRect().height;
-
+        const targetWidth = this.nodeElement.get(sourceNode.id).getBoundingClientRect().width;
+        const targetHeight = this.nodeElement.get(sourceNode.id).getBoundingClientRect().height;
 
         const sourceMaxSize = Math.max(sourceWidth, sourceHeight);
         const targetMaxSize = Math.max(targetWidth, targetHeight);
@@ -130,134 +118,19 @@ export class ConceptGraph {
         return (levelStrength * 20);
     }
 
-    private addSpecificElementData(node : Node){
-        if(node.type === "text")
-            {
-                node.element.textContent = node.data;
-            }
-            else if (node.type === "latex"){
-                let html = katex.renderToString(node.data, { displayMode: true, throwOnError: false });
-                node.element.innerHTML = html;
-            }
-            else if (node.type === "md"){
-                let html = this.converter.makeHtml(node.data);
-                node.element.innerHTML = html;
-            }
-            else if (node.type === "img"){
-                let imgLoaded = this.imgLoadedElement.get(node.data);
 
-                if(imgLoaded )
-                    node.element = imgLoaded.cloneNode();
-            }
+    public highlightSourceNode(node){
+        this.nodeElement.get(node.id).classList.add("sourceSelected");
+    }
+    public nonHighlightSourceNode(node){
+        this.nodeElement.get(node.id).classList.remove("sourceSelected");
     }
 
-    private addSelectedClasses(node : Node){
-        if(this.sourceNodeSelected.has(node)) node.element.classList.add("sourceSelected");
-        if(this.targetNodeSelected.has(node)) node.element.classList.add("targetSelected");
+    public highlightTargetNode(node){
+        this.nodeElement.get(node.id).classList.add("targetSelected");
     }
-
-    private selectNode(node, event){
-        if(event.ctrlKey){
-            if(event.shiftKey)
-                if(this.targetNodeSelected.has(node))
-                    this.removeFromTarget(node);
-            else
-                this.addToTarget(node);
-            else // !event.shiftKey
-                if(this.sourceNodeSelected.has(node))
-                    this.removeFromSource(node);
-            else
-                this.addToSource(node);
-        }
-        else{
-            if(event.shiftKey){
-                if(this.targetNodeSelected.has(node))
-                    this.removeFromTarget(node);
-                else{
-                    this.targetNodeSelected.forEach(this.nonHighlightTargetNode);
-                    this.targetNodeSelected.clear();
-                    this.addToTarget(node);
-                }
-            }
-            else{
-                if(this.sourceNodeSelected.has(node))
-                    this.removeFromSource(node);
-                else{
-                    this.sourceNodeSelected.forEach(this.nonHighlightSourceNode);
-                    this.sourceNodeSelected.clear();
-                    this.addToSource(node);
-                }
-            }
-        }
-    }
-
-    private highlightSourceNode(node){
-        node.element.classList.add("sourceSelected");
-    }
-    private nonHighlightSourceNode(node){
-        node.element.classList.remove("sourceSelected");
-    }
-
-    private highlightTargetNode(node){
-        node.element.classList.add("targetSelected");
-    }
-    private nonHighlightTargetNode(node){
-        node.element.classList.remove("targetSelected");
-    }
-
-    private addToSource(node){
-        this.sourceNodeSelected.add(node);
-        this.removeFromTarget(node);
-        this.highlightSourceNode(node);
-    }
-    private removeFromSource(node){
-        this.sourceNodeSelected.delete(node);
-        this.nonHighlightSourceNode(node);
-    }
-
-    private addToTarget(node){
-        this.targetNodeSelected.add(node);
-        this.removeFromSource(node);
-        this.highlightTargetNode(node);
-    }
-    private removeFromTarget(node){
-        this.targetNodeSelected.delete(node);
-        this.nonHighlightTargetNode(node);
-    }
-
-
-    public makeLinks(){
-        for(const sourceNode of this.sourceNodeSelected){
-            for(const targetNode of this.targetNodeSelected){
-                const link = getLink(this.data.links, sourceNode, targetNode)
-                if(link !== undefined)
-                    this.data.links.splice(link, 1)
-                else
-                    this.data.links.push({source : sourceNode, target: targetNode, type: "", data: ""})
-            }
-        }
-
-        this.update();
-    }
-
-    private deleteNode(node){
-        for(let i = 0; i < this.data.nodes.length; i++)
-        if(node.id === data.nodes[i].id){
-            this.data.nodes.splice(i, 1);
-
-            for(const j of this.getAllNodeLinks(this.data.links, node).reverse()){
-                this.data.links.splice(j, 1);
-            }
-        }
-    }
-
-    public deleteSelectedNodes(){
-        for(let node of this.sourceNodeSelected)
-            deleteNode(node);
-
-        this.sourceNodeSelected.clear();
-
-        update();
+    public nonHighlightTargetNode(node){
+        this.nodeElement.get(node.id).classList.remove("targetSelected");
     }
 
 }

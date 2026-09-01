@@ -1,11 +1,12 @@
 <script lang="ts">
-    let { data } = $props();
-
+    import { global } from "./global.svelte.js";
     import Canvas from "./canvas/Canvas.svelte";
     import Editor from "./Editor.svelte";
-    import { global } from "./global.svelte.js";
+
+    let { data } = $props();
+    global.data = data;
 </script>
 
 <Editor></Editor>
-<Canvas {data}></Canvas>
+<Canvas></Canvas>
 <button onclick={() => global.showEditor = !global.showEditor}>switch</button>

@@ -1,5 +1,18 @@
 <script lang="ts">
     import { global } from "./global.svelte.js";
+
+    let textarea : HTMLTextAreaElement;
+
+
+    function closeEditor(){
+        global.showEditor = false; 
+        global.editedNode = undefined;
+    }
+    function updateNodeData(){
+        global.editedNode.data = textarea.value;
+        global.conceptGraph.update();
+        global.editedNode = undefined;
+    }
 </script>
 
 <style>
@@ -23,7 +36,8 @@
 
 <div style:display={global.showEditor ? "block" : "none"} id="modal">
     <div id="editor">
-        <textarea>aaaaa</textarea>
-        <button onclick={() => global.showEditor = false}>close</button>
+        <textarea bind:this={textarea}>{global.editorData}</textarea>
+        <button onclick={() => {updateNodeData();closeEditor();}}>Valider</button>
+        <button onclick={() => {closeEditor();}}>Annuler</button>
     </div>
 </div>

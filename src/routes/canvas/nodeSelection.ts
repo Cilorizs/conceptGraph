@@ -1,6 +1,12 @@
 import { global } from "../global.svelte.js";
 
 export function selectNode(node, event){
+    if(event.altKey){
+        global.showEditor = true;
+        global.editedNode = node;
+        global.editorData = node.data;
+    }
+
     if(event.ctrlKey){
         if(event.shiftKey)
             if(global.selectedNode.targets.has(node))
@@ -18,7 +24,7 @@ export function selectNode(node, event){
             if(global.selectedNode.targets.has(node))
                 removeFromTarget(node);
             else{
-                global.selectedNode.targets.forEach(global.conceptGraph.nonHighlightTargetNode);
+                global.selectedNode.targets.forEach((node) => { global.conceptGraph.nonHighlightTargetNode(node)});
                 global.selectedNode.targets.clear();
                 addToTarget(node);
             }
@@ -27,7 +33,7 @@ export function selectNode(node, event){
             if(global.selectedNode.sources.has(node))
                 removeFromSource(node);
             else{
-                global.selectedNode.sources.forEach(global.conceptGraph.nonHighlightSourceNode);
+                global.selectedNode.sources.forEach((node) => { global.conceptGraph.nonHighlightSourceNode(node)});
                 global.selectedNode.sources.clear();
                 addToSource(node);
             }

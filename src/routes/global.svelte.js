@@ -1,3 +1,11 @@
 export let global = $state({
-    showEditor : false
+    data : undefined,
+    conceptGraph : undefined,
+    selectedNode : {
+        sources : new Set(),
+        targets : new Set()
+    },
+    showEditor : false,
+    editorData : "",
+    editedNode : undefined
 })

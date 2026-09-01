@@ -3,7 +3,7 @@ import { sql, type InferSelectModel } from "drizzle-orm"
 
 export const nodesTable = sqliteTable("Nodes", {
     id: integer().primaryKey({autoIncrement: true}),
-    type: text({enum: ["md","text","latex","img","audio", "3dgs"<F2>]}).notNull(),
+    type: text({enum: ["md","text","latex","img","audio", "3dgs"]}).notNull(),
     data: text(),
     tags: text(),
     class: text().notNull(),
@@ -20,6 +20,11 @@ export const classesTable = sqliteTable("Classes", {
     name: text().notNull(),
     lvl: text().notNull(),
     style: text()
+});
+
+export const sqliteSequenceTable = sqliteTable("sqlite_sequence", {
+    name: text().notNull(),
+    seq: integer().notNull()
 });
 
 export type Node = InferSelectModel<typeof nodesTable>;

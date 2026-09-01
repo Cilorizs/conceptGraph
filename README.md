@@ -1,6 +1,6 @@
 # TODO
 
-- adding node
+- adding node (use effect on data update ?
 - deselect on click outside
 - gif
 - video

@@ -1,32 +1,33 @@
 <script lang="ts">
 import {onMount} from 'svelte';
 import { ConceptGraph } from './ConceptGraph.ts';
+import {makeLinks} from './links.ts';
+import {deleteSelectedNodes} from './nodeDeletion.ts';
+import {addNode} from './nodeAddition.ts';
+import { global } from '../global.svelte.js';
 
 let graphContainer : HTMLDivElement;
-let { data } = $props();
-
-let conceptGraph : ConceptGraph | undefined = $state();
-let nodeElement = new Map();
 
 onMount( async () => {
-        conceptGraph = new ConceptGraph(data);
-        conceptGraph.draw(graphContainer);
+        global.conceptGraph = new ConceptGraph();
+        global.conceptGraph.draw(graphContainer);
         });
 
+let x = 100;
+
 function handleKeydown(event: KeyboardEvent) {
-    if (event.key === 'L') {
-        conceptGraph.makeLinks();
-    }
-    if (event.key === 'D') {
-        conceptGraph.deleteSelectedNodes();
-    }
+    if(global.showEditor) return;
+    if (event.key === 'L') makeLinks();
+    if (event.key === 'D') deleteSelectedNodes();
+    if (event.key === '+') addNode({id : x++, type : "text", data: "ADDED NODE", tags: "", class: "sub"});
 }
 
 </script>
 
 <style>
 :global  {
-    .node {padding: 1px 4px;
+    .node {
+            padding: 1px 4px;
             border-radius: 4px;
             color : white;
             position: absolute;
@@ -41,7 +42,6 @@ function handleKeydown(event: KeyboardEvent) {
     }
 
     .img{
-        max-height: 200px;
     }
 
     .sourceSelected {
