@@ -5,6 +5,7 @@ export let global = $state({
         sources : new Set(),
         targets : new Set()
     },
+    lastNodeIdClicked : undefined,
     showEditor : false,
     editorData : "",
     editedNode : undefined

@@ -1,7 +1,7 @@
 import type {Class, Link, Node} from '$lib/server/db/schema';
 import { katexExtension, getVirtualElementSize, makeCssFromClassArray, addStyleElement, htmlToSprite, createNodesHtmlElement, createNodeHtmlElement, addNodeElementData} from './htmlElement.ts';
 import {getLink, getAllNodeLinks} from './data.ts';
-import { selectNode } from './nodeSelection.ts';
+import { onNodeClickEvent, selectNode } from './nodeSelection.ts';
 
 import { global } from "../global.svelte.js";
 
@@ -51,7 +51,7 @@ export class ConceptGraph {
         //.linkColor("rgb(255,0,0)")
         .linkWidth(0)
         .linkOpacity(0.2)
-        .onNodeClick(selectNode)
+        .onNodeClick(onNodeClickEvent)
         .nodeThreeObject(node => {
             if(!this.nodeElement.has(node.id)){
                 let el = createNodeHtmlElement(node);
