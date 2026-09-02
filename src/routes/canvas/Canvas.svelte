@@ -5,6 +5,7 @@ import {makeLinks} from './links.ts';
 import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
 import { global } from '../global.svelte.js';
+    import {enhance} from '$app/forms';
 
 let graphContainer : HTMLDivElement;
 
@@ -13,13 +14,11 @@ onMount( async () => {
         global.conceptGraph.draw(graphContainer);
         });
 
-let x = 100;
-
 function handleKeydown(event: KeyboardEvent) {
     if(global.showEditor) return;
     if (event.key === 'L') makeLinks();
     if (event.key === 'D') deleteSelectedNodes();
-    if (event.key === '+') addNode({id : x++, type : "text", data: "ADDED NODE", tags: "", class: "sub"});
+    if (event.key === '+') addNode({id : ++global.data.sqliteSequence[0].seq, type : "text", data: "ADDED NODE", tags: "", class: "sub"});
 }
 
 </script>
@@ -54,5 +53,9 @@ function handleKeydown(event: KeyboardEvent) {
 </style>
 
 <div bind:this={graphContainer} id="3d-graph"></div>
-<button onclick={() => {if(conceptGraph) conceptGraph.makeLinks()}} class="text">aaaa</button>
+<form method="POST" use:enhance>
+<input type="hidden" name="modification" value={JSON.stringify(global.pendingModification)}/>
+<button type="submit" onclick={() => console.log(JSON.stringify(global.pendingModification))}>save</button>
+</form>
+<button onclick={() => console.log(JSON.stringify(global.pendingModification))}>show</button>
 <svelte:window onkeydown={handleKeydown}></svelte:window>

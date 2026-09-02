@@ -5,6 +5,7 @@
 
     let { data } = $props();
     global.data = data;
+    $inspect(global.pendingModification);
 </script>
 
 <Editor></Editor>

@@ -7,9 +7,12 @@ export function deleteNode(nodes : [Node], links : [Link], nodeId : number){
         nodes.splice(i, 1);
 
         for(const j of getAllNodeLinks(links, nodeId).reverse()){
+            global.pendingModification.links.remove.push({source: links[j].source.id, target : links[j].target.id});
             links.splice(j, 1);
         }
     }
+
+    global.pendingModification.nodes.remove.push(nodeId);
 }
 
 export function deleteSelectedNodes(){

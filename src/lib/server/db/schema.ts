@@ -30,3 +30,4 @@ export const sqliteSequenceTable = sqliteTable("sqlite_sequence", {
 export type Node = InferSelectModel<typeof nodesTable>;
 export type Link = InferSelectModel<typeof linksTable>;
 export type Class = InferSelectModel<typeof classesTable>;
+
