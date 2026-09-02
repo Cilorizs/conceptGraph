@@ -3,6 +3,8 @@ import { katexExtension, getVirtualElementSize, makeCssFromClassArray, addStyleE
 import {getLink, getAllNodeLinks} from './data.ts';
 import { onNodeClickEvent, selectNode } from './nodeSelection.ts';
 
+import {editNode} from "./nodeEditing.js";
+
 import { global } from "../global.svelte.js";
 
 
@@ -134,3 +136,12 @@ export class ConceptGraph {
     }
 
 }
+
+function onNodeClickEvent(node : Node, event : PointerEvent){
+    if(node.id == global.lastNodeIdClicked)
+        editNode(node);
+    else
+        global.lastNodeIdClicked = node.id;
+        selectNode(node,event);
+}
+

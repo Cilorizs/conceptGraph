@@ -1,15 +1,4 @@
 import { global } from "../global.svelte.js";
-import {editNode} from "./nodeEditing.js";
-import type {Class, Link, Node} from '$lib/server/db/schema';
-
-export function onNodeClickEvent(node : Node, event : PointerEvent){
-    if(node.id == global.lastNodeIdClicked)
-        editNode(node);
-    else
-        global.lastNodeIdClicked = node.id;
-        selectNode(node,event);
-
-}
 
 export function selectNode(node, event){
 
