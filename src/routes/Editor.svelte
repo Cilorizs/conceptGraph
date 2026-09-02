@@ -28,15 +28,27 @@
 
     #editor {
         border: solid medium black;
-        background-color: blue;
+        background-color: rgb(255,255,255,0.2);
+        border-radius: 10px;
         margin: 10% auto;
         width: 80%;
+        height: 40vw;
+    }
+
+    #textareaEditor{
+        display: block;
+        width: 80%;
+        height: 300px;
+        margin-left: 10%;
+        margin-right: auto;
+        margin-top: 10%;
+        margin-right: auto;
     }
 </style>
 
 <div style:display={global.showEditor ? "block" : "none"} id="modal">
     <div id="editor">
-        <textarea bind:this={textarea}>{global.editorData}</textarea>
+        <textarea bind:this={textarea} id="textareaEditor">{global.editorData}</textarea>
         <button onclick={() => {updateNodeData();closeEditor();}}>Valider</button>
         <button onclick={() => {closeEditor();}}>Annuler</button>
     </div>
