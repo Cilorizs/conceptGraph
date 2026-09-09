@@ -15,17 +15,18 @@ export let global = $state({
         nodes : {
             add : [],
             remove : [],
-            modify : [],
+            modify : new SvelteMap(),
         },
         links : {
-            add : [],
-            remove : [],
-            modify : [],
+            add : new SvelteSet(),
+            remove : new SvelteSet(),
+            modify : new SvelteMap(),
         },
         classes : {
-            add : [],
+            add : new SvelteMap(),
             remove : [],
-            modify : [],
+            modify : new SvelteMap(),
         }
     }
 })
+

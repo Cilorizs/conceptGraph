@@ -29,5 +29,10 @@ export const sqliteSequenceTable = sqliteTable("sqlite_sequence", {
 
 export type Node = InferSelectModel<typeof nodesTable>;
 export type Link = InferSelectModel<typeof linksTable>;
+export type LinkModified = {  // 3dforcegraph modify links source to have a reference to the pointed node instead of its id
+    source : Node
+    target : Node
+    type : string
+    data : string
+}
 export type Class = InferSelectModel<typeof classesTable>;
-

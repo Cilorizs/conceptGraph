@@ -5,6 +5,7 @@
 
     let { data } = $props();
     global.data = data;
+    global.data.classes.push({name : "default", lvl : 1, style :"border: 1px solid white; width: 300px; height: 50px;"});
     $inspect(global.pendingModification);
 </script>
 

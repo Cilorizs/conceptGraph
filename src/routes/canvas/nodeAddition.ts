@@ -1,13 +1,9 @@
 import { global } from "../global.svelte";
+import {addNodeToPendingAddingModification} from "./postModification";
 
-export function addNode(node : Node){
-    global.data.nodes.push(node);
-    global.pendingModification.nodes.add.push({
-        id : node.id,
-        type : node.type,
-        data : node.data,
-        tags : node.tags,
-        class : node.class
-    });
+export function addNode(){
+    let id = ++global.data.sqliteSequence[0].seq;
+    global.data.nodes.push({id : id, type : "text", data: "", tags: "", class: "default"});
+    addNodeToPendingAddingModification(id);
     global.conceptGraph.update();
 }

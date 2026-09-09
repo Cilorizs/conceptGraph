@@ -1,5 +1,5 @@
 import type {Class, Link, Node} from '$lib/server/db/schema';
-import { katexExtension, getVirtualElementSize, makeCssFromClassArray, addStyleElement, htmlToSprite, createNodesHtmlElement, createNodeHtmlElement, addNodeElementData} from './htmlElement.ts';
+import { getVirtualElementSize, makeCssFromClassArray, addStyleElement, htmlToSprite, createNodesHtmlElement, createNodeHtmlElement, addNodeElementData} from './htmlElement.ts';
 import { onNodeClickEvent, selectNode } from './nodeSelection.ts';
 
 import {openEditor} from "./nodeEditing.js";

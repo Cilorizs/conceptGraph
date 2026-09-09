@@ -1,9 +1,22 @@
 # TODO
 
 - modify counter ( why it work ?)
+- make a class to hold pendingModification and unit test it
+- add linkModify
+- save on ctrl S
+- typescript everything
+- remove duplication in modify and remove in pendingModification
+- remove duplication in remove, add and modify for the link in pendingModification
+- make better double click on node
+    - clicking on new target shouldn't open editing menu
+- merge default value in db and code for addNode
+- move updateNodeData in nodeEditing
 - refactor pendingModification to have all mod function at the same place
+- prevent duplicatition in pendingModification
+- bug when removing links
 - deselect on click outside
 - fix md with only $..$
+- make image update on editing
 - gif
 - video
 - ctrl-F

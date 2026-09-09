@@ -19,9 +19,10 @@ export const actions = {
         console.log(s);
         let v = JSON.parse(s);
         console.log(v);
+
         if(v.nodes.add.length != 0) {
             for(const el of v.nodes.add){
-                if(v.nodes.add.length != 0) await db.insert(nodesTable).values(el);
+                if(v.nodes.add.length != 0) await db.insert(nodesTable).values({id : el, type : "text", data : "", tags : "", class : "default"});
             }
         }
         if(v.nodes.modify.length != 0) {
@@ -38,7 +39,8 @@ export const actions = {
 
         if(v.links.add.length != 0) {
             for(const el of v.links.add){
-                if(v.links.add.length != 0) await db.insert(linksTable).values(el);
+                const [ source, target ] = el.split(",").map(x => parseInt(x));
+                if(v.links.add.length != 0) await db.insert(linksTable).values({source : source, target : target, type : "text", data : ""});
             }
         }
         if(v.links.modify.length != 0) {
@@ -53,11 +55,11 @@ export const actions = {
         }
         if(v.links.remove.length != 0) {
             for(const el of v.links.remove){
-                console.log(el);
+                const [ source, target ] = el.split(",").map(x => parseInt(x));
                 await db.delete(linksTable).where(
                     and(
-                        eq(linksTable.source, el.source),
-                        eq(linksTable.target, el.target),
+                        eq(linksTable.source, source),
+                        eq(linksTable.target, target),
                     )
 
                 );

@@ -1,19 +1,13 @@
 <script lang="ts">
     import { global } from "./global.svelte.js";
     import { closeEditor } from "./canvas/nodeEditing.js";
+    import {addEditedNodeToModifyModification} from "./canvas/postModification.js";
 
     let textarea : HTMLTextAreaElement;
 
 function updateNodeData(){
     global.editedNode.data = textarea.value;
-    global.pendingModification.nodes.modify.push({
-id : global.editedNode.id,
-type : global.editedNode.type,
-data : global.editedNode.data,
-tags : global.editedNode.tags,
-class : global.editedNode.class
-}
-);
+    addEditedNodeToModifyModification();
     global.conceptGraph.update();
 }
 
