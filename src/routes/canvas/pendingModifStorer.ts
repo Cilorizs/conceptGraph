@@ -49,20 +49,27 @@ export class PendingModifStorer {
             class : node.class
         });
     }
-    // nodes id need to be serialized to be used as Set key
-    public addLinkToPendingRemoveModification(sourceNodeId : number, targetNodeId : number){
-        this.links.remove.add(`${sourceNodeId},${targetNodeId}`);
-        this.links.add.delete(`${sourceNodeId},${targetNodeId}`);
-    }
 
-    public addLinkToPendingAddModification(sourceNodeId : number, targetNodeId : number){
+    // nodes id need to be serialized to be used as Set key
+    public addLink(sourceNodeId : number, targetNodeId : number){
         this.links.add.add(`${sourceNodeId},${targetNodeId}`);
         this.links.remove.delete(`${sourceNodeId},${targetNodeId}`);
-
     }
 
-    public addLinkToPendingModifiyModification(sourceNodeId : number, targetNodeId : number){
-        // TODO
+    public removeLink(sourceNodeId : number, targetNodeId : number){
+        if(!this.links.add.delete(`${sourceNodeId},${targetNodeId}`))
+            this.links.remove.add(`${sourceNodeId},${targetNodeId}`);
+
+        this.links.modify.delete(`${sourceNodeId},${targetNodeId}`);
+    }
+
+    public modifyLink(link : Link){
+        this.links.modify.set(`${link.source},${link.target}`, {
+            source : link.source,
+            target : link.target,
+            type : link.type,
+            data : link.data,
+        });
     }
 
     public getPendingModification(){
@@ -86,7 +93,7 @@ export class PendingModifStorer {
         stringifiablePendingModification.links.modify = [];
         this.links.modify.forEach((value, key) => {
             stringifiablePendingModification.links.modify.push(
-                {source : key.source, target : key.target, type : value.type, data : value.data});
+                {source : value.source, target : value.target, type : value.type, data : value.data});
         });
 
         stringifiablePendingModification.classes.add = [];
