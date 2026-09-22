@@ -13,7 +13,7 @@ test('no pending modif', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('add node', () => {
+test('Node - add', () => {
     let p = new PendingModifStorer();
 
     p.addNode(2);
@@ -29,7 +29,7 @@ test('add node', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('add node and remove different', () => {
+test('Node - add and remove different', () => {
     let p = new PendingModifStorer();
 
     p.addNode(2);
@@ -44,7 +44,7 @@ test('add node and remove different', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('add node and remove same', () => {
+test('Node - add and remove same', () => {
     let p = new PendingModifStorer();
 
     p.addNode(2);
@@ -59,7 +59,7 @@ test('add node and remove same', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('modify', () => {
+test('Node - modify', () => {
     let p = new PendingModifStorer();
 
     p.modifyNode({ id : 2, type : "md", data : "foo", tags: "", class : "sub" })
@@ -73,7 +73,7 @@ test('modify', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('add and modify', () => {
+test('Node - add and modify', () => {
     let p = new PendingModifStorer();
 
     p.addNode(2);
@@ -88,7 +88,7 @@ test('add and modify', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('modify and remove', () => {
+test('Node - modify and remove', () => {
     let p = new PendingModifStorer();
 
     p.modifyNode({ id : 2, type : "md", data : "foo", tags: "", class : "sub" })
@@ -103,7 +103,7 @@ test('modify and remove', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('modify two times', () => {
+test('Node - modify two times', () => {
     let p = new PendingModifStorer();
 
     p.modifyNode({ id : 2, type : "md", data : "foo", tags: "", class : "sub" })
@@ -118,7 +118,7 @@ test('modify two times', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('add link', () => {
+test('Link - add', () => {
     let p = new PendingModifStorer();
 
     p.addLink(1, 3);
@@ -132,7 +132,7 @@ test('add link', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('add link', () => {
+test('Link - remove link', () => {
     let p = new PendingModifStorer();
 
     p.removeLink(1, 3);
@@ -146,7 +146,7 @@ test('add link', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('add remove link', () => {
+test('Link - add remove', () => {
     let p = new PendingModifStorer();
 
     p.addLink(1, 3);
@@ -161,7 +161,7 @@ test('add remove link', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('add remove and add same link', () => {
+test('Link - add remove and add same', () => {
     let p = new PendingModifStorer();
 
     p.addLink(1, 3);
@@ -177,7 +177,7 @@ test('add remove and add same link', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('modify link', () => {
+test('Link - modify', () => {
     let p = new PendingModifStorer();
 
     p.modifyLink({source : 1, target : 3, type : "text", data : "---"});
@@ -191,7 +191,7 @@ test('modify link', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('modify same link two times', () => {
+test('Link - modify same two times', () => {
     let p = new PendingModifStorer();
 
     p.modifyLink({source : 1, target : 3, type : "text", data : "---"});
@@ -206,7 +206,7 @@ test('modify same link two times', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('modify remove same link', () => {
+test('Link - modify remove same', () => {
     let p = new PendingModifStorer();
 
     p.modifyLink({source : 1, target : 3, type : "text", data : "---"});
