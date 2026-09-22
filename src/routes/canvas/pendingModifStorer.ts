@@ -1,5 +1,5 @@
 import {SvelteMap, SvelteSet} from "svelte/reactivity";
-import type { Node, Link } from "$lib/server/db/schema";
+import type { Node, Link, Class} from "$lib/server/db/schema";
 
 export class PendingModifStorer {
     nodes : {
@@ -13,16 +13,16 @@ export class PendingModifStorer {
         modify : SvelteMap<string, Link>,
     };
     classes : {
-        add : SvelteMap<null, null>,
-        remove : [],
-        modify : SvelteMap<null, null>,
+        add : SvelteSet<String>,
+        remove : SvelteSet<String>,
+        modify : SvelteMap<String, Class>,
     }
 
 
     constructor() {
         this.nodes = { add : [], remove : [], modify : new SvelteMap()};
         this.links = { add : new SvelteSet(), remove : new SvelteSet(), modify : new SvelteMap()};
-        this.classes = { add : new SvelteMap(), remove : [], modify : new SvelteMap()};
+        this.classes = { add : new SvelteSet(), remove : new SvelteSet(), modify : new SvelteMap()};
     }
 
     // nodeId are unique, no need to care about reading an existing node
@@ -52,8 +52,8 @@ export class PendingModifStorer {
 
     // nodes id need to be serialized to be used as Set key
     public addLink(sourceNodeId : number, targetNodeId : number){
-        this.links.add.add(`${sourceNodeId},${targetNodeId}`);
-        this.links.remove.delete(`${sourceNodeId},${targetNodeId}`);
+        if(!this.links.remove.delete(`${sourceNodeId},${targetNodeId}`))
+            this.links.add.add(`${sourceNodeId},${targetNodeId}`);
     }
 
     public removeLink(sourceNodeId : number, targetNodeId : number){
@@ -69,6 +69,26 @@ export class PendingModifStorer {
             target : link.target,
             type : link.type,
             data : link.data,
+        });
+    }
+
+    public addClass(className : string){
+        if(!this.classes.remove.delete(className))
+            this.classes.add.add(className);
+    }
+
+    public removeClass(className : string){
+        if(!this.classes.add.delete(className))
+            this.classes.remove.add(className);
+
+        this.classes.modify.delete(className);
+    }
+
+    public modifyClass(classe : Class){
+        this.classes.modify.set(classe.name, {
+            name : classe.name,
+            lvl : classe.lvl,
+            style : classe.style,
         });
     }
 
@@ -91,16 +111,24 @@ export class PendingModifStorer {
             stringifiablePendingModification.links.remove.push(e);
         });
         stringifiablePendingModification.links.modify = [];
-        this.links.modify.forEach((value, key) => {
+        this.links.modify.forEach((value, _) => {
             stringifiablePendingModification.links.modify.push(
                 {source : value.source, target : value.target, type : value.type, data : value.data});
         });
 
         stringifiablePendingModification.classes.add = [];
+        this.classes.add.forEach((e) => {
+            stringifiablePendingModification.classes.add.push(e);
+        });
         stringifiablePendingModification.classes.remove = [];
+        this.classes.remove.forEach((e) => {
+            stringifiablePendingModification.classes.remove.push(e);
+        });
         stringifiablePendingModification.classes.modify = [];
-
+        this.classes.modify.forEach((value, _) => {
+            stringifiablePendingModification.classes.modify.push(
+                {name : value.name, lvl : value.lvl, style : value.style});
+        });
         return stringifiablePendingModification;
     }
 }
-
