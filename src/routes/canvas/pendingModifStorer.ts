@@ -92,6 +92,20 @@ export class PendingModifStorer {
         });
     }
 
+    public clear(){
+        this.nodes.add = [];
+        this.nodes.remove = [];
+        this.nodes.modify.clear();
+
+        this.links.add.clear();
+        this.links.remove.clear();
+        this.links.modify.clear();
+
+        this.classes.add.clear();
+        this.classes.remove.clear();
+        this.classes.modify.clear();
+    }
+
     public getPendingModification(){
         let stringifiablePendingModification = { nodes : {}, links : {}, classes : {}}
 
@@ -101,7 +115,6 @@ export class PendingModifStorer {
         this.nodes.modify.forEach((e) => {
             stringifiablePendingModification.nodes.modify.push(e);
         });
-
         stringifiablePendingModification.links.add = [];
         this.links.add.forEach((e) => {
             stringifiablePendingModification.links.add.push(e);
@@ -129,6 +142,8 @@ export class PendingModifStorer {
             stringifiablePendingModification.classes.modify.push(
                 {name : value.name, lvl : value.lvl, style : value.style});
         });
+
+        this.clear();
         return stringifiablePendingModification;
     }
 }

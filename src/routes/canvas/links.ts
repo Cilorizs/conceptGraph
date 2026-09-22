@@ -1,5 +1,4 @@
 import { global } from "../global.svelte";
-import {addLinkToPendingAddModification, addLinkToPendingRemoveModification} from "./postModification";
 
 export function getLinkPosition(links : [Link], sourceId : number, targetId : number){
     for(let i = 0; i < links.length; i++){
@@ -27,13 +26,13 @@ export function makeLinks(){
         for(const targetNode of global.selectedNode.targets){
             const linkId = getLinkPosition(global.data.links, sourceNode.id, targetNode.id)
                 if(linkId !== undefined){
-                    addLinkToPendingRemoveModification(global.data.links[linkId].source.id, global.data.links[linkId].target.id);
+                    global.pendingModifStorer.removeLink(global.data.links[linkId].source.id, global.data.links[linkId].target.id)
                     global.data.links.splice(linkId, 1);
                 }
                 else{
 
                     global.data.links.push({source : sourceNode, target: targetNode, type: "", data: ""});
-                    addLinkToPendingAddModification(sourceNode.id, targetNode.id);
+                    global.pendingModifStorer.addLink(sourceNode.id, targetNode.id)
 
                 }
         }

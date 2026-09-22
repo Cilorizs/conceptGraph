@@ -18,13 +18,8 @@ export const linksTable = sqliteTable("Links", {
 
 export const classesTable = sqliteTable("Classes", {
     name: text().notNull(),
-    lvl: text().notNull(),
+    lvl: integer().notNull(),
     style: text()
-});
-
-export const sqliteSequenceTable = sqliteTable("sqlite_sequence", {
-    name: text().notNull(),
-    seq: integer().notNull()
 });
 
 export type Node = InferSelectModel<typeof nodesTable>;

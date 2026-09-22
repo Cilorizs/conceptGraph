@@ -6,7 +6,6 @@ import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
 import { global } from '../global.svelte.js';
 import {enhance} from '$app/forms';
-import {stringifyPendingModification} from './postModification.ts';
 
 let graphContainer : HTMLDivElement;
 
@@ -55,8 +54,8 @@ function handleKeydown(event: KeyboardEvent) {
 
 <div bind:this={graphContainer} id="3d-graph"></div>
 <form method="POST" use:enhance>
-<input type="hidden" name="modification" value={stringifyPendingModification()}/>
+<input type="hidden" name="modification" value={JSON.stringify(global.pendingModifStorer.getPendingModification())}/>
 <button type="submit">save</button>
 </form>
-<button onclick={() => console.log(stringifyPendingModification())}>show</button>
+<button onclick={() => console.log(JSON.stringify(global.pendingModifStorer.getPendingModification()))}>show2</button>
 <svelte:window onkeydown={handleKeydown}></svelte:window>

@@ -1,9 +1,9 @@
 # TODO
 
+- SvelteMap/SvelteSet is an issue in PendingModifStorer
+- merge editor and nodeEditing
 - modify counter ( why it work ?)
 - add two node, modify first than modify second open editor with data from first node
-- make a class to hold pendingModification and unit test it
-- add linkModify
 - save on ctrl S
 - typescript everything
 - remove duplication in modify and remove in pendingModification

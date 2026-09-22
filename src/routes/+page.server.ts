@@ -7,7 +7,10 @@ export const load : PageServerLoad = async ({params}) => {
     const nodes = await db.select().from(nodesTable);
     const links = await db.select().from(linksTable);
     const classes = await db.select().from(classesTable);
-    const sqliteSequence = await db.select().from(sqliteSequenceTable);
+    //const sqliteSequence = await db.select().from(sqliteSequenceTable);
+    const sqliteSequence = await db.all(
+        sql`SELECT seq FROM sqlite_sequence`
+    );
 
     return {nodes, links, classes, sqliteSequence};
 };

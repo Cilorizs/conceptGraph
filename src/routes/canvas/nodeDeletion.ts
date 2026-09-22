@@ -1,19 +1,19 @@
 import { global } from "../global.svelte";
 import { getAllNodeLinks } from "./links";
-import {addNodeToPendingRemoveModification} from "./postModification";
 
 export function deleteNode(nodes : [Node], links : [Link], nodeId : number){
-    for(let i = 0; i < nodes.length; i++)
-    if(nodeId === nodes[i].id){
-        nodes.splice(i, 1);
+    for(let i = 0; i < nodes.length; i++){
+        if(nodeId === nodes[i].id){
+            nodes.splice(i, 1);
 
-        for(const j of getAllNodeLinks(links, nodeId).reverse()){
-            addNodeToPendingRemoveModification(nodeId);
-            links.splice(j, 1);
+            for(const j of getAllNodeLinks(links, nodeId).reverse()){
+                global.pendingModifStorer.removeLink(links[j].source, links[j].target);
+                links.splice(j, 1);
+            }
         }
     }
 
-    addNodeToPendingRemoveModification(nodeId);
+    global.pendingModifStorer.removeNode(nodeId);
 }
 
 export function deleteSelectedNodes(){

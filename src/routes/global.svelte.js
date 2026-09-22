@@ -1,4 +1,5 @@
-import {SvelteMap, SvelteSet} from "svelte/reactivity";
+import {SvelteSet} from "svelte/reactivity";
+import { PendingModifStorer } from "./canvas/pendingModifStorer";
 
 export let global = $state({
     data : undefined,
@@ -11,22 +12,6 @@ export let global = $state({
     showEditor : false,
     editorData : "",
     editedNode : undefined,
-    pendingModification : {
-        nodes : {
-            add : [],
-            remove : [],
-            modify : new SvelteMap(),
-        },
-        links : {
-            add : new SvelteSet(),
-            remove : new SvelteSet(),
-            modify : new SvelteMap(),
-        },
-        classes : {
-            add : new SvelteMap(),
-            remove : [],
-            modify : new SvelteMap(),
-        }
-    }
+    pendingModifStorer : new PendingModifStorer(),
 })
 
