@@ -42,6 +42,7 @@ function handleKeydown(event: KeyboardEvent) {
     }
 
     .img{
+        max-width: 150px;
     }
 
     .sourceSelected {

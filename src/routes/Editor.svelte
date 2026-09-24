@@ -43,4 +43,3 @@
         margin-right: auto;
     }
 </style>
-

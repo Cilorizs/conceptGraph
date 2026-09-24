@@ -8,6 +8,6 @@
     global.data = data;
 </script>
 
-<Sidebar</Sidebar>
+<Sidebar></Sidebar>
 <Editor></Editor>
 <Canvas></Canvas>
