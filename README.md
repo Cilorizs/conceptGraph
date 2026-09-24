@@ -1,6 +1,5 @@
 # TODO
 
-- SvelteMap/SvelteSet is an issue in PendingModifStorer
 - merge editor and nodeEditing
 - modify counter ( why it work ?)
 - add two node, modify first than modify second open editor with data from first node
