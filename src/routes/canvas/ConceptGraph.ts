@@ -48,10 +48,10 @@ export class ConceptGraph {
         .distance( (d) => this.setLinkStrength(d));
 
         this.graph.graphData(global.data)
-        //.backgroundColor("rgb(225,225,225)")
-        //.linkColor("rgb(255,0,0)")
+        .backgroundColor("rgb(225,225,225)")
+        .linkColor((el) => "black")
         .linkWidth(0)
-        .linkOpacity(0.2)
+        .linkOpacity(0.3)
         .onNodeClick(onNodeClickEvent)
         .nodeThreeObject(node => {
             if(!this.nodeElement.has(node.id)){

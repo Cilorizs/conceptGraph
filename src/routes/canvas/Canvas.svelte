@@ -27,16 +27,17 @@ function handleKeydown(event: KeyboardEvent) {
     .node {
             padding: 1px 4px;
             border-radius: 4px;
-            color : white;
+            color : black;
             position: absolute;
             width: max-content;
             max-width: 1200px;
             flex-shrink: 0;
-            background-color: rgba(0,0,0,0.1);
+            background-color: rgba(0,0,0,0.0);
             user-select: none;
     }
 
     .text {
+        text-align: center;
     }
 
     .img{
