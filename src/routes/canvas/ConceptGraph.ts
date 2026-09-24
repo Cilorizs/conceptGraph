@@ -95,7 +95,7 @@ export class ConceptGraph {
         let sourcelvl = global.data.classes.find(obj => obj.name === sourceNode.class).lvl;
         let targetlvl = global.data.classes.find(obj => obj.name === targetNode.class).lvl;
 
-        const max_level = Math.max(sourcelvl, targetlvl);
+        const min_level = Math.min(sourcelvl, targetlvl);
 
         const sourceWidth = this.nodeElement.get(targetNode.id).getBoundingClientRect().width;
         const sourceHeight = this.nodeElement.get(targetNode.id).getBoundingClientRect().height;
@@ -103,16 +103,16 @@ export class ConceptGraph {
         const targetWidth = this.nodeElement.get(sourceNode.id).getBoundingClientRect().width;
         const targetHeight = this.nodeElement.get(sourceNode.id).getBoundingClientRect().height;
 
-        const sourceMaxSize = Math.max(sourceWidth, sourceHeight);
-        const targetMaxSize = Math.max(targetWidth, targetHeight);
+        const sourceMaxSize = Math.min(sourceWidth, sourceHeight);
+        const targetMaxSize = Math.min(targetWidth, targetHeight);
 
 
         const sizeStrength = (sourceMaxSize + targetMaxSize) / 2;
         let levelStrength = 1;
 
-        if(max_level == 1) levelStrength = 5;
-        if(max_level == 2) levelStrength = 2;
-        if(max_level == 3) levelStrength = 1;
+        if(min_level == 1) levelStrength = 1;
+        if(min_level == 2) levelStrength = 2;
+        if(min_level == 3) levelStrength = 5;
 
         //return (levelStrength * 20) + (sizeStrength * 0.05);
         //return (levelStrength * 20) + (sizeStrength * 0.05);
