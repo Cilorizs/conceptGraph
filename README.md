@@ -11,6 +11,5 @@
 - deselect on click outside
 - fix md with only $..$
 - make image update on editing
-- gif
 - video
 - ctrl-F
