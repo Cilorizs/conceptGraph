@@ -1,9 +1,11 @@
 # TODO
 
+- make type enum from schema exported in Editor
 - remove global where it's not needed
 - modify counter ( why it work ?)
 - add two node, modify first than modify second open editor with data from first node
 - save on ctrl S
+- make element class update more cleanly (not loop throught all possibility to remove class)
 - typescript everything
 - make better double click on node
     - clicking on new target shouldn't open editing menu

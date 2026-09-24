@@ -11,6 +11,7 @@ export let global = $state({
     lastNodeIdClicked : undefined,
     showEditor : false,
     editorData : "",
+    editedNodeType : "text",
     editedNode : undefined,
 })
 

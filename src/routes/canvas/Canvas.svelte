@@ -24,16 +24,16 @@ function handleKeydown(event: KeyboardEvent) {
 <style>
 :global  {
     .node {
-        padding: 1px 4px;
-        border-radius: 4px;
+        padding: 5px;
+        border-radius: 8px;
         color : black;
         position: absolute;
         width: max-content;
         min-width: 100px; 
         min-height: 30px; 
-        max-width: 1200px;
+        max-width: 20000px;
         flex-shrink: 0;
-        background-color: rgba(0,0,0,0.0);
+        background-color: rgba(255,255,255,0.8);
         user-select: none;
     }
 
@@ -45,11 +45,17 @@ function handleKeydown(event: KeyboardEvent) {
         max-width: 150px;
     }
 
+    .md {
+        ol, ul, li, menu {
+          list-style: disc inside;
+        }
+    }
+
     .sourceSelected {
-        background-color: blue;
+        background-color: rgba(128,128,255,0.5);
     }
     .targetSelected {
-        background-color: red;
+        background-color: rgba(255,128,128,0.5);
     }
 }
 </style>

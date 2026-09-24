@@ -13,7 +13,7 @@ function updateSelectedNodesClass(clsName : string){
         pendingModifStorer.modifyNode(node);
     }
 
-    global.conceptGraph.updateNodesElementClasses(global.selectedNode, global.data.classes, clsName);
+    global.conceptGraph.updateNodesElementClasses(global.data, global.selectedNode, clsName);
 }
 
 </script>

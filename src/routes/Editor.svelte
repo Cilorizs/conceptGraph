@@ -3,6 +3,8 @@
     import { stopEditing , updateEditedNodeData} from "./canvas/nodeEditing.js";
 
     let textarea : HTMLTextAreaElement;
+
+    let types = ["md","text","latex","img","audio", "3dgs"];
 </script>
 
 <style>
@@ -17,7 +19,6 @@
     }
 
     #editor {
-        background-color: rgb(255,255,255,0.2);
         border-radius: 10px;
         margin: 10% auto;
         width: 80%;
@@ -33,6 +34,11 @@
 <div style:display={global.showEditor ? "block" : "none"} id="modal">
     <div id="editor" class="border-2">
         <textarea bind:this={textarea} id="textareaEditor" class="bg-amber-50 p-2 m-10">{global.editorData}</textarea>
+        <div class="grid grid-flow-col grid-rows-1 gap-1 border-2">
+        {#each types as type}
+            <button onclick={()=> {global.editedNodeType = type;}} class="bg-amber-50" class:bg-blue-500={global.editedNodeType==type} >{type}</button>
+        {/each}
+        </div>
         <button onclick={() => {updateEditedNodeData(textarea.value);stopEditing();}}>Valider</button>
         <button onclick={() => {stopEditing();}}>Annuler</button>
     </div>

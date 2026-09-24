@@ -33,7 +33,7 @@ export class ConceptGraph {
         this.update(data);
 
         (async () => {
-            await wait(2000);
+            await wait(0);
             this.loadALlNodesImgAndUpdateGraph(data);
         })();
 
@@ -88,11 +88,12 @@ export class ConceptGraph {
 
         let levelStrength = 1;
 
-        if(min_level == 1) levelStrength = 1;
-        if(min_level == 2) levelStrength = 3;
-        if(min_level == 3) levelStrength = 5;
+        if(min_level == 1) levelStrength = 5;
+        if(min_level == 2) levelStrength = 10;
+        if(min_level == 3) levelStrength = 80;
+        if(min_level == 4) levelStrength = 100;
 
-        return (levelStrength * 20);
+        return (levelStrength * 5);
     }
 
     public highlightSourceNode(node){
@@ -109,11 +110,18 @@ export class ConceptGraph {
         this.nodeElement.get(node.id).classList.remove("targetSelected");
     }
 
-    public updateNodesElementClasses(selectedNode : [Node], classesList : [Class], newClass : string){
+    public updateNodesElementType(node : Node){
+        for(let type of ["md","text","latex","img","audio", "3dgs"]) this.nodeElement.get(node.id).classList.remove(type);
+        this.nodeElement.get(node.id).classList.add(node.type);
+        addNodeElementData(node, this.nodeElement.get(node.id));
+        console.log(this.nodeElement)
+    }
+
+    public updateNodesElementClasses(data, selectedNode : [Node], newClass : string){
         for(let node of selectedNode.sources){
-            for(let cls of classesList) this.nodeElement.get(node.id).classList.remove(cls.name);
+            for(let cls of data.classes) this.nodeElement.get(node.id).classList.remove(cls.name);
             this.nodeElement.get(node.id).classList.add(newClass);
         }
-        this.update(global.data);
+        this.update(data);
     }
 }
