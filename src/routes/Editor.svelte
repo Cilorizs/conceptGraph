@@ -5,6 +5,14 @@
     let textarea : HTMLTextAreaElement;
 </script>
 
+<div style:display={global.showEditor ? "block" : "none"} id="modal">
+    <div id="editor">
+        <textarea bind:this={textarea} id="textareaEditor">{global.editorData}</textarea>
+        <button onclick={() => {updateEditedNodeData(textarea.value);stopEditing();}}>Valider</button>
+        <button onclick={() => {stopEditing();}}>Annuler</button>
+    </div>
+</div>
+
 <style>
     #modal {
         position: fixed;
@@ -36,10 +44,3 @@
     }
 </style>
 
-<div style:display={global.showEditor ? "block" : "none"} id="modal">
-    <div id="editor">
-        <textarea bind:this={textarea} id="textareaEditor">{global.editorData}</textarea>
-        <button onclick={() => {updateEditedNodeData(textarea.value);stopEditing();}}>Valider</button>
-        <button onclick={() => {stopEditing();}}>Annuler</button>
-    </div>
-</div>
