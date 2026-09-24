@@ -1,4 +1,4 @@
-import { global } from "../global.svelte";
+import { global, pendingModifStorer} from "../global.svelte";
 import { getAllNodeLinks } from "./links";
 
 export function deleteNode(nodes : [Node], links : [Link], nodeId : number){
@@ -7,13 +7,13 @@ export function deleteNode(nodes : [Node], links : [Link], nodeId : number){
             nodes.splice(i, 1);
 
             for(const j of getAllNodeLinks(links, nodeId).reverse()){
-                global.pendingModifStorer.removeLink(links[j].source, links[j].target);
+                pendingModifStorer.removeLink(links[j].source.id, links[j].target.id);
                 links.splice(j, 1);
             }
         }
     }
 
-    global.pendingModifStorer.removeNode(nodeId);
+    pendingModifStorer.removeNode(nodeId);
 }
 
 export function deleteSelectedNodes(){

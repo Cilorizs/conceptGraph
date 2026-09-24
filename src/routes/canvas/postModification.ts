@@ -1,5 +1,5 @@
-import { global } from "../global.svelte";
+import { global, pendingModifStorer } from "../global.svelte";
 
 export function addEditedNodeToModifyModification(){
-    global.pendingModifStorer.modifyNode(global.editedNode);
+    pendingModifStorer.modifyNode(global.editedNode);
 }

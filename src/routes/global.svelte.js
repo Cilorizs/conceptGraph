@@ -12,6 +12,6 @@ export let global = $state({
     showEditor : false,
     editorData : "",
     editedNode : undefined,
-    pendingModifStorer : new PendingModifStorer(),
 })
 
+export let pendingModifStorer = new PendingModifStorer();

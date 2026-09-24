@@ -1,4 +1,4 @@
-import {SvelteMap, SvelteSet} from "svelte/reactivity";
+import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import type { Node, Link, Class} from "$lib/server/db/schema";
 
 export class PendingModifStorer {
@@ -143,7 +143,6 @@ export class PendingModifStorer {
                 {name : value.name, lvl : value.lvl, style : value.style});
         });
 
-        this.clear();
         return stringifiablePendingModification;
     }
 }
