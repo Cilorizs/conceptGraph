@@ -6,6 +6,7 @@
 - add two node, modify first than modify second open editor with data from first node
 - save on ctrl S
 - make element class update more cleanly (not loop throught all possibility to remove class)
+    - data to make an element should be store somewhere, element should be updated without rebuild, but
 - typescript everything
 - make better double click on node
     - clicking on new target shouldn't open editing menu
