@@ -1,6 +1,5 @@
 # TODO
 
-- merge editor and nodeEditing
 - remove global where it's not needed
     - remove global from conceptGraph
 - modify counter ( why it work ?)
