@@ -2,7 +2,7 @@ import type {Class, Link, Node} from '$lib/server/db/schema';
 import { getVirtualElementSize, makeCssFromClassArray, addStyleElement, htmlToSprite, createNodesHtmlElement, createNodeHtmlElement, addNodeElementData} from './htmlElement.ts';
 import { onNodeClickEvent } from './eventDispacher.ts';
 
-import { getNodeLvl } from "../global.svelte.js";
+import { global, getNodeLvl } from "../global.svelte.js";
 
 
 export class ConceptGraph {
@@ -107,5 +107,13 @@ export class ConceptGraph {
     }
     public nonHighlightTargetNode(node){
         this.nodeElement.get(node.id).classList.remove("targetSelected");
+    }
+
+    public updateNodesElementClasses(selectedNode : [Node], classesList : [Class], newClass : string){
+        for(let node of selectedNode.sources){
+            for(let cls of classesList) this.nodeElement.get(node.id).classList.remove(cls.name);
+            this.nodeElement.get(node.id).classList.add(newClass);
+        }
+        this.update(global.data);
     }
 }
