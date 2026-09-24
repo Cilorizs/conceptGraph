@@ -4,8 +4,7 @@ import { ConceptGraph } from './ConceptGraph.ts';
 import {makeLinks} from './links.ts';
 import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
-import { global, pendingModifStorer} from '../global.svelte.js';
-import {enhance} from '$app/forms';
+import { global} from '../global.svelte.js';
 
 let graphContainer : HTMLDivElement;
 
@@ -55,8 +54,4 @@ function handleKeydown(event: KeyboardEvent) {
 </style>
 
 <div bind:this={graphContainer} id="3d-graph"></div>
-<form method="POST" use:enhance>
-<input type="hidden" id="modif" name="modification"/>
-<button type="submit" onclick={() => { document.getElementById("modif").value = JSON.stringify(pendingModifStorer.getPendingModification()); pendingModifStorer.clear()}}>save</button>
-</form>
 <svelte:window onkeydown={handleKeydown}></svelte:window>
