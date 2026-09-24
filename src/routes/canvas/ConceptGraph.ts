@@ -2,7 +2,7 @@ import type {Class, Link, Node} from '$lib/server/db/schema';
 import { getVirtualElementSize, makeCssFromClassArray, addStyleElement, htmlToSprite, createNodesHtmlElement, createNodeHtmlElement, addNodeElementData} from './htmlElement.ts';
 import { onNodeClickEvent } from './eventDispacher.ts';
 
-import { global } from "../global.svelte.js";
+import { getNodeLvl } from "../global.svelte.js";
 
 
 export class ConceptGraph {
@@ -19,7 +19,7 @@ export class ConceptGraph {
         this.nodeElement = new Map();
     }
 
-    async draw(container){
+    async draw(container, data){
         this.THREE = await import('https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js');
         this.ForceGraph3D = (await import('3d-force-graph')).default;
         this.graph = new this.ForceGraph3D(container);
@@ -27,25 +27,25 @@ export class ConceptGraph {
             setTimeout(resolve, msec);
         });
 
-        addStyleElement(makeCssFromClassArray(global.data.classes));
-        this.nodeElement = createNodesHtmlElement(global.data.nodes);
+        addStyleElement(makeCssFromClassArray(data.classes));
+        this.nodeElement = createNodesHtmlElement(data.nodes);
 
-        this.update();
+        this.update(data);
 
         (async () => {
             await wait(2000);
-            this.loadALlNodesImgAndUpdateGraph(global.data.nodes);
+            this.loadALlNodesImgAndUpdateGraph(data);
         })();
 
     }
 
-    private update(){
+    private update(data){
         const size = 0.1;
 
         this.graph.d3Force("link")
-        .distance( (d) => this.setLinkStrength(d));
+        .distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(data.nodes, data.classes, d.source.id), getNodeLvl(data.nodes, data.classes, d.target.id)));
 
-        this.graph.graphData(global.data)
+        this.graph.graphData(data)
         .backgroundColor("rgb(225,225,225)")
         .linkColor((el) => "black")
         .linkWidth(0)
@@ -68,55 +68,32 @@ export class ConceptGraph {
         });
     }
 
-    private loadALlNodesImgAndUpdateGraph(nodes : [Node]){
-        for(const node of nodes)
-            {
-                if(node.type === "img")
-                    this.loadImageAndUpdateWhenLoaded(node);
-            }
+    private loadALlNodesImgAndUpdateGraph(data){
+        for(const node of data.nodes)
+            if(node.type === "img") this.loadImageAndUpdateWhenLoaded(data, node);
     }
 
-    private loadImageAndUpdateWhenLoaded(node : Node){
+    private loadImageAndUpdateWhenLoaded(data, node : Node){
         let img = new Image;
         img.src = node.data;
         img.onload = (() => {
             this.nodeElement.get(node.id).appendChild(img);
-            this.update();
+            this.update(data);
         });
     }
 
-    private setLinkStrength(d) // Remove from class
+    private setLinkStrengthBasedOnLevel(sourcelvl : number, targetlvl : number)
     {
-        let sourceNode = global.data.nodes.find(node => node.id == d.source.id);
-        let targetNode = global.data.nodes.find(node => node.id == d.target.id);
-
-        let sourcelvl = global.data.classes.find(obj => obj.name === sourceNode.class).lvl;
-        let targetlvl = global.data.classes.find(obj => obj.name === targetNode.class).lvl;
-
         const min_level = Math.min(sourcelvl, targetlvl);
 
-        const sourceWidth = this.nodeElement.get(targetNode.id).getBoundingClientRect().width;
-        const sourceHeight = this.nodeElement.get(targetNode.id).getBoundingClientRect().height;
-
-        const targetWidth = this.nodeElement.get(sourceNode.id).getBoundingClientRect().width;
-        const targetHeight = this.nodeElement.get(sourceNode.id).getBoundingClientRect().height;
-
-        const sourceMaxSize = Math.min(sourceWidth, sourceHeight);
-        const targetMaxSize = Math.min(targetWidth, targetHeight);
-
-
-        const sizeStrength = (sourceMaxSize + targetMaxSize) / 2;
         let levelStrength = 1;
 
         if(min_level == 1) levelStrength = 1;
-        if(min_level == 2) levelStrength = 2;
+        if(min_level == 2) levelStrength = 3;
         if(min_level == 3) levelStrength = 5;
 
-        //return (levelStrength * 20) + (sizeStrength * 0.05);
-        //return (levelStrength * 20) + (sizeStrength * 0.05);
         return (levelStrength * 20);
     }
-
 
     public highlightSourceNode(node){
         this.nodeElement.get(node.id).classList.add("sourceSelected");
@@ -131,5 +108,4 @@ export class ConceptGraph {
     public nonHighlightTargetNode(node){
         this.nodeElement.get(node.id).classList.remove("targetSelected");
     }
-
 }

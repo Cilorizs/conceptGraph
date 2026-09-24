@@ -11,7 +11,7 @@ let graphContainer : HTMLDivElement;
 
 onMount( async () => {
         global.conceptGraph = new ConceptGraph();
-        global.conceptGraph.draw(graphContainer);
+        global.conceptGraph.draw(graphContainer, global.data);
         });
 
 function handleKeydown(event: KeyboardEvent) {
@@ -30,6 +30,8 @@ function handleKeydown(event: KeyboardEvent) {
         color : black;
         position: absolute;
         width: max-content;
+        min-width: 100px; 
+        min-height: 30px; 
         max-width: 1200px;
         flex-shrink: 0;
         background-color: rgba(0,0,0,0.0);

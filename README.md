@@ -1,7 +1,6 @@
 # TODO
 
 - remove global where it's not needed
-    - remove global from conceptGraph
 - modify counter ( why it work ?)
 - add two node, modify first than modify second open editor with data from first node
 - save on ctrl S

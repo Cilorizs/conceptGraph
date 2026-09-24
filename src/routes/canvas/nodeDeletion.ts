@@ -22,6 +22,6 @@ export function deleteSelectedNodes(){
 
     global.selectedNode.sources.clear();
 
-    global.conceptGraph.update();
+    global.conceptGraph.update(global.data);
 }
 

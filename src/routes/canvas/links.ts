@@ -38,5 +38,5 @@ export function makeLinks(){
         }
     }
 
-    global.conceptGraph.update();
+    global.conceptGraph.update(global.data);
 }

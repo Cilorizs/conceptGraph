@@ -17,6 +17,6 @@ export function stopEditing(){
 export function updateEditedNodeData(data : string){
     global.editedNode.data = data;
     addEditedNodeToModifyModification();
-    global.conceptGraph.update();
+    global.conceptGraph.update(global.data);
 }
 
