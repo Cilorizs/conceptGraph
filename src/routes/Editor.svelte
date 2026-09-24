@@ -1,16 +1,8 @@
 <script lang="ts">
     import { global } from "./global.svelte.js";
-    import { closeEditor } from "./canvas/nodeEditing.js";
-    import {addEditedNodeToModifyModification} from "./canvas/postModification.js";
+    import { stopEditing , updateEditedNodeData} from "./canvas/nodeEditing.js";
 
     let textarea : HTMLTextAreaElement;
-
-function updateNodeData(){
-    global.editedNode.data = textarea.value;
-    addEditedNodeToModifyModification();
-    global.conceptGraph.update();
-}
-
 </script>
 
 <style>
@@ -47,7 +39,7 @@ function updateNodeData(){
 <div style:display={global.showEditor ? "block" : "none"} id="modal">
     <div id="editor">
         <textarea bind:this={textarea} id="textareaEditor">{global.editorData}</textarea>
-        <button onclick={() => {updateNodeData();closeEditor();}}>Valider</button>
-        <button onclick={() => {closeEditor();}}>Annuler</button>
+        <button onclick={() => {updateEditedNodeData(textarea.value);stopEditing();}}>Valider</button>
+        <button onclick={() => {stopEditing();}}>Annuler</button>
     </div>
 </div>

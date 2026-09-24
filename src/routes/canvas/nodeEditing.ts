@@ -1,12 +1,22 @@
 import { global } from "../global.svelte.js";
+import {addEditedNodeToModifyModification} from "./postModification.js";
+import type { Node } from "$lib/server/db/schema.js";
 
-export function openEditor(node){
+export function startEditing(node : Node){
     global.showEditor = true;
     global.editedNode = node;
     global.editorData = node.data;
 }
-export function closeEditor(){
+
+export function stopEditing(){
     global.showEditor = false; 
     global.editedNode = undefined;
     global.lastNodeIdClicked = undefined;
 }
+
+export function updateEditedNodeData(data : string){
+    global.editedNode.data = data;
+    addEditedNodeToModifyModification();
+    global.conceptGraph.update();
+}
+

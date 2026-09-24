@@ -2,7 +2,7 @@ import type {Class, Link, Node} from '$lib/server/db/schema';
 import { getVirtualElementSize, makeCssFromClassArray, addStyleElement, htmlToSprite, createNodesHtmlElement, createNodeHtmlElement, addNodeElementData} from './htmlElement.ts';
 import { onNodeClickEvent, selectNode } from './nodeSelection.ts';
 
-import {openEditor} from "./nodeEditing.js";
+import {startEditing} from "./nodeEditing.js";
 
 import { global } from "../global.svelte.js";
 
@@ -138,7 +138,7 @@ export class ConceptGraph {
 
 function onNodeClickEvent(node : Node, event : PointerEvent){
     if(node.id == global.lastNodeIdClicked)
-        openEditor(node);
+        startEditing(node);
     else
         global.lastNodeIdClicked = node.id;
         selectNode(node,event);
