@@ -4,7 +4,7 @@ import { global } from "../global.svelte.js";
 export const katexExtension = () => [{
     type: "lang",
     regex: /¨D¨D((.|\n)*?)¨D¨D/g,
-    replace: (_ : String, formula : String) => { console.log(formula) ;return katex.renderToString(formula.trim(), { displayMode: true, throwOnError: false });
+    replace: (_ : String, formula : String) => {return katex.renderToString(formula.trim(), { displayMode: true, throwOnError: false });
     }
 }, {
     type: "lang",
