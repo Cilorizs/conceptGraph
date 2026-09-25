@@ -22,7 +22,7 @@ export class ConceptGraph {
     async draw(container, data){
         this.THREE = await import('https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js');
         this.ForceGraph3D = (await import('3d-force-graph')).default;
-        this.graph = new this.ForceGraph3D(container);
+        this.graph = new this.ForceGraph3D(container,  { controlType: 'fly'});
         const wait = (msec) => new Promise((resolve, _) => {
             setTimeout(resolve, msec);
         });
@@ -90,8 +90,9 @@ export class ConceptGraph {
 
         if(min_level == 1) levelStrength = 5;
         if(min_level == 2) levelStrength = 10;
-        if(min_level == 3) levelStrength = 80;
-        if(min_level == 4) levelStrength = 100;
+        if(min_level == 3) levelStrength = 150;
+        if(min_level == 4) levelStrength = 200;
+        if(min_level == 5) levelStrength = 400;
 
         return (levelStrength);
     }

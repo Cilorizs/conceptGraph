@@ -21,22 +21,29 @@ export function getAllNodeLinks(links : [Link], sourceId : number){
     return nodesLinks;
 }
 
-export function makeLinks(){
-    for(const sourceNode of global.selectedNode.sources){
-        for(const targetNode of global.selectedNode.targets){
-            const linkId = getLinkPosition(global.data.links, sourceNode.id, targetNode.id)
-                if(linkId !== undefined){
-                    pendingModifStorer.removeLink(global.data.links[linkId].source.id, global.data.links[linkId].target.id)
-                    global.data.links.splice(linkId, 1);
-                }
-                else{
+function deleteLink(linkId : number){
+        pendingModifStorer.removeLink(global.data.links[linkId].source.id, global.data.links[linkId].target.id)
+        global.data.links.splice(linkId, 1);
+}
 
-                    global.data.links.push({source : sourceNode, target: targetNode, type: "", data: ""});
-                    pendingModifStorer.addLink(sourceNode.id, targetNode.id)
-
-                }
-        }
+function toggleLink(sourceNode : Node, targetNode : Node){
+    const linkId = getLinkPosition(global.data.links, sourceNode.id, targetNode.id)
+    if(linkId !== undefined)
+        deleteLink(linkId)
+    else{
+        console.log("adding link", sourceNode.id, " - ", targetNode.id);
+        pendingModifStorer.addLink(sourceNode.id, targetNode.id)
+        global.data.links.push({source : sourceNode, target: targetNode, type: "", data: ""});
+        console.log(global.data.links);
     }
+}
+
+export function makeLinks(sourceNodes : [Node], targetNodes : [Node]){
+    console.log(sourceNodes);
+    console.log(targetNodes);
+    for(const sourceNode of sourceNodes)
+        for(const targetNode of targetNodes)
+            toggleLink(sourceNode, targetNode);
 
     global.conceptGraph.update(global.data);
 }
