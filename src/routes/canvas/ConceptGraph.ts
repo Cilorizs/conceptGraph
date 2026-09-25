@@ -40,7 +40,7 @@ export class ConceptGraph {
     }
 
     private update(data){
-        const size = 0.1;
+        const size = 0.05;
 
         this.graph.d3Force("link")
         .distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(data.nodes, data.classes, d.source.id), getNodeLvl(data.nodes, data.classes, d.target.id)));
@@ -93,7 +93,7 @@ export class ConceptGraph {
         if(min_level == 3) levelStrength = 80;
         if(min_level == 4) levelStrength = 100;
 
-        return (levelStrength * 5);
+        return (levelStrength);
     }
 
     public highlightSourceNode(node){
