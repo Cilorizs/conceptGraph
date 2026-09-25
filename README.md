@@ -1,6 +1,7 @@
 # TODO
 
 - make type enum from schema exported in Editor
+- CTRL + SHIFT doesn't select multiple target anymore
 - remove global where it's not needed
 - modify counter ( why it work ?)
 - add two node, modify first than modify second open editor with data from first node
