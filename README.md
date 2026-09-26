@@ -2,6 +2,8 @@
 
 - i was able to have links with nodes deleted, why ?
     - need to log pendingModifStorer action
+    - add node - modify it - remove it - doesn't remove links ??
+- make links force customizable
 - centralize all local data modif and graph update
 - add add and remove class
 - prevent using same name for class
