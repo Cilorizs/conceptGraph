@@ -43,6 +43,7 @@
 
         console.log($state.snapshot(global.data.nodes));
         global.conceptGraph.updateClassesStyle(global.data.classes);
+        global.conceptGraph.update(global.data);
         pendingModifStorer.modifyClass(formerName, global.editedClass);
     }
 
