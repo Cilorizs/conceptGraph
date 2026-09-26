@@ -84,8 +84,8 @@ export class PendingModifStorer {
         this.classes.modify.delete(className);
     }
 
-    public modifyClass(classe : Class){
-        this.classes.modify.set(classe.name, {
+    public modifyClass(fomerName : string, classe : Class){
+        this.classes.modify.set(fomerName, {
             name : classe.name,
             lvl : classe.lvl,
             style : classe.style,
@@ -138,9 +138,9 @@ export class PendingModifStorer {
             stringifiablePendingModification.classes.remove.push(e);
         });
         stringifiablePendingModification.classes.modify = [];
-        this.classes.modify.forEach((value, _) => {
+        this.classes.modify.forEach((value, key) => {
             stringifiablePendingModification.classes.modify.push(
-                {name : value.name, lvl : value.lvl, style : value.style});
+                {formerName : key, name : value.name, lvl : value.lvl, style : value.style});
         });
 
         return stringifiablePendingModification;

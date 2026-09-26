@@ -10,6 +10,8 @@ export let global = $state({
     },
     lastNodeIdClicked : undefined,
     showEditor : false,
+    editingClass : false,
+    editedClass : undefined,
     editorData : "",
     editedNodeType : "text",
     editedNode : undefined,

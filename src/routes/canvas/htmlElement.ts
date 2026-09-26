@@ -21,10 +21,11 @@ export function makeCssFromClassArray(classes : [Class]) : string {
     return textContent;
 }
 
-export function addStyleElement(css : string) {
-    let style = document.createElement('style');
-    style.textContent = css;
-    document.head.append(style);
+export function addStyleElement() {
+    let styleElement = document.createElement('style');
+    document.head.append(styleElement);
+
+    return styleElement;
 }
 export function addNodeElementData(node : Node, el : HTMLDivElement){
     if(node.type === "text")

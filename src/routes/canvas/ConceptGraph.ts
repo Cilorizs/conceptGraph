@@ -8,6 +8,7 @@ import { global, getNodeLvl } from "../global.svelte.js";
 export class ConceptGraph {
     imgLoadedElement : Map<string, HTMLImageElement>;
     nodeElement : Map<number, HTMLElement>;
+    styleElement : HTMLStyleElement;
 
     graph : Object;
 
@@ -27,7 +28,8 @@ export class ConceptGraph {
             setTimeout(resolve, msec);
         });
 
-        addStyleElement(makeCssFromClassArray(data.classes));
+        this.styleElement = addStyleElement();
+        this.updateClassesStyle(data.classes);
         this.nodeElement = createNodesHtmlElement(data.nodes);
 
         this.update(data);
@@ -42,6 +44,7 @@ export class ConceptGraph {
     private update(data){
         const size = 0.05;
 
+        this.updateClassesStyle(data.classes);
         this.graph.d3Force("link")
         .distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(data.nodes, data.classes, d.source.id), getNodeLvl(data.nodes, data.classes, d.target.id)));
 
@@ -88,9 +91,9 @@ export class ConceptGraph {
 
         let levelStrength = 1;
 
-        if(min_level == 1) levelStrength = 5;
-        if(min_level == 2) levelStrength = 10;
-        if(min_level == 3) levelStrength = 150;
+        if(min_level == 1) levelStrength = 1;
+        if(min_level == 2) levelStrength = 5;
+        if(min_level == 3) levelStrength = 100;
         if(min_level == 4) levelStrength = 200;
         if(min_level == 5) levelStrength = 400;
 
@@ -124,5 +127,14 @@ export class ConceptGraph {
             this.nodeElement.get(node.id).classList.add(newClass);
         }
         this.update(data);
+    }
+
+    public renameNodeClass(nodeId: number, formerName : string, newName : string){
+            this.nodeElement.get(nodeId).classList.remove(formerName);
+            this.nodeElement.get(nodeId).classList.add(newName);
+    }
+
+    public updateClassesStyle(classes : [Class]){
+        this.styleElement.textContent = makeCssFromClassArray(classes);
     }
 }

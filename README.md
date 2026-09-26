@@ -1,5 +1,10 @@
 # TODO
 
+- centralize all local data modif and graph update
+- add add and remove class
+- prevent using same name for class
+- allow reordering of class
+- renaming class more easily
 - make type enum from schema exported in Editor
 - CTRL + SHIFT doesn't select multiple target anymore
 - remove global where it's not needed

@@ -64,10 +64,23 @@ export const actions = {
                         eq(linksTable.source, source),
                         eq(linksTable.target, target),
                     )
-
                 );
             }
         }
+
+        if(v.classes.add.length != 0)
+            for(const el of v.classes.add)
+                if(v.classes.add.length != 0) await db.insert(classesTable).values({name : el.name, lvl : el.lvl, style : el.style});
+
+        if(v.classes.modify.length != 0)
+            for(const el of v.classes.modify){
+                console.log(el);
+                await db.update(classesTable).set(el).where(eq(classesTable.name, el.formerName));
+            }
+
+        if(v.classes.remove.length != 0)
+            for(const el of v.classes.remove)
+                await db.delete(classesTable) .where(eq(classesTable.name, el.name));
 
 
         return {success: true};

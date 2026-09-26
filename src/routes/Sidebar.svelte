@@ -1,20 +1,54 @@
 <script lang="ts">
-import { enhance } from '$app/forms';
-import { global, pendingModifStorer } from './global.svelte';
+    import { enhance } from '$app/forms';
+    import type {Class} from '$lib/server/db/schema';
+    import { global, pendingModifStorer } from './global.svelte';
 
-function saveDataToDatabase(){
-    document.getElementById("modif").value = JSON.stringify(pendingModifStorer.getPendingModification());
-    pendingModifStorer.clear();
-}
-
-function updateSelectedNodesClass(clsName : string){
-    for(let node of global.selectedNode.sources){
-        node.class = clsName;
-        pendingModifStorer.modifyNode(node);
+    function saveDataToDatabase(){
+        document.getElementById("modif").value = JSON.stringify(pendingModifStorer.getPendingModification());
+        pendingModifStorer.clear();
     }
 
-    global.conceptGraph.updateNodesElementClasses(global.data, global.selectedNode, clsName);
-}
+    function updateSelectedNodesClass(clsName : string){
+        for(let node of global.selectedNode.sources){
+            node.class = clsName;
+            pendingModifStorer.modifyNode(node);
+        }
+
+        global.conceptGraph.updateNodesElementClasses(global.data, global.selectedNode, clsName);
+    }
+
+    function startEditingClass(cls : Class){
+        global.editedClass = cls;
+        classtextinput.value = cls.name;
+        classtextarea.value = cls.style;
+        classLvlTextInput.value = cls.lvl;
+    }
+
+    function modifyEditedClass(){
+        let formerName  = global.editedClass.name;
+
+        global.editedClass.name = classtextinput.value;
+        global.editedClass.style = classtextarea.value;
+        global.editedClass.lvl = parseInt(classLvlTextInput.value);
+
+        if(formerName != global.editedClass.name){
+            for(let node of global.data.nodes){
+                if(node.class == formerName){
+                    node.class = global.editedClass.name;
+                    global.conceptGraph.renameNodeClass(node.id, formerName, global.editedClass.name);
+                    pendingModifStorer.modifyNode(node);
+                }
+            }
+        }
+
+        console.log($state.snapshot(global.data.nodes));
+        global.conceptGraph.updateClassesStyle(global.data.classes);
+        pendingModifStorer.modifyClass(formerName, global.editedClass);
+    }
+
+    let classtextinput : HTMLInputElement;
+    let classtextarea : HTMLTextAreaElement;
+    let classLvlTextInput : HTMLInputElement;
 
 </script>
 
@@ -24,10 +58,20 @@ function updateSelectedNodesClass(clsName : string){
         <button type="submit" onclick={() => saveDataToDatabase()} class="hover:bg-white border-2 border-solid mt-8 ml-1 p-1">save</button>
     </form>
 
-    <div class="grid grid-cols1 gap-1 mt-8">
+    <button class="border-2 border-solid mt-2 ml-1 p-1" class:bg-blue-500={global.editingClass} onclick={() => global.editingClass = !global.editingClass}>Edit Classes</button>
+    <div class="grid grid-cols1 gap-1 mt-2">
         {#each global.data.classes as cls}
-        <button class="border-2 border-solid ml-1 p-1" onclick={() => updateSelectedNodesClass(cls.name)}>{cls.name}</button>
+        <button class="border-2 border-solid ml-1 p-1" onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
         {/each}
+    </div>
+</div>
 
+<div style:display={global.editedClass != undefined ? "block" : "none" } id="editing-class-modal" class="fixed left-30 right-0 w-full h-full z-1">
+    <div class="m-10 border-2 border-solid border-black w-4/5">
+        <input bind:this={classtextinput} type="text" class="bg-amber-100 block m-2"/>
+        <textarea bind:this={classtextarea} class="bg-amber-100 block m-2" rows="10" cols="50"></textarea>
+        <input bind:this={classLvlTextInput} type="number" class="bg-amber-100 block m-2"/>
+        <button onclick={() => {modifyEditedClass();global.editedClass = undefined;}} class="hover:bg-amber-300 bg-amber-100">save</button>
+        <button onclick={() => global.editedClass = undefined} class="hover:bg-amber-300 bg-amber-100">close</button>
     </div>
 </div>

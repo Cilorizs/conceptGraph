@@ -299,27 +299,71 @@ test('Class - add remove and add same', () => {
 test('Class - modify', () => {
     let p = new PendingModifStorer();
 
-    p.modifyClass({name : "main", lvl : 2, style : "border : 1px solid black"});
+    p.modifyClass("main", {name : "main", lvl : 2, style : "border : 1px solid black"});
 
     let expected = {
         nodes : { add : [], remove : [], modify : []},
         links : { add : [], remove : [], modify : []},
-        classes : { add : [], remove : [], modify : [{name : "main", lvl : 2, style : "border : 1px solid black"}]}
+        classes : { add : [], remove : [], modify : [{formerName : "main", name : "main", lvl : 2, style : "border : 1px solid black"}]}
     };
 
     expect(p.getPendingModification()).toEqual(expected);
 });
 
-test('Class - modify same two times', () => {
+test('Class - rename', () => {
     let p = new PendingModifStorer();
 
-    p.modifyClass({name : "main", lvl : 2, style : "border : 1px solid black"});
-    p.modifyClass({name : "main", lvl : 3, style : "border : 1px solid black"});
+    p.modifyClass("main", {name : "mainSecond", lvl : 2, style : "border : 1px solid black"});
 
     let expected = {
         nodes : { add : [], remove : [], modify : []},
         links : { add : [], remove : [], modify : []},
-        classes : { add : [], remove : [], modify : [{name : "main", lvl : 3, style : "border : 1px solid black"}]}
+        classes : { add : [], remove : [], modify : [{formerName : "main", name : "mainSecond", lvl : 2, style : "border : 1px solid black"}]}
+    };
+
+test('Class - rename two times', () => {
+    let p = new PendingModifStorer();
+
+    p.modifyClass("main", {name : "mainSecond", lvl : 2, style : "border : 1px solid black"});
+    p.modifyClass("mainSecond", {name : "mainThird", lvl : 2, style : "border : 1px solid black"});
+
+    let expected = {
+        nodes : { add : [], remove : [], modify : []},
+        links : { add : [], remove : [], modify : []},
+        classes : { add : [], remove : [], modify : [{formerName : "main", name : "mainSecond", lvl : 2, style : "border : 1px solid black"}]}
+    };
+
+    expect(p.getPendingModification()).toEqual(expected);
+});
+
+test('Class - rename cycle', () => {
+    let p = new PendingModifStorer();
+
+    p.modifyClass("main", {name : "mainSecond", lvl : 2, style : "border : 1px solid black"});
+    p.modifyClass("mainSecond", {name : "mainThird", lvl : 2, style : "border : 1px solid black"});
+    p.modifyClass("mainThird", {name : "main", lvl : 2, style : "border : 1px solid black"});
+    p.modifyClass("main", {name : "mainFourth", lvl : 2, style : "border : 1px solid black"});
+
+    let expected = {
+        nodes : { add : [], remove : [], modify : []},
+        links : { add : [], remove : [], modify : []},
+        classes : { add : [], remove : [], modify : [{formerName : "main", name : "mainFourth", lvl : 2, style : "border : 1px solid black"}]}
+    };
+
+    expect(p.getPendingModification()).toEqual(expected);
+});
+
+
+test('Class - modify same two times', () => {
+    let p = new PendingModifStorer();
+
+    p.modifyClass("main", {name : "main", lvl : 2, style : "border : 1px solid black"});
+    p.modifyClass("main", {name : "main", lvl : 3, style : "border : 1px solid black"});
+
+    let expected = {
+        nodes : { add : [], remove : [], modify : []},
+        links : { add : [], remove : [], modify : []},
+        classes : { add : [], remove : [], modify : [{formerName : "main", name : "main", lvl : 3, style : "border : 1px solid black"}]}
     };
 
     expect(p.getPendingModification()).toEqual(expected);
