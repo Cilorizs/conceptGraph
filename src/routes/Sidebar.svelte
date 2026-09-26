@@ -62,7 +62,7 @@
     <button class="border-2 border-solid mt-2 ml-1 p-1" class:bg-blue-500={global.editingClass} onclick={() => global.editingClass = !global.editingClass}>Edit Classes</button>
     <div class="grid grid-cols1 gap-1 mt-2">
         {#each global.data.classes as cls}
-        <button class="border-2 border-solid ml-1 p-1" onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
+        <button class="border-2 border-solid ml-1 p-1" class:bg-blue-300={global.selectedNode.sources.size != 0 ? (global.selectedNode.sources.values().next().value.class == cls.name) : false} onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
         {/each}
     </div>
 </div>

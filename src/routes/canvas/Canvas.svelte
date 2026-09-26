@@ -31,7 +31,9 @@ function handleKeydown(event: KeyboardEvent) {
         width: max-content;
         min-width: 100px; 
         min-height: 30px; 
-        max-width: 20000px;
+        max-width: 3000px;
+        font-size: 100px;
+        h1{font-size: 150px}
         flex-shrink: 0;
         background-color: rgba(255,255,255,0.8);
         user-select: none;
@@ -42,7 +44,6 @@ function handleKeydown(event: KeyboardEvent) {
     }
 
     .img{
-        max-width: 150px;
     }
 
     .md {

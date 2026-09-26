@@ -1,5 +1,7 @@
 # TODO
 
+- i was able to have links with nodes deleted, why ?
+    - need to log pendingModifStorer action
 - centralize all local data modif and graph update
 - add add and remove class
 - prevent using same name for class
@@ -13,6 +15,8 @@
 - save on ctrl S
 - make element class update more cleanly (not loop throught all possibility to remove class)
     - data to make an element should be store somewhere, element should be updated without rebuild, but
+- use composite primaryKey in links
+- use index for name in classes ? https://orm.drizzle.team/docs/indexes-constraints#indexes
 - typescript everything
 - think about 2D
 - make better double click on node
