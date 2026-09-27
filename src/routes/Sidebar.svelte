@@ -58,10 +58,10 @@
         <input type="hidden" id="modif" name="modification"/>
         <button type="submit" onclick={() => saveDataToDatabase()} class="hover:bg-white border-2 border-solid mt-8 ml-1 p-1">save</button>
     </form>
-    <button onclick={() => {global.isSimulationToggled = !global.isSimulationToggled; global.conceptGraph.toggleSimulation(global.isSimulationToggled);}} class="hover:bg-blue-400 border-2 border-solid mt-8 ml-1 p-1" class:bg-blue-100={global.isSimulationToggled} >toggle simulation</button>
+    <div class="grid grid-cols1 gap-1 mt-2">
+    <button onclick={() => {global.isSimulationToggled = !global.isSimulationToggled; global.conceptGraph.toggleSimulation(global.isSimulationToggled);}} class="hover:bg-blue-400 border-2 border-solid mt-8 ml-1 p-1" class:bg-blue-100={global.isSimulationToggled} >TSimulation</button>
 
     <button class="border-2 border-solid mt-2 ml-1 p-1" class:bg-blue-500={global.editingClass} onclick={() => global.editingClass = !global.editingClass}>Edit Classes</button>
-    <div class="grid grid-cols1 gap-1 mt-2">
         {#each global.data.classes as cls}
         <button class="border-2 border-solid ml-1 p-1" class:bg-blue-300={global.selectedNode.sources.size != 0 ? (global.selectedNode.sources.values().next().value.class == cls.name) : false} onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
         {/each}
