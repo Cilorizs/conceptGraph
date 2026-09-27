@@ -3,7 +3,11 @@
 - i was able to have links with nodes deleted, why ?
     - need to log pendingModifStorer action
     - add node - modify it - remove it - doesn't remove links ??
+- export lvl from class to node
+- allow multiple class
+- remove tags
 - Md code overflow
+- Md array
 - make links force customizable
 - centralize all local data modif and graph update
 - add add and remove class
