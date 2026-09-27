@@ -58,6 +58,7 @@
         <input type="hidden" id="modif" name="modification"/>
         <button type="submit" onclick={() => saveDataToDatabase()} class="hover:bg-white border-2 border-solid mt-8 ml-1 p-1">save</button>
     </form>
+    <button onclick={() => {global.isSimulationToggled = !global.isSimulationToggled; global.conceptGraph.toggleSimulation(global.isSimulationToggled);}} class="hover:bg-blue-400 border-2 border-solid mt-8 ml-1 p-1" class:bg-blue-100={global.isSimulationToggled} >toggle simulation</button>
 
     <button class="border-2 border-solid mt-2 ml-1 p-1" class:bg-blue-500={global.editingClass} onclick={() => global.editingClass = !global.editingClass}>Edit Classes</button>
     <div class="grid grid-cols1 gap-1 mt-2">

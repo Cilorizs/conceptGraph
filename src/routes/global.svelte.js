@@ -15,6 +15,7 @@ export let global = $state({
     editorData : "",
     editedNodeType : "text",
     editedNode : undefined,
+    isSimulationToggled : true,
 })
 
 export let pendingModifStorer = new PendingModifStorer();

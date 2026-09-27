@@ -135,4 +135,13 @@ export class ConceptGraph {
     public updateClassesStyle(classes : [Class]){
         this.styleElement.textContent = makeCssFromClassArray(classes);
     }
+
+    public toggleSimulation(toggle : boolean){
+        if(toggle){
+            this.graph.cooldownTicks(Infinity);
+            this.graph.d3ReheatSimulation();
+        }
+        else
+            this.graph.cooldownTicks(0);
+    }
 }
