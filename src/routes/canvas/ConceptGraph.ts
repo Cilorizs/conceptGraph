@@ -42,7 +42,8 @@ export class ConceptGraph {
     }
 
     private update(data){
-        const size = 0.01;
+        //const size = 0.015;
+        const size = 1.7;
 
         this.updateClassesStyle(data.classes);
         this.graph.d3Force("link")
@@ -70,8 +71,8 @@ export class ConceptGraph {
             let lvl_factor = size * Math.pow(lvl, 1.3) 
             //let lvl_factor = size * Math.exp(lvl * 0.5) * 0.01;
 
-            htmlsprite.scale.set(width * lvl_factor, height * lvl_factor);
-            //htmlsprite.scale.set(width / height * lvl_factor, lvl_factor);
+            //htmlsprite.scale.set(width * lvl_factor, height * lvl_factor);
+            htmlsprite.scale.set(width / height * lvl_factor, lvl_factor);
             return htmlsprite;
         });
     }
@@ -92,9 +93,11 @@ export class ConceptGraph {
 
     private setLinkStrengthBasedOnLevel(sourcelvl : number, targetlvl : number)
     {
-        const min_level = Math.min(sourcelvl, targetlvl);
+        //const min_level = Math.min(sourcelvl, targetlvl);
+        //const min_level = (sourcelvl + targetlvl) / 2;
+        const min_level = Math.max(sourcelvl, targetlvl);
         //let levelStrength = Math.pow(min_level, 4);
-        let levelStrength = Math.exp(min_level * 1.3) * 0.01;
+        let levelStrength = Math.exp(min_level * 1.2) * 0.01;
         return (levelStrength);
     }
 

@@ -31,7 +31,7 @@ function handleKeydown(event: KeyboardEvent) {
         width: max-content;
         min-width: 100px; 
         min-height: 30px; 
-        max-width: 3000px;
+        max-width: 1500px;
         font-size: 100px;
         h1{font-size: 150px}
         flex-shrink: 0;
