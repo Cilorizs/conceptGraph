@@ -8,6 +8,7 @@
 - remove tags
 - Md code overflow
 - Md array
+- fold lower lvl
 - make links force customizable
 - centralize all local data modif and graph update
 - add add and remove class
