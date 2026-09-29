@@ -1,5 +1,6 @@
-# TODO
+#TODO
 
+- empêcher deux instances d'un site de push des données différentes, mettre à jour les données du deuxièmes lorsque le premier change
 - i was able to have links with nodes deleted, why ?
     - need to log pendingModifStorer action
     - add node - modify it - remove it - doesn't remove links ??
@@ -27,6 +28,8 @@
 - use index for name in classes ? https://orm.drizzle.team/docs/indexes-constraints#indexes
 - typescript everything
 - think about 2D
+- make node spawn next to node
+- make node spawn in front of camera view
 - make better double click on node
     - clicking on new target shouldn't open editing menu
 - merge default value in db and code for addNode
