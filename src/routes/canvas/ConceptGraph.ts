@@ -43,11 +43,13 @@ export class ConceptGraph {
 
     private update(data){
         //const size = 0.015;
-        const size = 1.7;
+        const size = 1.6;
 
         this.updateClassesStyle(data.classes);
         this.graph.d3Force("link")
         .distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(data.nodes, data.classes, d.source.id), getNodeLvl(data.nodes, data.classes, d.target.id)));
+
+        this.graph.d3Force("charge").strength(() => -150);
 
         this.graph.graphData(data)
         .backgroundColor("rgb(225,225,225)")
@@ -97,7 +99,7 @@ export class ConceptGraph {
         //const min_level = (sourcelvl + targetlvl) / 2;
         const min_level = Math.max(sourcelvl, targetlvl);
         //let levelStrength = Math.pow(min_level, 4);
-        let levelStrength = Math.exp(min_level * 1.2) * 0.01;
+        let levelStrength = Math.exp(min_level * 1.1) * 0.001;
         return (levelStrength);
     }
 
