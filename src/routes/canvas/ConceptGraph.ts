@@ -43,7 +43,7 @@ export class ConceptGraph {
         //this.graph.d3Force("charge").strength(() => -40);
         //this.graph.d3Force("center").strength(0.01);
         this.graph.cooldownTime(15000);
-        this.graph.d3AlphaDecay(.001);
+        this.graph.d3AlphaDecay(.01);
     }
 
     private update(data){
@@ -53,8 +53,10 @@ export class ConceptGraph {
         this.updateClassesStyle(data.classes);
 
         this.graph.graphData(data)
-        .backgroundColor("rgb(225,225,225)")
-        .linkColor((el) => "black")
+        //.backgroundColor("rgb(225,225,225)")
+        //.linkColor((el) => "black")
+        .backgroundColor("rgb(64,64,64)")
+        .linkColor((el) => "white")
         .linkWidth(0)
         .linkOpacity(0.3)
         .onNodeClick(onNodeClickEvent)

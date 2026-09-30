@@ -2,6 +2,7 @@
 
 - empêcher deux instances d'un site de push des données différentes, mettre à jour les données du deuxièmes lorsque le premier change
 - i was able to have links with nodes deleted, why ?
+    - appened when suppressing a node with 3 links
     - need to log pendingModifStorer action
     - add node - modify it - remove it - doesn't remove links ??
 - export lvl from class to node
