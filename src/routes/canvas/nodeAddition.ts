@@ -1,5 +1,7 @@
 import { global , pendingModifStorer} from "../global.svelte";
 import { makeLinks } from "./links";
+import {startEditing} from "./nodeEditing";
+import {clearSelectedSource} from "./nodeSelection";
 
 export function addNode(){
     let id = ++global.data.sqliteSequence[0].seq;
@@ -9,4 +11,6 @@ export function addNode(){
     pendingModifStorer.addNode(id);
     global.conceptGraph.update(global.data);
     if(global.selectedNode.sources.size != 0) makeLinks(global.selectedNode.sources, [global.data.nodes[nodeIndex]]);
+    clearSelectedSource();
+    startEditing(global.data.nodes[nodeIndex]);
 }

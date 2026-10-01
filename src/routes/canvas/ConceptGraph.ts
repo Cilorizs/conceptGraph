@@ -124,7 +124,6 @@ export class ConceptGraph {
         for(let type of ["md","text","latex","img","audio", "3dgs"]) this.nodeElement.get(node.id).classList.remove(type);
         this.nodeElement.get(node.id).classList.add(node.type);
         addNodeElementData(node, this.nodeElement.get(node.id));
-        console.log(this.nodeElement)
     }
 
     public updateNodesElementClasses(data, selectedNode : [Node], newClass : string){

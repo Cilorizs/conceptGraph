@@ -55,3 +55,8 @@ function removeFromTarget(node){
     global.selectedNode.targets.delete(node);
     global.conceptGraph.nonHighlightTargetNode(node);
 }
+
+export function clearSelectedSource(){
+    for(let node of global.selectedNode.sources)
+        removeFromSource(node)
+}

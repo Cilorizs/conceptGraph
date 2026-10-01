@@ -31,16 +31,12 @@ function toggleLink(sourceNode : Node, targetNode : Node){
     if(linkId !== undefined)
         deleteLink(linkId)
     else{
-        console.log("adding link", sourceNode.id, " - ", targetNode.id);
         pendingModifStorer.addLink(sourceNode.id, targetNode.id)
         global.data.links.push({source : sourceNode, target: targetNode, type: "", data: ""});
-        console.log(global.data.links);
     }
 }
 
 export function makeLinks(sourceNodes : [Node], targetNodes : [Node]){
-    console.log(sourceNodes);
-    console.log(targetNodes);
     for(const sourceNode of sourceNodes)
         for(const targetNode of targetNodes)
             toggleLink(sourceNode, targetNode);
