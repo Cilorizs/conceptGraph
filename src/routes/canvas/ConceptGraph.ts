@@ -45,12 +45,24 @@ export class ConceptGraph {
         this.graph.cooldownTime(15000);
         this.graph.d3AlphaDecay(.01);
     }
+    private updateHTMLEelement(nodes : [Node]){
+        nodes.forEach(node => {
+            if(!this.nodeElement.has(node.id)){
+                let el = createNodeHtmlElement(node);
+                this.nodeElement.set(node.id, el);
+            }
+            else{
+                addNodeElementData(node, this.nodeElement.get(node.id));
+            }
+        });
+    }
 
     private update(data){
         //const size = 0.015;
         const size = 1.6;
 
         this.updateClassesStyle(data.classes);
+        this.updateHTMLEelement(data.nodes)
 
         this.graph.graphData(data)
         //.backgroundColor("rgb(225,225,225)")
@@ -61,14 +73,6 @@ export class ConceptGraph {
         .linkOpacity(0.3)
         .onNodeClick(onNodeClickEvent)
         .nodeThreeObject(node => {
-            if(!this.nodeElement.has(node.id)){
-                let el = createNodeHtmlElement(node);
-                this.nodeElement.set(node.id, el);
-            }
-            else{
-                addNodeElementData(node, this.nodeElement.get(node.id));
-            }
-
             let el = this.nodeElement.get(node.id);
             const {width, height} = getVirtualElementSize(el);
             const htmlsprite = htmlToSprite(this.THREE, el);
@@ -102,7 +106,7 @@ export class ConceptGraph {
         //const min_level = (sourcelvl + targetlvl) / 2;
         const min_level = Math.max(sourcelvl, targetlvl);
         //let levelStrength = Math.pow(min_level, 4);
-        let levelStrength = Math.exp(min_level * 1.1) * 0.01;
+        let levelStrength = Math.exp(min_level * 1.15) * 0.01;
         return (levelStrength);
     }
 
@@ -135,8 +139,8 @@ export class ConceptGraph {
     }
 
     public renameNodeClass(nodeId: number, formerName : string, newName : string){
-            this.nodeElement.get(nodeId).classList.remove(formerName);
-            this.nodeElement.get(nodeId).classList.add(newName);
+        this.nodeElement.get(nodeId).classList.remove(formerName);
+        this.nodeElement.get(nodeId).classList.add(newName);
     }
 
     public updateClassesStyle(classes : [Class]){

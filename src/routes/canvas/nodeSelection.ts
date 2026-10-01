@@ -4,15 +4,9 @@ export function selectNode(node, event){
 
     if(event.ctrlKey){
         if(event.shiftKey)
-            if(global.selectedNode.targets.has(node))
-                removeFromTarget(node);
+            toggleTarget(node)
         else
-            addToTarget(node);
-        else  !event.shiftKey
-            if(global.selectedNode.sources.has(node))
-                removeFromSource(node);
-        else
-            addToSource(node);
+            toggleSource(node)
     }
     else{
         if(event.shiftKey){
@@ -34,6 +28,20 @@ export function selectNode(node, event){
             }
         }
     }
+}
+
+function toggleTarget(node){
+    if(global.selectedNode.targets.has(node))
+        removeFromTarget(node);
+    else
+        addToTarget(node);
+}
+
+export function toggleSource(node){
+    if(global.selectedNode.sources.has(node))
+        removeFromSource(node);
+    else
+        addToSource(node);
 }
 
 function addToSource(node){
