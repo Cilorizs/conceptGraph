@@ -40,10 +40,10 @@ export class ConceptGraph {
         })();
 
         this.graph.d3Force("link").distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(data.nodes, data.classes, d.source.id), getNodeLvl(data.nodes, data.classes, d.target.id)));
-        //this.graph.d3Force("charge").strength(() => -40);
-        //this.graph.d3Force("center").strength(0.01);
+        this.graph.d3Force("charge").strength(() => -100);
+        this.graph.d3Force("center").strength(0.1);
         this.graph.cooldownTime(15000);
-        this.graph.d3AlphaDecay(.01);
+        this.graph.d3AlphaDecay(.005);
     }
     private updateHTMLEelement(nodes : [Node]){
         nodes.forEach(node => {
@@ -106,7 +106,7 @@ export class ConceptGraph {
         //const min_level = (sourcelvl + targetlvl) / 2;
         const min_level = Math.max(sourcelvl, targetlvl);
         //let levelStrength = Math.pow(min_level, 4);
-        let levelStrength = Math.exp(min_level * 1.15) * 0.01;
+        let levelStrength = Math.exp(min_level * 1 * 0.5) * 0.001;
         return (levelStrength);
     }
 
