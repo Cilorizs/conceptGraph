@@ -69,8 +69,8 @@ export class ConceptGraph {
         //.linkColor((el) => "black")
         .backgroundColor("rgb(64,64,64)")
         .linkColor((el) => "white")
-        .linkWidth(0)
-        .linkOpacity(0.3)
+        .linkWidth((link) => Math.min(getNodeLvl(data.nodes, data.classes, (!link.source.id) ? link.source : link.source.id), getNodeLvl(data.nodes, data.classes, (!link.source.id) ? link.source : link.target.id)/2))
+        .linkOpacity(0.2)
         .onNodeClick(onNodeClickEvent)
         .nodeThreeObject(node => {
             let el = this.nodeElement.get(node.id);
