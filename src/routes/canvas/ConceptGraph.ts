@@ -32,6 +32,7 @@ export class ConceptGraph {
         this.updateClassesStyle(data.classes);
         this.nodeElement = createNodesHtmlElement(data.nodes);
 
+        this.configureSimulation(data);
         this.update(data);
 
         (async () => {
@@ -39,12 +40,16 @@ export class ConceptGraph {
             this.loadALlNodesImgAndUpdateGraph(data);
         })();
 
+    }
+
+    private configureSimulation(data){
         this.graph.d3Force("link").distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(data.nodes, data.classes, d.source.id), getNodeLvl(data.nodes, data.classes, d.target.id)));
         this.graph.d3Force("charge").strength(() => -100);
         this.graph.d3Force("center").strength(0.1);
         this.graph.cooldownTime(15000);
         this.graph.d3AlphaDecay(.005);
     }
+
     private updateHTMLEelement(nodes : [Node]){
         nodes.forEach(node => {
             if(!this.nodeElement.has(node.id)){
