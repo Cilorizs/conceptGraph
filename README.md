@@ -10,6 +10,7 @@
 - 
 - Md code overflow
 - Md array
+- allow other color than R G B
 - fold lower lvl
 - make links force customizable
 - centralize all local data modif and graph update (no call to global.conceptGraph.doStuff and pendingModifStorer.doStuff everywhere)
