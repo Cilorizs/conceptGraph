@@ -140,7 +140,6 @@ export class ConceptGraph {
             for(let cls of data.classes) this.nodeElement.get(node.id).classList.remove(cls.name);
             this.nodeElement.get(node.id).classList.add(newClass);
         }
-        this.update(data);
     }
 
     public renameNodeClass(nodeId: number, formerName : string, newName : string){
