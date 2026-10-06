@@ -82,6 +82,7 @@ export function getVirtualElementSize(element : HTMLElement) : {width : number, 
 
 export function getHTMLelementMaterial(THREE, htmlElement : HTMLElement){
     const imgTexture = new THREE.HTMLTexture(htmlElement);
+    imgTexture.colorSpace = THREE.SRGBColorSpace;
     return new THREE.SpriteMaterial({ map: imgTexture });
 }
 

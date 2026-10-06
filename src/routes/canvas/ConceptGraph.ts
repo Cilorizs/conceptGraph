@@ -49,14 +49,14 @@ export class ConceptGraph {
 
     private updateForce(){
         this.graph.d3Force("link").distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(d.source.id), getNodeLvl(d.target.id)));
-        this.graph.d3Force("charge").strength(() => -500);
-        this.graph.d3Force("center").x(0).y(0).strength(0.1);
+        this.graph.d3Force("charge").strength(() => -2000);
+        //this.graph.d3Force("center").x(0).y(0).strength(0.1);
     }
 
     private configureSimulation(){
         this.updateForce();
         this.graph.cooldownTime(15000);
-        this.graph.d3AlphaDecay(.0001);
+        this.graph.d3AlphaDecay(.00001);
     }
 
     private updateHTMLEelement(nodes : [Node]){
@@ -107,14 +107,14 @@ export class ConceptGraph {
     }
 
     private setLinkStrengthBasedOnLevel(sourcelvl : number, targetlvl : number) {
-        return Math.pow(3, Math.max(sourcelvl, targetlvl) - 2);
+        return Math.pow(3.5, Math.max(sourcelvl, targetlvl) - 3);
     }
 
     public setNodeSize(nodeId){
         const size = 5;
         const {width, height} = getVirtualElementSize(this.nodeElement.get(nodeId));
         let lvl = getNodeLvl(nodeId);
-        let lvl_factor = size * Math.pow(1.5, lvl);
+        let lvl_factor = size * Math.pow(1.6, lvl);
 
         this.spriteElement.get(nodeId).material = getHTMLelementMaterial(this.THREE, this.nodeElement.get(nodeId));
         this.spriteElement.get(nodeId).scale.set(width / height * lvl_factor, lvl_factor);
