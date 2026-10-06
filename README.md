@@ -7,7 +7,6 @@
     - add node - modify it - remove it - doesn't remove links ??
 - color selected node links
 - allow multiple class
-- remove tags
 - Md code overflow
 - Md array
 - fold lower lvl
