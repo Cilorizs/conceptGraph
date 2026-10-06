@@ -23,7 +23,7 @@ export const actions = {
         console.log(v);
 
         for(const el of v.nodes.add) 
-            await db.insert(nodesTable).values({id : el, type : "text", data : "", tags : "", class : "default"});
+            await db.insert(nodesTable).values({id : el, type : "text", data : "", lvl : 4, class : "default"});
 
         for(const el of v.nodes.modify)
             await db.update(nodesTable).set(el).where(eq(nodesTable.id, el.id));
@@ -56,7 +56,7 @@ export const actions = {
         }
 
         for(const el of v.classes.add)
-            await db.insert(classesTable).values({name : el.name, lvl : el.lvl, style : el.style});
+            await db.insert(classesTable).values({name : el.name, style : el.style});
 
         for(const el of v.classes.modify){
             console.log(el);

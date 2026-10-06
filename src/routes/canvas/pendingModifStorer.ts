@@ -45,7 +45,7 @@ export class PendingModifStorer {
             id : node.id,
             type : node.type,
             data : node.data,
-            tags : node.tags,
+            lvl : node.lvl,
             class : node.class
         });
     }
@@ -87,7 +87,6 @@ export class PendingModifStorer {
     public modifyClass(fomerName : string, classe : Class){
         this.classes.modify.set(fomerName, {
             name : classe.name,
-            lvl : classe.lvl,
             style : classe.style,
         });
     }
@@ -140,7 +139,7 @@ export class PendingModifStorer {
         stringifiablePendingModification.classes.modify = [];
         this.classes.modify.forEach((value, key) => {
             stringifiablePendingModification.classes.modify.push(
-                {formerName : key, name : value.name, lvl : value.lvl, style : value.style});
+                {formerName : key, name : value.name, style : value.style});
         });
 
         return stringifiablePendingModification;

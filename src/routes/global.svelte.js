@@ -20,8 +20,7 @@ export let global = $state({
 
 export let pendingModifStorer = new PendingModifStorer();
 
-export function getNodeLvl(nodes, classes, nodeId){
-        let node = nodes.find(node => node.id == nodeId);
-        return classes.find(cls => cls.name === node.class).lvl;
+export function getNodeLvl(nodeId){
+        return global.data.nodes.find(node => node.id == nodeId).lvl;
 }
 

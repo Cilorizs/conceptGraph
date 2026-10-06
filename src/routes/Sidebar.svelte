@@ -2,11 +2,13 @@
     import { enhance } from '$app/forms';
     import type {Class} from '$lib/server/db/schema';
     import { global, pendingModifStorer } from './global.svelte';
+    import { updateSelectedNodesLvl } from './canvas/nodeEditing.ts';
 
     function saveDataToDatabase(){
         document.getElementById("modif").value = JSON.stringify(pendingModifStorer.getPendingModification());
         pendingModifStorer.clear();
     }
+
 
     function updateSelectedNodesClass(clsName : string){
         for(let node of global.selectedNode.sources){
@@ -21,7 +23,6 @@
         global.editedClass = cls;
         classtextinput.value = cls.name;
         classtextarea.value = cls.style;
-        classLvlTextInput.value = cls.lvl;
     }
 
     function modifyEditedClass(){
@@ -29,7 +30,6 @@
 
         global.editedClass.name = classtextinput.value;
         global.editedClass.style = classtextarea.value;
-        global.editedClass.lvl = parseInt(classLvlTextInput.value);
 
         if(formerName != global.editedClass.name){
             for(let node of global.data.nodes){
@@ -48,7 +48,8 @@
 
     let classtextinput : HTMLInputElement;
     let classtextarea : HTMLTextAreaElement;
-    let classLvlTextInput : HTMLInputElement;
+    let lvltextinput : HTMLInputElement;
+    let lvltextinputRange : HTMLInputElement;
 
 </script>
 
@@ -60,6 +61,8 @@
     <div class="grid grid-cols1 gap-1 mt-2">
     <button onclick={() => {global.isSimulationToggled = !global.isSimulationToggled; global.conceptGraph.toggleSimulation(global.isSimulationToggled);}} class="hover:bg-blue-400 border-2 border-solid mt-8 ml-1 p-1" class:bg-blue-100={global.isSimulationToggled} >TSimulation</button>
 
+    <input bind:this={lvltextinput} class="bg-amber-100 block m-2 w-20" type="number" value={global.selectedNode.sources.size != 0 ? global.selectedNode.sources.values().next().value.lvl : 0} oninput={() => updateSelectedNodesLvl(lvltextinput.value)}/>
+    <input bind:this={lvltextinputRange} type="range" value={global.selectedNode.sources.size != 0 ? global.selectedNode.sources.values().next().value.lvl : 0} oninput={() => updateSelectedNodesLvl(lvltextinputRange.value)}/>
     <button class="border-2 border-solid mt-2 ml-1 p-1" class:bg-blue-500={global.editingClass} onclick={() => global.editingClass = !global.editingClass}>Edit Classes</button>
         {#each global.data.classes as cls}
         <button class="border-2 border-solid ml-1 p-1" class:bg-blue-300={global.selectedNode.sources.size != 0 ? (global.selectedNode.sources.values().next().value.class == cls.name) : false} onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
@@ -71,7 +74,6 @@
     <div class="m-10 border-2 border-solid border-black w-4/5">
         <input bind:this={classtextinput} type="text" class="bg-amber-100 block m-2"/>
         <textarea bind:this={classtextarea} class="bg-amber-100 block m-2" rows="10" cols="50"></textarea>
-        <input bind:this={classLvlTextInput} type="number" class="bg-amber-100 block m-2"/>
         <button onclick={() => {modifyEditedClass();global.editedClass = undefined;}} class="hover:bg-amber-300 bg-amber-100">save</button>
         <button onclick={() => global.editedClass = undefined} class="hover:bg-amber-300 bg-amber-100">close</button>
     </div>

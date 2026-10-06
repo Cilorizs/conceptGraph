@@ -43,7 +43,7 @@ export class ConceptGraph {
     }
 
     private configureSimulation(data){
-        this.graph.d3Force("link").distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(data.nodes, data.classes, d.source.id), getNodeLvl(data.nodes, data.classes, d.target.id)));
+        this.graph.d3Force("link").distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(d.source.id), getNodeLvl(d.target.id)));
         this.graph.d3Force("charge").strength(() => -100);
         this.graph.d3Force("center").strength(0.1);
         this.graph.cooldownTime(15000);
@@ -74,14 +74,14 @@ export class ConceptGraph {
         //.linkColor((el) => "black")
         .backgroundColor("rgb(64,64,64)")
         .linkColor((el) => "white")
-        .linkWidth((link) => Math.min(getNodeLvl(data.nodes, data.classes, (!link.source.id) ? link.source : link.source.id), getNodeLvl(data.nodes, data.classes, (!link.source.id) ? link.source : link.target.id)/2))
+        .linkWidth((link) => Math.min(getNodeLvl((!link.source.id) ? link.source : link.source.id), getNodeLvl((!link.source.id) ? link.source : link.target.id)/2))
         .linkOpacity(0.2)
         .onNodeClick(onNodeClickEvent)
         .nodeThreeObject(node => {
             let el = this.nodeElement.get(node.id);
             const {width, height} = getVirtualElementSize(el);
             const htmlsprite = htmlToSprite(this.THREE, el);
-            let lvl = getNodeLvl(data.nodes, data.classes, node.id);
+            let lvl = getNodeLvl(node.id);
             let lvl_factor = size * Math.pow(lvl, 1.3) 
             //let lvl_factor = size * Math.exp(lvl * 0.5) * 0.01;
 

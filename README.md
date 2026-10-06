@@ -6,7 +6,6 @@
     - need to log pendingModifStorer action
     - add node - modify it - remove it - doesn't remove links ??
 - color selected node links
-- export lvl from class to node
 - allow multiple class
 - remove tags
 - Md code overflow

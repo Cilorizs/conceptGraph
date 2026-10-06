@@ -1,4 +1,4 @@
-import { global } from "../global.svelte.js";
+import { global, pendingModifStorer} from "../global.svelte.js";
 import {addEditedNodeToModifyModification} from "./postModification.js";
 import type { Node } from "$lib/server/db/schema.js";
 
@@ -26,3 +26,13 @@ export function updateEditedNodeData(data : string){
     global.conceptGraph.update(global.data);
 }
 
+function updateNodeLvl(node : Node, lvl : number){
+    node.lvl = lvl;
+    pendingModifStorer.modifyNode(node)
+    global.conceptGraph.update(global.data);
+}
+
+export function updateSelectedNodesLvl(lvl : number){
+    for(const node of global.selectedNode.sources)
+        updateNodeLvl(node, lvl);
+}

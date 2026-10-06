@@ -6,8 +6,8 @@ export const nodesTable = sqliteTable("Nodes", {
     id: integer().primaryKey({autoIncrement: true}),
     type: text({enum: ["md","text","latex","img","audio", "3dgs"]}).notNull(),
     data: text(),
-    tags: text(),
-    class: text().notNull(),
+    lvl: integer(),
+    class: text(),
 });
 
 export const linksTable = sqliteTable("Links", {
@@ -19,7 +19,6 @@ export const linksTable = sqliteTable("Links", {
 
 export const classesTable = sqliteTable("Classes", {
     name: text().notNull(),
-    lvl: integer().notNull(),
     style: text()
 });
 

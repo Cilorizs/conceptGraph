@@ -5,7 +5,7 @@ import {clearSelectedSource, toggleSource} from "./nodeSelection";
 
 export function addNode(){
     let id = ++global.data.sqliteSequence[0].seq;
-    let node = {id : id, type : "text", data: "", tags: "", class: "default"};
+    let node = {id : id, type : "text", data: "", lvl: 4, class: "default"};
     let newLength = global.data.nodes.push(node);
     let nodeIndex = newLength - 1;
     pendingModifStorer.addNode(id);
