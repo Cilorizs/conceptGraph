@@ -29,7 +29,7 @@ export function updateEditedNodeData(data : string){
 function updateNodeLvl(node : Node, lvl : number){
     node.lvl = lvl;
     pendingModifStorer.modifyNode(node)
-    global.conceptGraph.update(global.data);
+    global.conceptGraph.updateNodeSize(node.id);
 }
 
 export function updateSelectedNodesLvl(lvl : number){

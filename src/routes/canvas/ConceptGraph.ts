@@ -6,14 +6,15 @@ import { global, getNodeLvl } from "../global.svelte.js";
 
 
 export class ConceptGraph {
-    imgLoadedElement : Map<string, HTMLImageElement>;
-    nodeElement : Map<number, HTMLElement>;
-    styleElement : HTMLStyleElement;
-
     graph : Object;
 
     ForceGraph3D : Object;
     THREE : Object;
+
+    imgLoadedElement : Map<string, HTMLImageElement>;
+    nodeElement : Map<number, HTMLElement>;
+    spriteElement ;
+    styleElement : HTMLStyleElement;
 
     constructor() {
         this.imgLoadedElement = new Map();
@@ -31,6 +32,7 @@ export class ConceptGraph {
         this.styleElement = addStyleElement();
         this.updateClassesStyle(data.classes);
         this.nodeElement = createNodesHtmlElement(data.nodes);
+        this.spriteElement = new Map();
 
         this.configureSimulation(data);
         this.update(data);
@@ -63,8 +65,6 @@ export class ConceptGraph {
     }
 
     private update(data){
-        //const size = 0.015;
-        const size = 1.6;
 
         this.updateClassesStyle(data.classes);
         this.updateHTMLEelement(data.nodes)
@@ -79,15 +79,9 @@ export class ConceptGraph {
         .onNodeClick(onNodeClickEvent)
         .nodeThreeObject(node => {
             let el = this.nodeElement.get(node.id);
-            const {width, height} = getVirtualElementSize(el);
-            const htmlsprite = htmlToSprite(this.THREE, el);
-            let lvl = getNodeLvl(node.id);
-            let lvl_factor = size * Math.pow(lvl, 1.3) 
-            //let lvl_factor = size * Math.exp(lvl * 0.5) * 0.01;
-
-            //htmlsprite.scale.set(width * lvl_factor, height * lvl_factor);
-            htmlsprite.scale.set(width / height * lvl_factor, lvl_factor);
-            return htmlsprite;
+            this.spriteElement.set(node.id,htmlToSprite(this.THREE, el));
+            this.updateNodeSize(node.id);
+            return this.spriteElement.get(node.id);
         });
     }
 
@@ -140,6 +134,18 @@ export class ConceptGraph {
             for(let cls of data.classes) this.nodeElement.get(node.id).classList.remove(cls.name);
             this.nodeElement.get(node.id).classList.add(newClass);
         }
+    }
+
+    public updateNodeSize(nodeId){
+        //const size = 0.015;
+        const size = 1.6;
+        const {width, height} = getVirtualElementSize(this.nodeElement.get(nodeId));
+        let lvl = getNodeLvl(nodeId);
+        let lvl_factor = size * Math.pow(lvl, 1.3) 
+        //let lvl_factor = size * Math.exp(lvl * 0.5) * 0.01;
+
+        //htmlsprite.scale.set(width * lvl_factor, height * lvl_factor);
+        this.spriteElement.get(nodeId).scale.set(width / height * lvl_factor, lvl_factor);
     }
 
     public renameNodeClass(nodeId: number, formerName : string, newName : string){
