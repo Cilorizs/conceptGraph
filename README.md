@@ -7,11 +7,12 @@
     - add node - modify it - remove it - doesn't remove links ??
 - color selected node links
 - allow multiple class
+- 
 - Md code overflow
 - Md array
 - fold lower lvl
 - make links force customizable
-- centralize all local data modif and graph update
+- centralize all local data modif and graph update (no call to global.conceptGraph.doStuff and pendingModifStorer.doStuff everywhere)
 - add add and remove class
 - prevent using same name for class
 - allow reordering of class
