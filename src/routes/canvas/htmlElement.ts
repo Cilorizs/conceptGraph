@@ -80,9 +80,13 @@ export function getVirtualElementSize(element : HTMLElement) : {width : number, 
 
 }
 
-export function htmlToSprite(THREE, htmlElement : HTMLElement){
+export function getHTMLelementMaterial(THREE, htmlElement : HTMLElement){
     const imgTexture = new THREE.HTMLTexture(htmlElement);
-    const material = new THREE.SpriteMaterial({ map: imgTexture });
+    return new THREE.SpriteMaterial({ map: imgTexture });
+}
+
+export function htmlToSprite(THREE, htmlElement : HTMLElement){
+    const material = getHTMLelementMaterial(THREE, htmlElement);
     const htmlsprite = new THREE.Sprite(material);
     return htmlsprite;
 }

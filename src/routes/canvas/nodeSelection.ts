@@ -28,6 +28,7 @@ export function selectNode(node, event){
             }
         }
     }
+    global.conceptGraph.updateSelectedNodesStyle(global.selectedNode);
 }
 
 function toggleTarget(node){
@@ -49,6 +50,7 @@ function addToSource(node){
     removeFromTarget(node);
     global.conceptGraph.highlightSourceNode(node);
 }
+
 function removeFromSource(node){
     global.selectedNode.sources.delete(node);
     global.conceptGraph.nonHighlightSourceNode(node);
@@ -59,6 +61,7 @@ function addToTarget(node){
     removeFromSource(node);
     global.conceptGraph.highlightTargetNode(node);
 }
+
 function removeFromTarget(node){
     global.selectedNode.targets.delete(node);
     global.conceptGraph.nonHighlightTargetNode(node);

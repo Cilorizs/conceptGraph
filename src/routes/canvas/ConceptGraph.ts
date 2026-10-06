@@ -1,5 +1,5 @@
 import type {Class, Link, Node} from '$lib/server/db/schema';
-import { getVirtualElementSize, makeCssFromClassArray, addStyleElement, htmlToSprite, createNodesHtmlElement, createNodeHtmlElement, addNodeElementData} from './htmlElement.ts';
+import { getVirtualElementSize, makeCssFromClassArray, addStyleElement, htmlToSprite, createNodesHtmlElement, createNodeHtmlElement, addNodeElementData, getHTMLelementMaterial} from './htmlElement.ts';
 import { onNodeClickEvent } from './eventDispacher.ts';
 
 import { global, getNodeLvl } from "../global.svelte.js";
@@ -13,6 +13,7 @@ export class ConceptGraph {
 
     imgLoadedElement : Map<string, HTMLImageElement>;
     nodeElement : Map<number, HTMLElement>;
+    selectedNode ;
     spriteElement ;
     styleElement : HTMLStyleElement;
 
@@ -78,8 +79,7 @@ export class ConceptGraph {
         .linkOpacity(0.2)
         .onNodeClick(onNodeClickEvent)
         .nodeThreeObject(node => {
-            let el = this.nodeElement.get(node.id);
-            this.spriteElement.set(node.id,htmlToSprite(this.THREE, el));
+            this.spriteElement.set(node.id, htmlToSprite(this.THREE, this.nodeElement.get(node.id)));
             this.updateNodeSize(node.id);
             return this.spriteElement.get(node.id);
         });
@@ -145,6 +145,7 @@ export class ConceptGraph {
         //let lvl_factor = size * Math.exp(lvl * 0.5) * 0.01;
 
         //htmlsprite.scale.set(width * lvl_factor, height * lvl_factor);
+        this.spriteElement.get(nodeId).material = getHTMLelementMaterial(this.THREE, this.nodeElement.get(nodeId));
         this.spriteElement.get(nodeId).scale.set(width / height * lvl_factor, lvl_factor);
     }
 
@@ -164,5 +165,8 @@ export class ConceptGraph {
         }
         else
             this.graph.cooldownTicks(0);
+    }
+
+    public updateSelectedNodesStyle(newSelectedNode){
     }
 }
