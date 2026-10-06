@@ -72,15 +72,16 @@ export class ConceptGraph {
 
         this.graph.graphData(data)
         //.backgroundColor("rgb(225,225,225)")
+        //.backgroundColor("white")
         //.linkColor((el) => "black")
         .backgroundColor("rgb(64,64,64)")
         .linkColor((el) => "white")
         .linkWidth((link) => Math.min(getNodeLvl((!link.source.id) ? link.source : link.source.id), getNodeLvl((!link.source.id) ? link.source : link.target.id)/2))
-        .linkOpacity(0.2)
+        .linkOpacity(0.4)
         .onNodeClick(onNodeClickEvent)
         .nodeThreeObject(node => {
             this.spriteElement.set(node.id, htmlToSprite(this.THREE, this.nodeElement.get(node.id)));
-            this.updateNodeSize(node.id);
+            this.setNodeSize(node.id);
             return this.spriteElement.get(node.id);
         });
     }
@@ -136,7 +137,7 @@ export class ConceptGraph {
         }
     }
 
-    public updateNodeSize(nodeId){
+    public setNodeSize(nodeId){
         //const size = 0.015;
         const size = 1.6;
         const {width, height} = getVirtualElementSize(this.nodeElement.get(nodeId));
@@ -147,6 +148,10 @@ export class ConceptGraph {
         //htmlsprite.scale.set(width * lvl_factor, height * lvl_factor);
         this.spriteElement.get(nodeId).material = getHTMLelementMaterial(this.THREE, this.nodeElement.get(nodeId));
         this.spriteElement.get(nodeId).scale.set(width / height * lvl_factor, lvl_factor);
+    }
+    public updateNodeSize(nodeId){
+        this.setNodeSize(nodeId);
+        this.graph.d3Force("link").distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(d.source.id), getNodeLvl(d.target.id)));
     }
 
     public renameNodeClass(nodeId: number, formerName : string, newName : string){
