@@ -23,7 +23,6 @@ export function updateEditedNodeData(data : string){
 
     addEditedNodeToModifyModification();
     global.conceptGraph.updateNodesElementType(global.editedNode);
-    global.conceptGraph.update(global.data);
 }
 
 function updateNodeLvl(node : Node, lvl : number){
