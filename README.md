@@ -7,7 +7,7 @@
     - add node - modify it - remove it - doesn't remove links ??
 - color selected node links
 - allow multiple class
-- 
+- remove highlight function from conceptGraph, select node shouldn't know about styling logic
 - Md code overflow
 - Md array
 - allow other color than R G B
