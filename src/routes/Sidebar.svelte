@@ -46,6 +46,19 @@
         pendingModifStorer.modifyClass(formerName, global.editedClass);
     }
 
+    function getFirstSelectedSource(){
+        return global.selectedNode.sources.values().next().value;
+    }
+
+
+    function toggleSimulation(){
+        global.isSimulationToggled = !global.isSimulationToggled;
+        global.conceptGraph.toggleSimulation(global.isSimulationToggled);
+    }
+
+    let firstSourceLvl = $derived.by(() => getFirstSelectedSource()?.lvl);
+    let firstSourceClass = $derived.by(() => getFirstSelectedSource()?.class);
+
     let classtextinput : HTMLInputElement;
     let classtextarea : HTMLTextAreaElement;
     let lvltextinput : HTMLInputElement;
@@ -59,13 +72,13 @@
         <button type="submit" onclick={() => saveDataToDatabase()} class="hover:bg-white border-2 border-solid mt-8 ml-1 p-1">save</button>
     </form>
     <div class="grid grid-cols1 gap-1 mt-2">
-    <button onclick={() => {global.isSimulationToggled = !global.isSimulationToggled; global.conceptGraph.toggleSimulation(global.isSimulationToggled);}} class="hover:bg-blue-400 border-2 border-solid mt-8 ml-1 p-1" class:bg-blue-100={global.isSimulationToggled} >TSimulation</button>
+    <button onclick={toggleSimulation} class="hover:bg-blue-400 border-2 border-solid mt-8 ml-1 p-1" class:bg-blue-100={global.isSimulationToggled} >TSimulation</button>
 
-    <input bind:this={lvltextinput} class="bg-amber-100 block m-2 w-20" type="number" value={global.selectedNode.sources.size != 0 ? global.selectedNode.sources.values().next().value.lvl : 0} oninput={() => updateSelectedNodesLvl(lvltextinput.value)}/>
-    <input bind:this={lvltextinputRange} type="range" value={global.selectedNode.sources.size != 0 ? global.selectedNode.sources.values().next().value.lvl : 0} oninput={() => updateSelectedNodesLvl(lvltextinputRange.value)}/>
+    <input bind:this={lvltextinput} class="bg-amber-100 block m-2 w-20" type="number" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(lvltextinput.value)}/>
+    <input bind:this={lvltextinputRange} type="range" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(lvltextinputRange.value)}/>
     <button class="border-2 border-solid mt-2 ml-1 p-1" class:bg-blue-500={global.editingClass} onclick={() => global.editingClass = !global.editingClass}>Edit Classes</button>
         {#each global.data.classes as cls}
-        <button class="border-2 border-solid ml-1 p-1" class:bg-blue-300={global.selectedNode.sources.size != 0 ? (global.selectedNode.sources.values().next().value.class == cls.name) : false} onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
+        <button class="border-2 border-solid ml-1 p-1" class:bg-blue-300={firstSourceClass == cls.name} onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
         {/each}
     </div>
 </div>
