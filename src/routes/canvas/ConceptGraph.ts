@@ -26,7 +26,7 @@ export class ConceptGraph {
         this.THREE = await import('https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js');
         this.ForceGraph3D = (await import('3d-force-graph')).default;
         this.graph = new this.ForceGraph3D(container,  { controlType: 'fly'});
-        this.graph.controls().movementSpeed = 1500;
+        this.graph.controls().movementSpeed = 1000;
         this.graph.controls().rollSpeed = 0.8;
         const wait = (msec) => new Promise((resolve, _) => {
             setTimeout(resolve, msec);
@@ -49,14 +49,34 @@ export class ConceptGraph {
 
     private updateForce(){
         this.graph.d3Force("link").distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(d.source.id), getNodeLvl(d.target.id)));
-        this.graph.d3Force("charge").strength(() => -2000);
+        this.graph.d3Force("charge").strength((d) => - 20 * Math.pow(1.6, d.lvl));
         //this.graph.d3Force("center").x(0).y(0).strength(0.1);
     }
 
     private configureSimulation(){
         this.updateForce();
         this.graph.cooldownTime(15000);
-        this.graph.d3AlphaDecay(.00001);
+        this.graph.d3AlphaDecay(.005);
+        //this.graph.d3VelocityDecay(.2);
+    }
+
+    private setLinkStrengthBasedOnLevel(sourcelvl : number, targetlvl : number) {
+        return Math.pow(2.3, Math.max(sourcelvl, targetlvl));
+    }
+
+    public setNodeSize(nodeId){
+        const size = 2;
+        const {width, height} = getVirtualElementSize(this.nodeElement.get(nodeId));
+        let lvl = getNodeLvl(nodeId);
+        let lvl_factor = size * Math.pow(1.7, lvl) + 1;
+
+        this.spriteElement.get(nodeId).material = getHTMLelementMaterial(this.THREE, this.nodeElement.get(nodeId));
+        this.spriteElement.get(nodeId).scale.set(width / height * lvl_factor, lvl_factor);
+    }
+
+    public updateNodeSize(nodeId){
+        this.setNodeSize(nodeId);
+        this.updateForce();
     }
 
     private updateHTMLEelement(nodes : [Node]){
@@ -104,25 +124,6 @@ export class ConceptGraph {
             this.nodeElement.get(node.id).appendChild(img);
             this.update(data);
         });
-    }
-
-    private setLinkStrengthBasedOnLevel(sourcelvl : number, targetlvl : number) {
-        return Math.pow(3.5, Math.max(sourcelvl, targetlvl) - 3);
-    }
-
-    public setNodeSize(nodeId){
-        const size = 5;
-        const {width, height} = getVirtualElementSize(this.nodeElement.get(nodeId));
-        let lvl = getNodeLvl(nodeId);
-        let lvl_factor = size * Math.pow(1.6, lvl);
-
-        this.spriteElement.get(nodeId).material = getHTMLelementMaterial(this.THREE, this.nodeElement.get(nodeId));
-        this.spriteElement.get(nodeId).scale.set(width / height * lvl_factor, lvl_factor);
-    }
-
-    public updateNodeSize(nodeId){
-        this.setNodeSize(nodeId);
-        this.updateForce();
     }
 
     public highlightSourceNode(node){

@@ -12,6 +12,7 @@
 - Md array
 - allow other color than R G B
 - fold lower lvl
+- don't crash if save didnt work for network reason or other
 - make links force customizable
 - centralize all local data modif and graph update (no call to global.conceptGraph.doStuff and pendingModifStorer.doStuff everywhere)
 - add add and remove class
