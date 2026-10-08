@@ -1,5 +1,4 @@
 import { global, pendingModifStorer} from "../global.svelte.js";
-import {addEditedNodeToModifyModification} from "./postModification.js";
 import type { Node } from "$lib/server/db/schema.js";
 
 export function startEditing(node : Node){
