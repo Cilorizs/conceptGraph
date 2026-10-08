@@ -21,7 +21,7 @@ export function updateEditedNodeData(data : string){
     global.editedNode.data = data;
     global.editedNode.type = global.editedNodeType;
 
-    addEditedNodeToModifyModification();
+    pendingModifStorer.modifyNode(global.editedNode);
     global.conceptGraph.updateNodesElementType(global.editedNode);
 }
 
