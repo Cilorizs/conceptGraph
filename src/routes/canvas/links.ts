@@ -34,7 +34,7 @@ function toggleLink(sourceNode : Node, targetNode : Node){
 
 function deleteLink(links : [Link], linkId : number){
         pendingModifStorer.removeLink(links[linkId].source.id, links[linkId].target.id)
-        links.splice(linkId);
+        links.splice(linkId, 1);
 }
 
 function addLink(links : [Link], sourceNode : Node, targetNode : Node){
