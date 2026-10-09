@@ -33,13 +33,13 @@ function toggleLink(sourceNode : Node, targetNode : Node){
 }
 
 function deleteLink(links : [Link], linkId : number){
-        pendingModifStorer.removeLink(links[linkId].source.id, links[linkId].target.id)
-        links.splice(linkId, 1);
+    pendingModifStorer.removeLink(links[linkId].source.id, links[linkId].target.id)
+    links.splice(linkId, 1);
 }
 
 function addLink(links : [Link], sourceNode : Node, targetNode : Node){
-        pendingModifStorer.addLink(sourceNode.id, targetNode.id)
-        global.data.links.push({source : sourceNode, target: targetNode, type: "", data: ""});
+    pendingModifStorer.addLink(sourceNode.id, targetNode.id)
+    global.data.links.push({source : sourceNode, target: targetNode, type: "", data: ""});
 }
 
 function isLinkEqual(link : Link, sourceId : number, targetId : number) : boolean {
