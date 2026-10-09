@@ -140,10 +140,11 @@ export class ConceptGraph {
         this.nodeElement.get(node.id).classList.remove("targetSelected");
     }
 
-    public updateNodesElementType(node : Node){
+    public updateNodes(node : Node){
         for(let type of ["md","text","latex","img","audio", "3dgs"]) this.nodeElement.get(node.id).classList.remove(type);
         this.nodeElement.get(node.id).classList.add(node.type);
         addNodeElementData(node, this.nodeElement.get(node.id));
+        this.updateNodeSize(node.id);
     }
 
     public updateNodesElementClasses(data, selectedNode : [Node], newClass : string){
