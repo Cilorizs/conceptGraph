@@ -1,6 +1,7 @@
 #TODO
 
 - empêcher deux instances d'un site de push des données différentes, mettre à jour les données du deuxièmes lorsque le premier change
+- verify db operation before performing all operation to avoid incoherant db
 - i was able to have links with nodes deleted, why ?
     - appened when suppressing a node with 3 links
     - need to log pendingModifStorer action
