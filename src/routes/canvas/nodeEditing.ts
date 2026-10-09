@@ -7,6 +7,7 @@ export function startEditing(node : Node){
     global.editedNodeType = node.type;
     global.editorData = node.data;
     global.conceptGraph.toggleSimulation(false);
+    global.conceptGraph.toggleControls(false);
 }
 
 export function stopEditing(){
@@ -14,6 +15,7 @@ export function stopEditing(){
     global.editedNode = undefined;
     global.lastNodeIdClicked = undefined;
     global.conceptGraph.toggleSimulation(global.isSimulationToggled);
+    global.conceptGraph.toggleControls(true);
 }
 
 export function updateEditedNodeData(data : string){

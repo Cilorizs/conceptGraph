@@ -55,8 +55,8 @@ export class ConceptGraph {
 
     private configureSimulation(){
         this.updateForce();
-        this.graph.cooldownTime(15000);
-        this.graph.d3AlphaDecay(.005);
+        this.graph.cooldownTime(Infinity);
+        this.graph.d3AlphaDecay(.0001);
         //this.graph.d3VelocityDecay(.2);
     }
 
@@ -173,6 +173,7 @@ export class ConceptGraph {
             this.graph.cooldownTicks(0);
     }
 
-    public updateSelectedNodesStyle(newSelectedNode){
+    public toggleControls(toggle : boolean){
+        this.graph.controls().enabled = toggle;
     }
 }
