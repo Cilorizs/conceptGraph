@@ -1,29 +1,22 @@
 import type {Class, Link, Node} from '$lib/server/db/schema';
-import { getVirtualElementSize, makeCssFromClassArray, addStyleElement, htmlToSprite, createNodesHtmlElement, createNodeHtmlElement, addNodeElementData, getHTMLelementMaterial} from './htmlElement.ts';
 import { onNodeClickEvent } from './eventDispacher.ts';
-
-import { global, getNodeLvl } from "../global.svelte.js";
-
+import {GraphHTMLElementDrawer } from './GraphHTMLElementDrawer';
+import { getNodeLvl } from "../global.svelte.js";
 
 export class ConceptGraph {
     graph : Object;
 
     ForceGraph3D : Object;
-    THREE : Object;
 
-    imgLoadedElement : Map<string, HTMLImageElement>;
-    nodeElement : Map<number, HTMLElement>;
-    selectedNode ;
-    spriteElement ;
-    styleElement : HTMLStyleElement;
+    graphHTMLElementDrawer : GraphHTMLElementDrawer;
 
     constructor() {
-        this.imgLoadedElement = new Map();
-        this.nodeElement = new Map();
+        this.graphHTMLElementDrawer = new GraphHTMLElementDrawer();
     }
 
     async draw(container, data){
-        this.THREE = await import('https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js');
+        this.graphHTMLElementDrawer.draw(data);
+
         this.ForceGraph3D = (await import('3d-force-graph')).default;
         this.graph = new this.ForceGraph3D(container,  { controlType: 'fly'});
         this.graph.controls().movementSpeed = 1000;
@@ -32,19 +25,8 @@ export class ConceptGraph {
             setTimeout(resolve, msec);
         });
 
-        this.styleElement = addStyleElement();
-        this.updateClassesStyle(data.classes);
-        this.nodeElement = createNodesHtmlElement(data.nodes);
-        this.spriteElement = new Map();
-
         this.configureSimulation();
         this.update(data);
-
-        (async () => {
-            await wait(0);
-            this.loadALlNodesImgAndUpdateGraph(data);
-        })();
-
     }
 
     private updateForce(){
@@ -64,18 +46,8 @@ export class ConceptGraph {
         return Math.pow(2.3, Math.max(sourcelvl, targetlvl));
     }
 
-    public setNodeSize(nodeId){
-        const size = 2;
-        const {width, height} = getVirtualElementSize(this.nodeElement.get(nodeId));
-        let lvl = getNodeLvl(nodeId);
-        let lvl_factor = size * Math.pow(1.7, lvl) + 1;
-
-        this.spriteElement.get(nodeId).material = getHTMLelementMaterial(this.THREE, this.nodeElement.get(nodeId));
-        this.spriteElement.get(nodeId).scale.set(width / height * lvl_factor, lvl_factor);
-    }
-
     public updateNodeSize(nodeId){
-        this.setNodeSize(nodeId);
+        this.graphHTMLElementDrawer.setNodeSize(nodeId);
         this.updateForce();
     }
 
@@ -89,12 +61,14 @@ export class ConceptGraph {
                 addNodeElementData(node, this.nodeElement.get(node.id));
             }
         });
+
+        this.graphHTMLElementDrawer.updateHTMLEelement([Node]);
     }
 
     private update(data){
 
-        this.updateClassesStyle(data.classes);
-        this.updateHTMLEelement(data.nodes)
+        this.graphHTMLElementDrawer.updateClassesStyle(data.classes);
+        this.graphHTMLElementDrawer.updateHTMLEelement(data.nodes)
 
         this.graph.graphData(data)
         //.backgroundColor("rgb(225,225,225)")
@@ -105,63 +79,7 @@ export class ConceptGraph {
         .linkWidth((link) => Math.min(getNodeLvl((!link.source.id) ? link.source : link.source.id), getNodeLvl((!link.source.id) ? link.source : link.target.id)/2))
         .linkOpacity(0.4)
         .onNodeClick(onNodeClickEvent)
-        .nodeThreeObject(node => {
-            this.spriteElement.set(node.id, htmlToSprite(this.THREE, this.nodeElement.get(node.id)));
-            this.setNodeSize(node.id);
-            return this.spriteElement.get(node.id);
-        });
-    }
-
-    private loadALlNodesImgAndUpdateGraph(data){
-        for(const node of data.nodes)
-            if(node.type === "img") this.loadImageAndUpdateWhenLoaded(data, node);
-    }
-
-    private loadImageAndUpdateWhenLoaded(data, node : Node){
-        let img = new Image;
-        img.src = node.data;
-        img.onload = (() => {
-            this.nodeElement.get(node.id).appendChild(img);
-            this.update(data);
-        });
-    }
-
-    public highlightSourceNode(node){
-        this.nodeElement.get(node.id).classList.add("sourceSelected");
-    }
-    public nonHighlightSourceNode(node){
-        this.nodeElement.get(node.id).classList.remove("sourceSelected");
-    }
-
-    public highlightTargetNode(node){
-        this.nodeElement.get(node.id).classList.add("targetSelected");
-    }
-    public nonHighlightTargetNode(node){
-        this.nodeElement.get(node.id).classList.remove("targetSelected");
-    }
-
-    public updateNodes(node : Node){
-        for(let type of ["md","text","latex","img","audio", "3dgs"]) this.nodeElement.get(node.id).classList.remove(type);
-        this.nodeElement.get(node.id).classList.add(node.type);
-        addNodeElementData(node, this.nodeElement.get(node.id));
-        this.updateNodeSize(node.id);
-    }
-
-    public updateNodesElementClasses(data, selectedNode : [Node], newClass : string){
-        for(let node of selectedNode.sources){
-            for(let cls of data.classes) this.nodeElement.get(node.id).classList.remove(cls.name);
-            this.nodeElement.get(node.id).classList.add(newClass);
-        }
-    }
-
-
-    public renameNodeClass(nodeId: number, formerName : string, newName : string){
-        this.nodeElement.get(nodeId).classList.remove(formerName);
-        this.nodeElement.get(nodeId).classList.add(newName);
-    }
-
-    public updateClassesStyle(classes : [Class]){
-        this.styleElement.textContent = makeCssFromClassArray(classes);
+        .nodeThreeObject(node => this.graphHTMLElementDrawer.getNodeSprite(node));
     }
 
     public toggleSimulation(toggle : boolean){
@@ -175,5 +93,35 @@ export class ConceptGraph {
 
     public toggleControls(toggle : boolean){
         this.graph.controls().enabled = toggle;
+    }
+
+    public highlightSourceNode(node){
+        this.graphHTMLElementDrawer.highlightSourceNode(node);
+    }
+    public nonHighlightSourceNode(node){
+        this.graphHTMLElementDrawer.nonHighlightSourceNode(node);
+    }
+
+    public highlightTargetNode(node){
+        this.graphHTMLElementDrawer.highlightTargetNode(node);
+    }
+    public nonHighlightTargetNode(node){
+        this.graphHTMLElementDrawer.nonHighlightTargetNode(node);
+    }
+
+    public updateNodes(node : Node){
+        this.graphHTMLElementDrawer.updateNodes(node);
+    }
+
+    public updateNodesElementClasses(data, selectedNode : [Node], newClass : string){
+        this.graphHTMLElementDrawer.updateNodesElementClasses(data, selectedNode, newClass);
+    }
+
+    public renameNodeClass(nodeId: number, formerName : string, newName : string){
+        this.renameNodeClass.renameNodeClass(nodeId, formerName, newName);
+    }
+
+    public updateClassesStyle(classes : [Class]){
+        this.renameNodeClass.updateClassesStyle(classes);
     }
 }

@@ -28,7 +28,7 @@ export function selectNode(node, event){
             }
         }
     }
-    global.conceptGraph.updateSelectedNodesStyle(global.selectedNode);
+    //global.conceptGraph.updateSelectedNodesStyle(global.selectedNode);
 }
 
 function toggleTarget(node){
