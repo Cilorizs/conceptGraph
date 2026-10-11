@@ -15,7 +15,7 @@ export class ConceptGraph {
     }
 
     async draw(container, data){
-        this.graphHTMLElementDrawer.draw(data);
+        await this.graphHTMLElementDrawer.draw(data);
 
         this.ForceGraph3D = (await import('3d-force-graph')).default;
         this.graph = new this.ForceGraph3D(container,  { controlType: 'fly'});
