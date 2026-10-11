@@ -31,7 +31,7 @@ export class ConceptGraph {
 
     private updateForce(){
         this.graph.d3Force("link").distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(d.source.id), getNodeLvl(d.target.id)));
-        this.graph.d3Force("charge").strength((d) => - 20 * Math.pow(1.6, d.lvl));
+        this.graph.d3Force("charge").strength((d) => - 20 * Math.pow(1.7, d.lvl));
         //this.graph.d3Force("center").x(0).y(0).strength(0.1);
     }
 
