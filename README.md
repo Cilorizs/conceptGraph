@@ -9,6 +9,7 @@
 - color selected node links
 - allow multiple class
 - remove highlight function from conceptGraph, select node shouldn't know about styling logic
+- reduire l'opacité des noeuds trop loin
 - Md code overflow
 - Md array
 - allow other color than R G B
