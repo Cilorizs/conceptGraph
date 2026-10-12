@@ -19,7 +19,7 @@ export class ConceptGraph {
 
         this.ForceGraph3D = (await import('3d-force-graph')).default;
         this.graph = new this.ForceGraph3D(container,  { controlType: 'fly'});
-        this.graph.controls().movementSpeed = 1000;
+        this.graph.controls().movementSpeed = 2000;
         this.graph.controls().rollSpeed = 0.8;
         const wait = (msec) => new Promise((resolve, _) => {
             setTimeout(resolve, msec);
