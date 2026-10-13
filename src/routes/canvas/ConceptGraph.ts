@@ -45,32 +45,6 @@ export class ConceptGraph {
 
     public update(data){
         this.graph.graphData(data);
-        console.log(this.graph.graphData());
-        console.log(data);
-    }
-
-    public addNode(node){
-        const current = this.graph.graphData()
-        current.nodes.push(node);
-        this.graph.graphData(current);
-    }
-
-    public addLinks(links){
-        const current = this.graph.graphData()
-        for(let l in links)
-            current.links.push(l);
-        this.graph.graphData(current);
-    }
-
-    public addNodeAndLinks(node, links){
-        const current = this.graph.graphData()
-
-        current.nodes.push(node);
-
-        for(let l in links)
-            current.links.push(l);
-
-        this.graph.graphData(current);
     }
 
     public toggleSimulation(toggle : boolean){
