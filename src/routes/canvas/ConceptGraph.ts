@@ -30,8 +30,7 @@ export class ConceptGraph {
         .linkWidth((link) => Math.min(getNodeLvl((!link.source.id) ? link.source : link.source.id), getNodeLvl((!link.source.id) ? link.source : link.target.id)/3))
         .linkOpacity(0.4)
         .onNodeClick(onNodeClickEvent)
-
-        this.graph.nodeThreeObject(node => this.graphHTMLElementDrawer.getNodeSprite(node));
+        .nodeThreeObject(node => this.graphHTMLElementDrawer.getNodeSprite(node));
 
         this.configureSimulation();
         this.update(data);
