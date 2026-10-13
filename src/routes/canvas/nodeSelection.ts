@@ -1,4 +1,5 @@
-import { global, graphHTMLElementDrawer } from "../global.svelte.js";
+import { global, graphData, conceptGraph, graphHTMLElementDrawer } from "../global.svelte.js";
+import { getAllLinksOfNode } from "./links";
 
 export function selectNode(node, event){
     if(event.ctrlKey){
@@ -46,6 +47,7 @@ export function toggleSource(node){
 
 function addToSource(node){
     global.selectedNode.sources.add(node);
+    conceptGraph.hightlightLinks(getAllLinksOfNode(graphData.links, node.id))
     removeFromTarget(node);
     graphHTMLElementDrawer.highlightSourceNode(node);
 }

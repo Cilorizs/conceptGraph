@@ -16,6 +16,7 @@ function handleKeydown(event: KeyboardEvent) {
     if (event.key === 'L') makeLinks(global.selectedNode.sources, global.selectedNode.targets);
     if (event.key === 'D') deleteSelectedNodes();
     if (event.key === '+') addNode();
+    if (event.key === 'o') conceptGraph.hightlightLinks([graphData.links[0]]);
 }
 </script>
 

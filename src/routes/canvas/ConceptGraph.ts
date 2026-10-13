@@ -25,9 +25,9 @@ export class ConceptGraph {
         this.graph.controls().movementSpeed = 2000;
         this.graph.controls().rollSpeed = 0.8;
 
-        this.graph .backgroundColor("rgb(64,64,64)")
+        this.graph.backgroundColor("rgb(64,64,64)")
         .linkColor((_) => "white")
-        .linkWidth((link) => Math.min(getNodeLvl((!link.source.id) ? link.source : link.source.id), getNodeLvl((!link.source.id) ? link.source : link.target.id)/3))
+        .linkWidth((link) => this.getLinkWidth(link)/3)
         .linkOpacity(0.4)
         .onNodeClick(onNodeClickEvent)
         .nodeThreeObject(node => this.graphHTMLElementDrawer.getNodeSprite(node));
@@ -44,6 +44,12 @@ export class ConceptGraph {
 
     public update(data){
         this.graph.graphData(data);
+    }
+
+    public hightlightLinks(links : [Links]){
+        this.graph
+        .linkColor((l) => links.find((l2) => l === l2) ? "yellow" : "white")
+        .linkWidth((l) => links.find((l2) => l === l2) ? this.getLinkWidth(l)*2 : this.getLinkWidth(l)/4)
     }
 
     public toggleSimulation(toggle : boolean){
@@ -79,5 +85,9 @@ export class ConceptGraph {
 
     private setLinkStrengthBasedOnLevel(sourcelvl : number, targetlvl : number) {
         return 200 + this.linkStrength * Math.pow(2.3, Math.max(sourcelvl, targetlvl));
+    }
+
+    private getLinkWidth(link: Link){
+        return Math.min(getNodeLvl((!link.source.id) ? link.source : link.source.id), getNodeLvl((!link.source.id) ? link.source : link.target.id))
     }
 }

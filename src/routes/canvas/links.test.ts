@@ -1,5 +1,5 @@
 import {expect, test} from "vitest";
-import { getLinkPosition, getAllLinksOfNode } from "./links";
+import { getLinkPosition, getAllLinksIndexOfNode } from "./links";
 
 test("linkExist", () => {
     let links = [
@@ -13,6 +13,16 @@ test("linkExist", () => {
     expect(getLinkPosition(links, 1, 6), -1);
 });
 
+test("getAllLinksIndexOfNode", () => {
+    let links = [
+        { source : {id : 1} , target : {id : 2} , type : "", data : ""},
+        { source : {id : 3} , target : {id : 2} , type : "", data : ""},
+        { source : {id : 4} , target : {id : 3} , type : "", data : ""},
+    ];
+
+    expect(getAllLinksIndexOfNode(links, 2), [0, 1]);
+});
+
 test("getAllLinksOfNode", () => {
     let links = [
         { source : {id : 1} , target : {id : 2} , type : "", data : ""},
@@ -20,5 +30,8 @@ test("getAllLinksOfNode", () => {
         { source : {id : 4} , target : {id : 3} , type : "", data : ""},
     ];
 
-    expect(getAllLinksOfNode(links, 2), [0, 1]);
+    expect(getAllLinksOfNode(links, 2), [
+        { source : {id : 1} , target : {id : 2} , type : "", data : ""},
+        { source : {id : 3} , target : {id : 2} , type : "", data : ""}
+ ]);
 });

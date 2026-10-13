@@ -1,5 +1,5 @@
 import { global, conceptGraph, pendingModifStorer, graphHTMLElementDrawer, graphData} from "../global.svelte";
-import { getAllLinksOfNode } from "./links";
+import { getAllLinksIndexOfNode } from "./links";
 import type { Node, Link } from "$lib/server/db/schema";
 
 function deleteNode(nodes : [Node], links : [Link], nodeId : number){
@@ -7,7 +7,7 @@ function deleteNode(nodes : [Node], links : [Link], nodeId : number){
         if(nodeId === nodes[i].id){
             nodes.splice(i, 1);
 
-            for(const j of getAllLinksOfNode(links, nodeId).reverse()){
+            for(const j of getAllLinksIndexOfNode(links, nodeId).reverse()){
                 pendingModifStorer.removeLink(links[j].source.id, links[j].target.id);
                 links.splice(j, 1);
             }

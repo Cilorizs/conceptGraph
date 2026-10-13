@@ -1,10 +1,10 @@
-import { global, conceptGraph, pendingModifStorer, graphData} from "../global.svelte";
+import { conceptGraph, pendingModifStorer, graphData} from "../global.svelte";
 
 export function getLinkPosition(links : [Link], sourceId : number, targetId : number){
     return links.findIndex((el) => isLinkEqual(el, sourceId, targetId) || isLinkEqual(el, targetId, sourceId));
 }
 
-export function getAllLinksOfNode(links : [Link], sourceId : number){
+export function getAllLinksIndexOfNode(links : [Link], sourceId : number){
     let nodesLinks = [];
 
     for(var i = 0; i < links.length; i++){
@@ -14,6 +14,10 @@ export function getAllLinksOfNode(links : [Link], sourceId : number){
     }
 
     return nodesLinks;
+}
+
+export function getAllLinksOfNode(links : [Link], sourceId : number){
+    return getAllLinksIndexOfNode(links, sourceId).map(i => links[i]);
 }
 
 export function makeLinks(sourceNodes : [Node], targetNodes : [Node]){
