@@ -1,4 +1,4 @@
-import { sqliteTable, integer, text, array} from "drizzle-orm/sqlite-core"
+import { sqliteTable, integer, text, real} from "drizzle-orm/sqlite-core"
 import { sql, type InferSelectModel } from "drizzle-orm"
 
 
@@ -8,6 +8,9 @@ export const nodesTable = sqliteTable("Nodes", {
     data: text(),
     lvl: integer(),
     class: text(),
+    x: real(),
+    y: real(),
+    z: real()
 });
 
 export const linksTable = sqliteTable("Links", {

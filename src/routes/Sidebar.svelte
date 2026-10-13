@@ -4,9 +4,22 @@
     import { conceptGraph, global, graphData, graphHTMLElementDrawer, pendingModifStorer } from './global.svelte';
     import { updateSelectedNodesLvl } from './canvas/nodeEditing.ts';
 
+    let modifInput : HTMLInputElement;
+    let modifPositionInput : HTMLInputElement;
+
     function saveDataToDatabase(){
-        document.getElementById("modif").value = JSON.stringify(pendingModifStorer.getPendingModification());
+        let modifications = pendingModifStorer.getPendingModification();
+        modifInput.value = JSON.stringify(modifications);
         pendingModifStorer.clear();
+    }
+    function savePositionToDatabase(){
+        let l = [];
+
+        for(const node of graphData.nodes){
+            l.push({id: node.id, x: node.x, y: node.y, z: node.z })
+            }
+
+                modifPositionInput.value = JSON.stringify(l)
     }
 
 
@@ -70,8 +83,12 @@
 
 <div class="z-10 fixed">
     <form method="POST" use:enhance>
-        <input type="hidden" id="modif" name="modification"/>
+        <input type="hidden" bind:this={modifInput} name="modification"/>
         <button type="submit" onclick={() => saveDataToDatabase()} class="hover:bg-white border-2 border-solid mt-8 ml-1 p-1">save</button>
+    </form>
+    <form method="POST" use:enhance>
+        <input type="hidden" bind:this={modifPositionInput} name="modificationPos"/>
+        <button type="submit" onclick={() => savePositionToDatabase()} class="hover:bg-white border-2 border-solid mt-8 ml-1 p-1">savePos</button>
     </form>
     <div class="grid grid-cols1 gap-1 mt-2">
     <button onclick={toggleSimulation} class="hover:bg-blue-400 border-2 border-solid mt-8 ml-1 p-1" class:bg-blue-100={global.isSimulationToggled} >TSimulation</button>

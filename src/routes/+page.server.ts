@@ -17,26 +17,31 @@ export const load : PageServerLoad = async ({params}) => {
 export const actions = {
     default: async function({ request}) {
         const data = await request.formData();
-        const s = data.get("modification");
-        console.log(s);
-        let v = JSON.parse(s);
-        console.log(v);
+        const modification = data.get("modification");
+        const modificationPos = data.get("modificationPos");
 
-        for(const el of v.nodes.add) 
+        console.log(modification);
+        console.log(modificationPos);
+
+        if(modification){
+        let parsedModification = JSON.parse(modification);
+
+        for(const el of parsedModification.nodes.add) 
             await db.insert(nodesTable).values({id : el, type : "text", data : "", lvl : 4, class : "default"});
 
-        for(const el of v.nodes.modify)
+        for(const el of parsedModification.nodes.modify)
             await db.update(nodesTable).set(el).where(eq(nodesTable.id, el.id));
 
-        for(const el of v.nodes.remove)
+        for(const el of parsedModification.nodes.remove)
             await db.delete(nodesTable).where(eq(nodesTable.id, el));
 
-        for(const el of v.links.add){
+
+        for(const el of parsedModification.links.add){
             const [ source, target ] = el.split(",").map(x => parseInt(x));
             await db.insert(linksTable).values({source : source, target : target, type : "text", data : ""});
         }
 
-        for(const el of v.links.modify){
+        for(const el of parsedModification.links.modify){
             await db.update(linksTable).set(el).where(
                 and(
                     eq(linksTable.source, el.source),
@@ -45,7 +50,7 @@ export const actions = {
             );
         }
 
-        for(const el of v.links.remove){
+        for(const el of parsedModification.links.remove){
             const [ source, target ] = el.split(",").map(x => parseInt(x));
             await db.delete(linksTable).where(
                 and(
@@ -55,17 +60,24 @@ export const actions = {
             );
         }
 
-        for(const el of v.classes.add)
+        for(const el of parsedModification.classes.add)
             await db.insert(classesTable).values({name : el.name, style : el.style});
 
-        for(const el of v.classes.modify){
+        for(const el of parsedModification.classes.modify){
             console.log(el);
             await db.update(classesTable).set(el).where(eq(classesTable.name, el.formerName));
         }
 
-        for(const el of v.classes.remove)
+        for(const el of parsedModification.classes.remove)
             await db.delete(classesTable) .where(eq(classesTable.name, el.name));
 
+        }
+
+        if(modificationPos){
+            let parsedModificationPos = JSON.parse(modificationPos);
+            for(const el of parsedModificationPos)
+                await db.update(nodesTable).set(el).where(eq(nodesTable.id, el.id));
+        }
 
         return {success: true};
     }
