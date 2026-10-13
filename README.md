@@ -22,7 +22,6 @@
 - allow reordering of class
 - renaming class more easily
 - make type enum from schema exported in Editor
-- CTRL + SHIFT doesn't select multiple target anymore
 - remove global where it's not needed
 - modify counter ( why it work ?)
 - add two node, modify first than modify second open editor with data from first node
@@ -33,7 +32,6 @@
 - use index for name in classes ? https://orm.drizzle.team/docs/indexes-constraints#indexes
 - typescript everything
 - think about 2D
-- make node spawn next to node
 - make node spawn in front of camera view
 - make better double click on node
     - clicking on new target shouldn't open editing menu
