@@ -40,7 +40,6 @@ export class ConceptGraph {
         this.updateForce();
         this.graph.cooldownTime(Infinity);
         this.graph.d3AlphaDecay(.0001);
-        //this.graph.d3VelocityDecay(.2);
     }
 
     private setLinkStrengthBasedOnLevel(sourcelvl : number, targetlvl : number) {
@@ -53,32 +52,14 @@ export class ConceptGraph {
         this.updateForce();
     }
 
-    private updateHTMLEelement(nodes : [Node]){
-        nodes.forEach(node => {
-            if(!this.nodeElement.has(node.id)){
-                let el = createNodeHtmlElement(node);
-                this.nodeElement.set(node.id, el);
-            }
-            else{
-                addNodeElementData(node, this.nodeElement.get(node.id));
-            }
-        });
-
-        this.graphHTMLElementDrawer.updateHTMLEelement([Node]);
-    }
-
     private update(data){
-
         this.graphHTMLElementDrawer.updateClassesStyle(data.classes);
         this.graphHTMLElementDrawer.updateHTMLEelement(data.nodes)
 
         this.graph.graphData(data)
-        //.backgroundColor("rgb(225,225,225)")
-        //.backgroundColor("white")
-        //.linkColor((el) => "black")
         .backgroundColor("rgb(64,64,64)")
         .linkColor((el) => "white")
-        .linkWidth((link) => Math.min(getNodeLvl((!link.source.id) ? link.source : link.source.id), getNodeLvl((!link.source.id) ? link.source : link.target.id)/2))
+        .linkWidth((link) => Math.min(getNodeLvl((!link.source.id) ? link.source : link.source.id), getNodeLvl((!link.source.id) ? link.source : link.target.id)/3))
         .linkOpacity(0.4)
         .onNodeClick(onNodeClickEvent)
         .nodeThreeObject(node => this.graphHTMLElementDrawer.getNodeSprite(node));
