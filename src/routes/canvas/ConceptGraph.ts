@@ -73,7 +73,7 @@ export class ConceptGraph {
     public setChargeForce(strength: number){
         this.chargeStrength = strength;
         this.graph.d3Force("charge").strength((d) => - 200 - 20 * this.chargeStrength * Math.pow(1.8, d.lvl))
-        .theta(2.5)
+        .theta(2)
         //.distanceMax(10000)
     }
 

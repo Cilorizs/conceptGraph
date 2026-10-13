@@ -43,10 +43,10 @@ export class GraphHTMLElementDrawer {
     }
 
     public updateNodeSize(nodeId){
-        const size = 2;
+        const size = 5;
         const {width, height} = getVirtualElementSize(this.nodeElement.get(nodeId));
         let lvl = getNodeLvl(nodeId);
-        let lvl_factor = size * Math.pow(1.7, lvl) + 1;
+        let lvl_factor = size * Math.pow(1.6, lvl) + 1;
 
         this.spriteElement.get(nodeId).material = getHTMLelementMaterial(this.THREE, this.nodeElement.get(nodeId));
         this.spriteElement.get(nodeId).scale.set(width / height * lvl_factor, lvl_factor);

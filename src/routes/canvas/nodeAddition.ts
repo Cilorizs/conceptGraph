@@ -13,10 +13,10 @@ export function addNode(){
     graphHTMLElementDrawer.addHTMLElement(node);
     if(global.selectedNode.sources.size != 0){
         let firstSelected = global.selectedNode.sources.values().next().value;
-        console.log(firstSelected);
         node.x = firstSelected.x+10;
         node.y = firstSelected.y+10;
         node.z = firstSelected.z+10;
+        node.lvl = firstSelected.lvl-1;
         makeLinks(global.selectedNode.sources, [node]);
     }
     else
