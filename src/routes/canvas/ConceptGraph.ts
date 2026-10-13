@@ -11,11 +11,13 @@ export class ConceptGraph {
     linkStrength : number;
     chargeStrength : number;
 
-    constructor() {
-        this.graphHTMLElementDrawer = new GraphHTMLElementDrawer();
+    constructor(graphHTMLElementDrawer : GraphHTMLElementDrawer) {
+        this.graphHTMLElementDrawer = graphHTMLElementDrawer;
+        this.linkStrength = 1;
+        this.chargeStrength = 20;
     }
 
-    async draw(container, data){
+    public async draw(container, data){
         await this.graphHTMLElementDrawer.draw(data);
 
         this.ForceGraph3D = (await import('3d-force-graph')).default;
@@ -23,45 +25,25 @@ export class ConceptGraph {
         this.graph.controls().movementSpeed = 2000;
         this.graph.controls().rollSpeed = 0.8;
 
-        this.linkStrength = 1;
-        this.chargeStrength = 20;
+        this.graph .backgroundColor("rgb(64,64,64)")
+        .linkColor((_) => "white")
+        .linkWidth((link) => Math.min(getNodeLvl((!link.source.id) ? link.source : link.source.id), getNodeLvl((!link.source.id) ? link.source : link.target.id)/3))
+        .linkOpacity(0.4)
+        .onNodeClick(onNodeClickEvent)
+
 
         this.configureSimulation();
         this.update(data);
     }
 
-    private updateForce(){
+    public updateForce(){
         this.graph.d3Force("link").distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(d.source.id), getNodeLvl(d.target.id)));
         this.graph.d3Force("charge").strength((d) => - this.chargeStrength * Math.pow(1.7, d.lvl));
         //this.graph.d3Force("center").x(0).y(0).strength(0.1);
     }
 
-    private configureSimulation(){
-        this.updateForce();
-        this.graph.cooldownTime(Infinity);
-        this.graph.d3AlphaDecay(.0001);
-    }
-
-    private setLinkStrengthBasedOnLevel(sourcelvl : number, targetlvl : number) {
-        console.log(this.linkStrength);
-        return 100 + this.linkStrength * Math.pow(2.3, Math.max(sourcelvl, targetlvl));
-    }
-
-    public updateNodeSize(nodeId){
-        this.graphHTMLElementDrawer.setNodeSize(nodeId);
-        this.updateForce();
-    }
-
-    private update(data){
-        this.graphHTMLElementDrawer.updateClassesStyle(data.classes);
-        this.graphHTMLElementDrawer.updateHTMLEelement(data.nodes)
-
+    public update(data){
         this.graph.graphData(data)
-        .backgroundColor("rgb(64,64,64)")
-        .linkColor((el) => "white")
-        .linkWidth((link) => Math.min(getNodeLvl((!link.source.id) ? link.source : link.source.id), getNodeLvl((!link.source.id) ? link.source : link.target.id)/3))
-        .linkOpacity(0.4)
-        .onNodeClick(onNodeClickEvent)
         .nodeThreeObject(node => this.graphHTMLElementDrawer.getNodeSprite(node));
     }
 
@@ -81,8 +63,6 @@ export class ConceptGraph {
     public setLinkForce(strength : number){
         this.linkStrength = strength;
         this.graph.d3Force("link").distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(d.source.id), getNodeLvl(d.target.id)));
-
-        console.log(this.graph.d3Force("link").distance());
     }
 
     public setChargeForce(strength: number){
@@ -90,33 +70,13 @@ export class ConceptGraph {
         this.graph.d3Force("charge").strength((d) => - this.chargeStrength * Math.pow(1.7, d.lvl));
     }
 
-    public highlightSourceNode(node){
-        this.graphHTMLElementDrawer.highlightSourceNode(node);
-    }
-    public nonHighlightSourceNode(node){
-        this.graphHTMLElementDrawer.nonHighlightSourceNode(node);
-    }
-
-    public highlightTargetNode(node){
-        this.graphHTMLElementDrawer.highlightTargetNode(node);
-    }
-    public nonHighlightTargetNode(node){
-        this.graphHTMLElementDrawer.nonHighlightTargetNode(node);
+    private configureSimulation(){
+        this.updateForce();
+        this.graph.cooldownTime(Infinity);
+        this.graph.d3AlphaDecay(.0001);
     }
 
-    public updateNodes(node : Node){
-        this.graphHTMLElementDrawer.updateNodes(node);
-    }
-
-    public updateNodesElementClasses(data, selectedNode : [Node], newClass : string){
-        this.graphHTMLElementDrawer.updateNodesElementClasses(data, selectedNode, newClass);
-    }
-
-    public renameNodeClass(nodeId: number, formerName : string, newName : string){
-        this.renameNodeClass.renameNodeClass(nodeId, formerName, newName);
-    }
-
-    public updateClassesStyle(classes : [Class]){
-        this.renameNodeClass.updateClassesStyle(classes);
+    private setLinkStrengthBasedOnLevel(sourcelvl : number, targetlvl : number) {
+        return 100 + this.linkStrength * Math.pow(2.3, Math.max(sourcelvl, targetlvl));
     }
 }

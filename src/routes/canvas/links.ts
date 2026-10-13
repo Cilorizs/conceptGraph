@@ -1,4 +1,4 @@
-import { global, pendingModifStorer} from "../global.svelte";
+import { global, conceptGraph, pendingModifStorer} from "../global.svelte";
 
 export function getLinkPosition(links : [Link], sourceId : number, targetId : number){
     return links.findIndex((el) => isLinkEqual(el, sourceId, targetId) || isLinkEqual(el, targetId, sourceId));
@@ -21,7 +21,7 @@ export function makeLinks(sourceNodes : [Node], targetNodes : [Node]){
         for(const targetNode of targetNodes)
             toggleLink(sourceNode, targetNode);
 
-    global.conceptGraph.update(global.data);
+    conceptGraph.update(global.data);
 }
 
 function toggleLink(sourceNode : Node, targetNode : Node){

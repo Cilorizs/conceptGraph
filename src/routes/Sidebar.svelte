@@ -1,7 +1,7 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
     import type {Class} from '$lib/server/db/schema';
-    import { global, pendingModifStorer } from './global.svelte';
+    import { conceptGraph, global, graphHTMLElementDrawer, pendingModifStorer } from './global.svelte';
     import { updateSelectedNodesLvl } from './canvas/nodeEditing.ts';
 
     function saveDataToDatabase(){
@@ -16,7 +16,7 @@
             pendingModifStorer.modifyNode(node);
         }
 
-        global.conceptGraph.updateNodesElementClasses(global.data, global.selectedNode, clsName);
+        graphHTMLElementDrawer.updateNodesElementClasses(global.data, global.selectedNode, clsName);
     }
 
     function startEditingClass(cls : Class){
@@ -35,14 +35,13 @@
             for(let node of global.data.nodes){
                 if(node.class == formerName){
                     node.class = global.editedClass.name;
-                    global.conceptGraph.renameNodeClass(node.id, formerName, global.editedClass.name);
+                    graphHTMLElementDrawer.renameNodeClass(node.id, formerName, global.editedClass.name);
                     pendingModifStorer.modifyNode(node);
                 }
             }
         }
 
-        global.conceptGraph.updateClassesStyle(global.data.classes);
-        global.conceptGraph.update(global.data);
+        graphHTMLElementDrawer.updateClassesStyle(global.data.classes);
         pendingModifStorer.modifyClass(formerName, global.editedClass);
     }
 
@@ -53,7 +52,7 @@
 
     function toggleSimulation(){
         global.isSimulationToggled = !global.isSimulationToggled;
-        global.conceptGraph.toggleSimulation(global.isSimulationToggled);
+        conceptGraph.toggleSimulation(global.isSimulationToggled);
     }
 
     let firstSourceLvl = $derived.by(() => getFirstSelectedSource()?.lvl);
@@ -83,9 +82,9 @@
         {#each global.data.classes as cls}
         <button class="border-2 border-solid ml-1 p-1" class:bg-blue-300={firstSourceClass == cls.name} onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
         {/each}
+    <input type="range" bind:value={linkForce} oninput={() => conceptGraph.setLinkForce(linkForce)} min="0.1" max="2" step="0.1"/>
+    <input type="range" bind:value={chargeForce} oninput={() => conceptGraph.setChargeForce(chargeForce)} min="1" max="100"/>
     </div>
-    <input type="range" bind:value={linkForce} oninput={() => global.conceptGraph.setLinkForce(linkForce)} min="0.1" max="2" step="0.1"/>
-    <input type="range" bind:value={chargeForce} oninput={() => global.conceptGraph.setChargeForce(chargeForce)} min="1" max="100"/>
 </div>
 
 <div style:display={global.editedClass != undefined ? "block" : "none" } id="editing-class-modal" class="fixed left-30 right-0 w-full h-full z-1">

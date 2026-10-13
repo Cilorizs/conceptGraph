@@ -20,21 +20,21 @@ export class GraphHTMLElementDrawer {
         this.updateClassesStyle(data.classes);
         this.nodeElement = createNodesHtmlElement(data.nodes);
         this.spriteElement = new Map();
-        this.loadAllImgAsync(data);
+        this.loadAllImgAsync(data.nodes);
     }
 
     public getNodeSprite(node: Node){
             this.spriteElement.set(node.id, htmlToSprite(this.THREE, this.nodeElement.get(node.id)));
-            this.setNodeSize(node.id);
+            this.updateNodeSize(node.id);
             return this.spriteElement.get(node.id);
     }
 
-    private loadAllImgAsync(data){
-        for(const node of data.nodes)
-            if(node.type === "img") this.loadImgAsync(data, node);
+    private loadAllImgAsync(nodes : [Node]){
+        for(const node of nodes)
+            if(node.type === "img") this.loadImgAsync(node);
     }
 
-    private loadImgAsync(data, node : Node){
+    private loadImgAsync(node : Node){
         let img = new Image;
         img.src = node.data;
         img.onload = (() => {
@@ -42,7 +42,7 @@ export class GraphHTMLElementDrawer {
         });
     }
 
-    public setNodeSize(nodeId){
+    public updateNodeSize(nodeId){
         const size = 2;
         const {width, height} = getVirtualElementSize(this.nodeElement.get(nodeId));
         let lvl = getNodeLvl(nodeId);
@@ -52,16 +52,13 @@ export class GraphHTMLElementDrawer {
         this.spriteElement.get(nodeId).scale.set(width / height * lvl_factor, lvl_factor);
     }
 
-    private updateHTMLEelement(nodes : [Node]){
-        nodes.forEach(node => {
-            if(!this.nodeElement.has(node.id)){
-                let el = createNodeHtmlElement(node);
-                this.nodeElement.set(node.id, el);
-            }
-            else{
-                addNodeElementData(node, this.nodeElement.get(node.id));
-            }
-        });
+    public addHTMLElement(node : Node){
+        let el = createNodeHtmlElement(node);
+        this.nodeElement.set(node.id, el);
+    }
+
+    public removeHTMLElement(nodeId : number){
+        this.nodeElement.delete(nodeId);
     }
 
     public highlightSourceNode(node){
@@ -82,7 +79,7 @@ export class GraphHTMLElementDrawer {
         for(let type of ["md","text","latex","img","audio", "3dgs"]) this.nodeElement.get(node.id).classList.remove(type);
         this.nodeElement.get(node.id).classList.add(node.type);
         addNodeElementData(node, this.nodeElement.get(node.id));
-        this.setNodeSize(node.id);
+        this.updateNodeSize(node.id);
     }
 
     public updateNodesElementClasses(data, selectedNode : [Node], newClass : string){
@@ -91,7 +88,6 @@ export class GraphHTMLElementDrawer {
             this.nodeElement.get(node.id).classList.add(newClass);
         }
     }
-
 
     public renameNodeClass(nodeId: number, formerName : string, newName : string){
         this.nodeElement.get(nodeId).classList.remove(formerName);

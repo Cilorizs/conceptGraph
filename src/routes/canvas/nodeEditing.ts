@@ -1,4 +1,4 @@
-import { global, pendingModifStorer} from "../global.svelte.js";
+import { global, pendingModifStorer, graphHTMLElementDrawer, conceptGraph } from "../global.svelte.js";
 import type { Node } from "$lib/server/db/schema.js";
 
 export function startEditing(node : Node){
@@ -6,16 +6,16 @@ export function startEditing(node : Node){
     global.editedNode = node;
     global.editedNodeType = node.type;
     global.editorData = node.data;
-    global.conceptGraph.toggleSimulation(false);
-    global.conceptGraph.toggleControls(false);
+    conceptGraph.toggleSimulation(false);
+    conceptGraph.toggleControls(false);
 }
 
 export function stopEditing(){
     global.showEditor = false; 
     global.editedNode = undefined;
     global.lastNodeIdClicked = undefined;
-    global.conceptGraph.toggleSimulation(global.isSimulationToggled);
-    global.conceptGraph.toggleControls(true);
+    conceptGraph.toggleSimulation(global.isSimulationToggled);
+    conceptGraph.toggleControls(true);
 }
 
 export function updateEditedNodeData(data : string){
@@ -23,13 +23,14 @@ export function updateEditedNodeData(data : string){
     global.editedNode.type = global.editedNodeType;
 
     pendingModifStorer.modifyNode(global.editedNode);
-    global.conceptGraph.updateNodes(global.editedNode);
+    graphHTMLElementDrawer.updateNodes(global.editedNode);
 }
 
 function updateNodeLvl(node : Node, lvl : number){
     node.lvl = lvl;
     pendingModifStorer.modifyNode(node)
-    global.conceptGraph.updateNodeSize(node.id);
+    graphHTMLElementDrawer.updateNodeSize(node.id);
+    conceptGraph.updateForce();
 }
 
 export function updateSelectedNodesLvl(lvl : number){

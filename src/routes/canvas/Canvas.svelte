@@ -1,16 +1,14 @@
 <script lang="ts">
 import {onMount} from 'svelte';
-import { ConceptGraph } from './ConceptGraph.ts';
 import {makeLinks} from './links.ts';
 import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
-import { global} from '../global.svelte.js';
+import {global, conceptGraph} from '../global.svelte.js';
 
 let graphContainer : HTMLDivElement;
 
 onMount( async () => {
-        global.conceptGraph = new ConceptGraph();
-        global.conceptGraph.draw(graphContainer, global.data);
+        conceptGraph.draw(graphContainer, global.data);
         });
 
 function handleKeydown(event: KeyboardEvent) {
@@ -24,8 +22,8 @@ function handleKeydown(event: KeyboardEvent) {
 <style>
 :global  {
     .node {
-        padding: 5px;
-        border-radius: 8px;
+        padding: 10px;
+        border-radius: 20px;
         color : black;
         position: absolute;
         width: max-content;
@@ -33,9 +31,10 @@ function handleKeydown(event: KeyboardEvent) {
         min-height: 30px; 
         max-width: 2500px;
         font-size: 100px;
+        font-weight: 500;
         h1{font-size: 150px}
         flex-shrink: 0;
-        background-color: rgba(255,255,255,0.8);
+        background-color: rgb(255,255,255);
         user-select: none;
     }
 
