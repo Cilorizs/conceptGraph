@@ -1,7 +1,8 @@
-import { global, conceptGraph, pendingModifStorer, graphHTMLElementDrawer} from "../global.svelte";
+import { global, conceptGraph, pendingModifStorer, graphHTMLElementDrawer, graphData} from "../global.svelte";
 import { getAllLinksOfNode } from "./links";
+import type { Node, Link } from "$lib/server/db/schema";
 
-export function deleteNode(nodes : [Node], links : [Link], nodeId : number){
+function deleteNode(nodes : [Node], links : [Link], nodeId : number){
     for(let i = 0; i < nodes.length; i++){
         if(nodeId === nodes[i].id){
             nodes.splice(i, 1);
@@ -19,10 +20,11 @@ export function deleteNode(nodes : [Node], links : [Link], nodeId : number){
 
 export function deleteSelectedNodes(){
     for(let node of global.selectedNode.sources)
-        deleteNode(global.data.nodes, global.data.links, node.id);
+        deleteNode(graphData.nodes, graphData.links, node.id);
 
     global.selectedNode.sources.clear();
 
-    conceptGraph.update(global.data);
+    //graphHTMLElementDrawer.updateNodes(graphData.nodes);
+    conceptGraph.update(graphData);
 }
 

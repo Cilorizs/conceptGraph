@@ -1,4 +1,4 @@
-import { global, conceptGraph, pendingModifStorer} from "../global.svelte";
+import { global, conceptGraph, pendingModifStorer, graphData} from "../global.svelte";
 
 export function getLinkPosition(links : [Link], sourceId : number, targetId : number){
     return links.findIndex((el) => isLinkEqual(el, sourceId, targetId) || isLinkEqual(el, targetId, sourceId));
@@ -21,15 +21,15 @@ export function makeLinks(sourceNodes : [Node], targetNodes : [Node]){
         for(const targetNode of targetNodes)
             toggleLink(sourceNode, targetNode);
 
-    conceptGraph.update(global.data);
+    conceptGraph.update(graphData);
 }
 
 function toggleLink(sourceNode : Node, targetNode : Node){
-    const linkId = getLinkPosition(global.data.links, sourceNode.id, targetNode.id);
+    const linkId = getLinkPosition(graphData.links, sourceNode.id, targetNode.id);
     if(linkId !== -1)
-        deleteLink(global.data.links, linkId)
+        deleteLink(graphData.links, linkId)
     else
-        addLink(global.data.links, sourceNode, targetNode);
+        addLink(graphData.links, sourceNode, targetNode);
 }
 
 function deleteLink(links : [Link], linkId : number){
@@ -39,7 +39,7 @@ function deleteLink(links : [Link], linkId : number){
 
 function addLink(links : [Link], sourceNode : Node, targetNode : Node){
     pendingModifStorer.addLink(sourceNode.id, targetNode.id)
-    global.data.links.push({source : sourceNode, target: targetNode, type: "", data: ""});
+    graphData.links.push({source : sourceNode, target: targetNode, type: "", data: ""});
 }
 
 function isLinkEqual(link : Link, sourceId : number, targetId : number) : boolean {

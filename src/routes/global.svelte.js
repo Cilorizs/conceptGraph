@@ -4,7 +4,6 @@ import {ConceptGraph} from "./canvas/ConceptGraph";
 import {GraphHTMLElementDrawer} from "./canvas/GraphHTMLElementDrawer";
 
 export let global = $state({
-    data : undefined,
     selectedNode : {
         sources : new SvelteSet(),
         targets : new SvelteSet()
@@ -19,10 +18,11 @@ export let global = $state({
     isSimulationToggled : true,
 })
 
+export let graphData = {};
 export let graphHTMLElementDrawer = new GraphHTMLElementDrawer();
 export let conceptGraph = new ConceptGraph(graphHTMLElementDrawer);
 export let pendingModifStorer = new PendingModifStorer();
 
 export function getNodeLvl(nodeId){
-        return global.data.nodes.find(node => node.id == nodeId).lvl;
+        return graphData.nodes.find(node => node.id == nodeId).lvl;
 }

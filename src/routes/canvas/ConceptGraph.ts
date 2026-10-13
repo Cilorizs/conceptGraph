@@ -45,13 +45,13 @@ export class ConceptGraph {
 
     public update(data){
         this.graph.graphData(data);
+        console.log(this.graph.graphData());
+        console.log(data);
     }
 
     public addNode(node){
         const current = this.graph.graphData()
-        console.log(node)
         current.nodes.push(node);
-        console.log(current.nodes)
         this.graph.graphData(current);
     }
 

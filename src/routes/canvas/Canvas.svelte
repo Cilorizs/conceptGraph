@@ -3,12 +3,12 @@ import {onMount} from 'svelte';
 import {makeLinks} from './links.ts';
 import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
-import {global, conceptGraph} from '../global.svelte.js';
+import {global, conceptGraph, graphData} from '../global.svelte.js';
 
 let graphContainer : HTMLDivElement;
 
 onMount( async () => {
-        conceptGraph.draw(graphContainer, global.data);
+        conceptGraph.draw(graphContainer, graphData);
         });
 
 function handleKeydown(event: KeyboardEvent) {

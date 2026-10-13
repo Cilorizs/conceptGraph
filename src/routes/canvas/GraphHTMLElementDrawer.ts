@@ -58,6 +58,7 @@ export class GraphHTMLElementDrawer {
     }
 
     public removeHTMLElement(nodeId : number){
+        this.nodeElement.get(nodeId).remove();
         this.nodeElement.delete(nodeId);
     }
 

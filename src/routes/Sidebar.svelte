@@ -1,7 +1,7 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
     import type {Class} from '$lib/server/db/schema';
-    import { conceptGraph, global, graphHTMLElementDrawer, pendingModifStorer } from './global.svelte';
+    import { conceptGraph, global, graphData, graphHTMLElementDrawer, pendingModifStorer } from './global.svelte';
     import { updateSelectedNodesLvl } from './canvas/nodeEditing.ts';
 
     function saveDataToDatabase(){
@@ -16,7 +16,7 @@
             pendingModifStorer.modifyNode(node);
         }
 
-        graphHTMLElementDrawer.updateNodesElementClasses(global.data, global.selectedNode, clsName);
+        graphHTMLElementDrawer.updateNodesElementClasses(graphData, global.selectedNode, clsName);
     }
 
     function startEditingClass(cls : Class){
@@ -32,7 +32,7 @@
         global.editedClass.style = classtextarea.value;
 
         if(formerName != global.editedClass.name){
-            for(let node of global.data.nodes){
+            for(let node of graphData.nodes){
                 if(node.class == formerName){
                     node.class = global.editedClass.name;
                     graphHTMLElementDrawer.renameNodeClass(node.id, formerName, global.editedClass.name);
@@ -41,7 +41,7 @@
             }
         }
 
-        graphHTMLElementDrawer.updateClassesStyle(global.data.classes);
+        graphHTMLElementDrawer.updateClassesStyle(graphData.classes);
         pendingModifStorer.modifyClass(formerName, global.editedClass);
     }
 
@@ -79,7 +79,7 @@
     <input bind:this={lvltextinput} class="bg-amber-100 block m-2 w-20" type="number" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(lvltextinput.value)}/>
     <input bind:this={lvltextinputRange} type="range" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(lvltextinputRange.value)} min="1" max="12"/>
     <button class="border-2 border-solid mt-2 ml-1 p-1" class:bg-blue-500={global.editingClass} onclick={() => global.editingClass = !global.editingClass}>Edit Classes</button>
-        {#each global.data.classes as cls}
+        {#each graphData.classes as cls}
         <button class="border-2 border-solid ml-1 p-1" class:bg-blue-300={firstSourceClass == cls.name} onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
         {/each}
     <input type="range" bind:value={linkForce} oninput={() => conceptGraph.setLinkForce(linkForce)} min="0.1" max="2" step="0.1"/>
