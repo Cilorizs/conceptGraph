@@ -5,10 +5,11 @@ import { getNodeLvl } from "../global.svelte.js";
 
 export class ConceptGraph {
     graph : Object;
-
     ForceGraph3D : Object;
-
     graphHTMLElementDrawer : GraphHTMLElementDrawer;
+
+    linkStrength : number;
+    chargeStrength : number;
 
     constructor() {
         this.graphHTMLElementDrawer = new GraphHTMLElementDrawer();
@@ -21,9 +22,9 @@ export class ConceptGraph {
         this.graph = new this.ForceGraph3D(container,  { controlType: 'fly'});
         this.graph.controls().movementSpeed = 2000;
         this.graph.controls().rollSpeed = 0.8;
-        const wait = (msec) => new Promise((resolve, _) => {
-            setTimeout(resolve, msec);
-        });
+
+        this.linkStrength = 1;
+        this.chargeStrength = 20;
 
         this.configureSimulation();
         this.update(data);
@@ -31,7 +32,7 @@ export class ConceptGraph {
 
     private updateForce(){
         this.graph.d3Force("link").distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(d.source.id), getNodeLvl(d.target.id)));
-        this.graph.d3Force("charge").strength((d) => - 20 * Math.pow(1.7, d.lvl));
+        this.graph.d3Force("charge").strength((d) => - this.chargeStrength * Math.pow(1.7, d.lvl));
         //this.graph.d3Force("center").x(0).y(0).strength(0.1);
     }
 
@@ -43,7 +44,8 @@ export class ConceptGraph {
     }
 
     private setLinkStrengthBasedOnLevel(sourcelvl : number, targetlvl : number) {
-        return Math.pow(2.3, Math.max(sourcelvl, targetlvl));
+        console.log(this.linkStrength);
+        return 100 + this.linkStrength * Math.pow(2.3, Math.max(sourcelvl, targetlvl));
     }
 
     public updateNodeSize(nodeId){
@@ -93,6 +95,18 @@ export class ConceptGraph {
 
     public toggleControls(toggle : boolean){
         this.graph.controls().enabled = toggle;
+    }
+
+    public setLinkForce(strength : number){
+        this.linkStrength = strength;
+        this.graph.d3Force("link").distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(d.source.id), getNodeLvl(d.target.id)));
+
+        console.log(this.graph.d3Force("link").distance());
+    }
+
+    public setChargeForce(strength: number){
+        this.chargeStrength = strength;
+        this.graph.d3Force("charge").strength((d) => - this.chargeStrength * Math.pow(1.7, d.lvl));
     }
 
     public highlightSourceNode(node){

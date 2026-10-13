@@ -64,6 +64,9 @@
     let lvltextinput : HTMLInputElement;
     let lvltextinputRange : HTMLInputElement;
 
+    let linkForce = $state(1);
+    let chargeForce = $state(20);
+
 </script>
 
 <div class="z-10 fixed">
@@ -75,12 +78,14 @@
     <button onclick={toggleSimulation} class="hover:bg-blue-400 border-2 border-solid mt-8 ml-1 p-1" class:bg-blue-100={global.isSimulationToggled} >TSimulation</button>
 
     <input bind:this={lvltextinput} class="bg-amber-100 block m-2 w-20" type="number" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(lvltextinput.value)}/>
-    <input bind:this={lvltextinputRange} type="range" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(lvltextinputRange.value)}/>
+    <input bind:this={lvltextinputRange} type="range" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(lvltextinputRange.value)} min="1" max="12"/>
     <button class="border-2 border-solid mt-2 ml-1 p-1" class:bg-blue-500={global.editingClass} onclick={() => global.editingClass = !global.editingClass}>Edit Classes</button>
         {#each global.data.classes as cls}
         <button class="border-2 border-solid ml-1 p-1" class:bg-blue-300={firstSourceClass == cls.name} onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
         {/each}
     </div>
+    <input type="range" bind:value={linkForce} oninput={() => global.conceptGraph.setLinkForce(linkForce)} min="0.1" max="2" step="0.1"/>
+    <input type="range" bind:value={chargeForce} oninput={() => global.conceptGraph.setChargeForce(chargeForce)} min="1" max="100"/>
 </div>
 
 <div style:display={global.editedClass != undefined ? "block" : "none" } id="editing-class-modal" class="fixed left-30 right-0 w-full h-full z-1">
@@ -90,4 +95,5 @@
         <button onclick={() => {modifyEditedClass();global.editedClass = undefined;}} class="hover:bg-amber-300 bg-amber-100">save</button>
         <button onclick={() => global.editedClass = undefined} class="hover:bg-amber-300 bg-amber-100">close</button>
     </div>
+
 </div>
