@@ -14,7 +14,7 @@ export class ConceptGraph {
     constructor(graphHTMLElementDrawer : GraphHTMLElementDrawer) {
         this.graphHTMLElementDrawer = graphHTMLElementDrawer;
         this.linkStrength = 1;
-        this.chargeStrength = 20;
+        this.chargeStrength = 1;
     }
 
     public async draw(container, data){
@@ -31,20 +31,46 @@ export class ConceptGraph {
         .linkOpacity(0.4)
         .onNodeClick(onNodeClickEvent)
 
+        this.graph.nodeThreeObject(node => this.graphHTMLElementDrawer.getNodeSprite(node));
 
         this.configureSimulation();
         this.update(data);
     }
 
     public updateForce(){
-        this.graph.d3Force("link").distance( (d) => this.setLinkStrengthBasedOnLevel(getNodeLvl(d.source.id), getNodeLvl(d.target.id)));
-        this.graph.d3Force("charge").strength((d) => - this.chargeStrength * Math.pow(1.7, d.lvl));
+        this.setLinkForce(this.linkStrength)
+        this.setChargeForce(this.chargeStrength)
         //this.graph.d3Force("center").x(0).y(0).strength(0.1);
     }
 
     public update(data){
-        this.graph.graphData(data)
-        .nodeThreeObject(node => this.graphHTMLElementDrawer.getNodeSprite(node));
+        this.graph.graphData(data);
+    }
+
+    public addNode(node){
+        const current = this.graph.graphData()
+        console.log(node)
+        current.nodes.push(node);
+        console.log(current.nodes)
+        this.graph.graphData(current);
+    }
+
+    public addLinks(links){
+        const current = this.graph.graphData()
+        for(let l in links)
+            current.links.push(l);
+        this.graph.graphData(current);
+    }
+
+    public addNodeAndLinks(node, links){
+        const current = this.graph.graphData()
+
+        current.nodes.push(node);
+
+        for(let l in links)
+            current.links.push(l);
+
+        this.graph.graphData(current);
     }
 
     public toggleSimulation(toggle : boolean){
@@ -67,7 +93,9 @@ export class ConceptGraph {
 
     public setChargeForce(strength: number){
         this.chargeStrength = strength;
-        this.graph.d3Force("charge").strength((d) => - this.chargeStrength * Math.pow(1.7, d.lvl));
+        this.graph.d3Force("charge").strength((d) => - 200 - 20 * this.chargeStrength * Math.pow(1.8, d.lvl))
+        .theta(2.5)
+        //.distanceMax(10000)
     }
 
     private configureSimulation(){
@@ -77,6 +105,6 @@ export class ConceptGraph {
     }
 
     private setLinkStrengthBasedOnLevel(sourcelvl : number, targetlvl : number) {
-        return 100 + this.linkStrength * Math.pow(2.3, Math.max(sourcelvl, targetlvl));
+        return 200 + this.linkStrength * Math.pow(2.3, Math.max(sourcelvl, targetlvl));
     }
 }

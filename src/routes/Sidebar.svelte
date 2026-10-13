@@ -64,7 +64,7 @@
     let lvltextinputRange : HTMLInputElement;
 
     let linkForce = $state(1);
-    let chargeForce = $state(20);
+    let chargeForce = $state(1);
 
 </script>
 
@@ -83,7 +83,7 @@
         <button class="border-2 border-solid ml-1 p-1" class:bg-blue-300={firstSourceClass == cls.name} onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
         {/each}
     <input type="range" bind:value={linkForce} oninput={() => conceptGraph.setLinkForce(linkForce)} min="0.1" max="2" step="0.1"/>
-    <input type="range" bind:value={chargeForce} oninput={() => conceptGraph.setChargeForce(chargeForce)} min="1" max="100"/>
+    <input type="range" bind:value={chargeForce} oninput={() => conceptGraph.setChargeForce(chargeForce)} min="0.1" max="2" step="0.1"/>
     </div>
 </div>
 

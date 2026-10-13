@@ -12,6 +12,8 @@ export function addNode(){
 
     graphHTMLElementDrawer.addHTMLElement(global.data.nodes[nodeIndex]);
     conceptGraph.update(global.data);
+    //conceptGraph.addNode(global.data.nodes[nodeIndex]);
+    //conceptGraph.addNodeAndLinks(global.data.nodes[nodeIndex], []);
     if(global.selectedNode.sources.size != 0) makeLinks(global.selectedNode.sources, [global.data.nodes[nodeIndex]]);
     clearSelectedSource();
     toggleSource(global.data.nodes[nodeIndex]);
