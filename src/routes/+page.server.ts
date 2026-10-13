@@ -1,6 +1,6 @@
 import {db} from '$lib/server/db';
-import { nodesTable, linksTable, classesTable, sqliteSequenceTable } from '$lib/server/db/schema';
-import { and, eq, getTableColumns, sql} from 'drizzle-orm';
+import { nodesTable, linksTable, classesTable } from '$lib/server/db/schema';
+import { and, eq, sql} from 'drizzle-orm';
 import type { PageServerLoad } from './$types';
 
 export const load : PageServerLoad = async ({params}) => {
