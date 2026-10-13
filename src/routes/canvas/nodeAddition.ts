@@ -10,10 +10,19 @@ export function addNode(){
     let nodeIndex = newLength - 1;
     pendingModifStorer.addNode(id);
 
-    graphHTMLElementDrawer.addHTMLElement(graphData.nodes[nodeIndex]);
-    conceptGraph.update(graphData);
-    if(global.selectedNode.sources.size != 0) makeLinks(global.selectedNode.sources, [graphData.nodes[nodeIndex]]);
+    graphHTMLElementDrawer.addHTMLElement(node);
+    if(global.selectedNode.sources.size != 0){
+        let firstSelected = global.selectedNode.sources.values().next().value;
+        console.log(firstSelected);
+        node.x = firstSelected.x+10;
+        node.y = firstSelected.y+10;
+        node.z = firstSelected.z+10;
+        makeLinks(global.selectedNode.sources, [node]);
+    }
+    else
+        conceptGraph.update(graphData);
+
     clearSelectedSource();
-    toggleSource(graphData.nodes[nodeIndex]);
-    startEditing(graphData.nodes[nodeIndex]);
+    toggleSource(node);
+    startEditing(node);
 }
