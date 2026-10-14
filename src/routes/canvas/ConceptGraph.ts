@@ -27,7 +27,7 @@ export class ConceptGraph {
 
         this.graph.backgroundColor("rgb(64,64,64)")
         .linkColor((_) => "white")
-        .linkWidth((link) => this.getLinkWidth(link)/3)
+        .linkWidth((link) => this.getLinkWidth(link)*2)
         .linkOpacity(0.4)
         .onNodeClick(onNodeClickEvent)
         .nodeThreeObject(node => this.graphHTMLElementDrawer.getNodeSprite(node));
@@ -49,7 +49,7 @@ export class ConceptGraph {
     public hightlightLinks(links : [Links]){
         this.graph
         .linkColor((l) => links.find((l2) => l === l2) ? "yellow" : "white")
-        .linkWidth((l) => links.find((l2) => l === l2) ? this.getLinkWidth(l)*2 : this.getLinkWidth(l)/4)
+        .linkWidth((l) => links.find((l2) => l === l2) ? this.getLinkWidth(l)*5 : this.getLinkWidth(l)*2)
     }
 
     public toggleSimulation(toggle : boolean){
@@ -72,7 +72,7 @@ export class ConceptGraph {
 
     public setChargeForce(strength: number){
         this.chargeStrength = strength;
-        this.graph.d3Force("charge").strength((d) => - 200 - 20 * this.chargeStrength * Math.pow(1.8, d.lvl))
+        this.graph.d3Force("charge").strength((d) => - 200 - 100 * this.chargeStrength * Math.pow(1.8, d.lvl))
         .theta(2)
         //.distanceMax(10000)
     }
@@ -97,6 +97,6 @@ export class ConceptGraph {
     }
 
     private getLinkWidth(link: Link){
-        return Math.min(getNodeLvl((!link.source.id) ? link.source : link.source.id), getNodeLvl((!link.source.id) ? link.source : link.target.id))
+        return Math.min(getNodeLvl((!link.source.id) ? link.source : link.source.id), getNodeLvl((!link.target.id) ? link.target : link.target.id))
     }
 }

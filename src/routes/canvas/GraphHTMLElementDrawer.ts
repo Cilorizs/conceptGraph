@@ -63,17 +63,29 @@ export class GraphHTMLElementDrawer {
     }
 
     public highlightSourceNode(node){
-        this.nodeElement.get(node.id).classList.add("sourceSelected");
+        let html = this.nodeElement.get(node.id);
+
+        html.classList.remove(node.class);
+        html.classList.add("sourceSelected");
     }
     public nonHighlightSourceNode(node){
-        this.nodeElement.get(node.id).classList.remove("sourceSelected");
+        let html = this.nodeElement.get(node.id);
+
+        html.classList.remove("sourceSelected");
+        html.classList.add(node.class);
     }
 
     public highlightTargetNode(node){
-        this.nodeElement.get(node.id).classList.add("targetSelected");
+        let html = this.nodeElement.get(node.id);
+
+        html.classList.remove(node.class);
+        html.classList.add("targetSelected");
     }
     public nonHighlightTargetNode(node){
-        this.nodeElement.get(node.id).classList.remove("targetSelected");
+        let html = this.nodeElement.get(node.id);
+
+        html.classList.remove("targetSelected");
+        html.classList.add(node.class);
     }
 
     public updateNode(node : Node){

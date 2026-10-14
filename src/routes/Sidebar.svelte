@@ -111,14 +111,14 @@
         {#each global.data.classes as cls}
         <button class="border-2 border-solid ml-1 p-1" class:bg-blue-300={firstSourceClass == cls.name} onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
         {/each}
-    <input type="range" bind:value={linkForce} oninput={() => conceptGraph.setLinkForce(linkForce)} min="0.1" max="2" step="0.1"/>
-    <input type="range" bind:value={chargeForce} oninput={() => conceptGraph.setChargeForce(chargeForce)} min="0.1" max="2" step="0.1"/>
+    <input type="range" bind:value={linkForce} oninput={() => conceptGraph.setLinkForce(linkForce)} min="0.1" max="5" step="0.1"/>
+    <input type="range" bind:value={chargeForce} oninput={() => conceptGraph.setChargeForce(chargeForce)} min="0.1" max="5" step="0.1"/>
     <input bind:value={searchInput} type="text" class="bg-amber-100 block m-2" oninput={() => searchAndMove(searchInput)} onfocus={() => conceptGraph.toggleControls(false)} onblur={() => conceptGraph.toggleControls(true)}/>
     </div>
 </div>
 
 <div style:display={global.editedClass != undefined ? "block" : "none" } id="editing-class-modal" class="fixed left-30 right-0 w-full h-full z-1">
-    <div class="m-10 border-2 border-solid border-black w-4/5">
+    <div class="m-30 border-2 border-solid border-black w-2/5">
         <input bind:this={classtextinput} type="text" class="bg-amber-100 block m-2"/>
         <textarea bind:this={classtextarea} class="bg-amber-100 block m-2" rows="10" cols="50"></textarea>
         <button onclick={() => {modifyEditedClass();global.editedClass = undefined;}} class="hover:bg-amber-300 bg-amber-100">save</button>

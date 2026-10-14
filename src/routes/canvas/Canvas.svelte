@@ -22,10 +22,10 @@ function handleKeydown(event: KeyboardEvent) {
 
 <style>
 :global  {
+
     .node {
         padding: 10px;
         border-radius: 20px;
-        color : black;
         position: absolute;
         width: max-content;
         min-width: 100px; 
@@ -39,6 +39,15 @@ function handleKeydown(event: KeyboardEvent) {
         user-select: none;
     }
 
+    .sourceSelected {
+        border-width: 30px;
+        background-color: blue;
+    }
+    .targetSelected {
+        border-width: 30px;
+        background-color: red;
+    }
+
     .text {
         text-align: center;
     }
@@ -50,13 +59,6 @@ function handleKeydown(event: KeyboardEvent) {
         ol, ul, li, menu {
           list-style: disc inside;
         }
-    }
-
-    .sourceSelected {
-        background-color: rgba(128,128,255,0.5);
-    }
-    .targetSelected {
-        background-color: rgba(255,128,128,0.5);
     }
 }
 </style>

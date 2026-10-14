@@ -6,6 +6,7 @@
     - appened when suppressing a node with 3 links
     - need to log pendingModifStorer action
     - add node - modify it - remove it - doesn't remove links ??
+- why data has to be in global
 - color selected node links
 - allow multiple class
 - make editing node use reference instead of creating new node
