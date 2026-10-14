@@ -1,7 +1,7 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
     import type {Class} from '$lib/server/db/schema';
-    import { conceptGraph, global, graphData, graphHTMLElementDrawer, pendingModifStorer } from './global.svelte';
+    import { conceptGraph, global, graphData, graphHTMLElementDrawer, pendingModifStorer, selectedNode } from './global.svelte';
     import { updateSelectedNodesLvl } from './canvas/nodeEditing.ts';
 
     let modifInput : HTMLInputElement;
@@ -24,15 +24,15 @@
 
 
     function updateSelectedNodesClass(clsName : string){
-        console.log(global.selectedNode.sources)
-        for(const node of global.selectedNode.sources){
+        console.log(selectedNode.sources)
+        for(const node of selectedNode.sources){
             console.log(node);
             node.class = clsName;
             console.log(node);
             pendingModifStorer.modifyNode(node);
         }
 
-        graphHTMLElementDrawer.updateNodesElementClasses(graphData, global.selectedNode, clsName);
+        graphHTMLElementDrawer.updateNodesElementClasses(graphData, selectedNode, clsName);
     }
 
     function startEditingClass(cls : Class){
@@ -62,7 +62,7 @@
     }
 
     function getFirstSelectedSource(){
-        return global.selectedNode.sources.values().next().value;
+        return selectedNode.sources.values().next().value;
     }
 
 
