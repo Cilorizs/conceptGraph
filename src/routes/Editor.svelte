@@ -39,7 +39,9 @@
             <button onclick={()=> {global.editedNodeType = type;}} class="bg-amber-50" class:bg-blue-500={global.editedNodeType==type} >{type}</button>
         {/each}
         </div>
-        <button onclick={() => {updateEditedNodeData(textarea.value);stopEditing();}}>Valider</button>
-        <button onclick={() => {stopEditing();}}>Annuler</button>
+        <div class="grid grid-flow-col grid-rows-1 gap-1 border-2">
+            <button class="bg-amber-50" onclick={() => {updateEditedNodeData(textarea.value);stopEditing();}}>Valider</button>
+            <button class="bg-amber-50" onclick={() => {stopEditing();}}>Annuler</button>
+        </div>
     </div>
 </div>
