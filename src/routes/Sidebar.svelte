@@ -1,7 +1,7 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
     import type {Class} from '$lib/server/db/schema';
-    import { conceptGraph, global, graphData, graphHTMLElementDrawer, pendingModifStorer, selectedNode } from './global.svelte';
+    import { conceptGraph, global, graphHTMLElementDrawer, pendingModifStorer } from './global.svelte';
     import { updateSelectedNodesLvl } from './canvas/nodeEditing.ts';
 
     let modifInput : HTMLInputElement;
@@ -15,7 +15,7 @@
     function savePositionToDatabase(){
         let l = [];
 
-        for(const node of graphData.nodes){
+        for(const node of global.data.nodes){
             l.push({id: node.id, x: node.x, y: node.y, z: node.z })
             }
 
@@ -24,15 +24,15 @@
 
 
     function updateSelectedNodesClass(clsName : string){
-        console.log(selectedNode.sources)
-        for(const node of selectedNode.sources){
+        console.log(global.selectedNode.sources)
+        for(const node of global.selectedNode.sources){
             console.log(node);
             node.class = clsName;
             console.log(node);
             pendingModifStorer.modifyNode(node);
         }
 
-        graphHTMLElementDrawer.updateNodesElementClasses(graphData, selectedNode, clsName);
+        graphHTMLElementDrawer.updateNodesElementClasses(global.data, global.selectedNode, clsName);
     }
 
     function startEditingClass(cls : Class){
@@ -48,7 +48,7 @@
         global.editedClass.style = classtextarea.value;
 
         if(formerName != global.editedClass.name){
-            for(let node of graphData.nodes){
+            for(let node of global.data.nodes){
                 if(node.class == formerName){
                     node.class = global.editedClass.name;
                     graphHTMLElementDrawer.renameNodeClass(node.id, formerName, global.editedClass.name);
@@ -57,12 +57,12 @@
             }
         }
 
-        graphHTMLElementDrawer.updateClassesStyle(graphData.classes);
+        graphHTMLElementDrawer.updateClassesStyle(global.data.classes);
         pendingModifStorer.modifyClass(formerName, global.editedClass);
     }
 
     function getFirstSelectedSource(){
-        return selectedNode.sources.values().next().value;
+        return global.selectedNode.sources.values().next().value;
     }
 
 
@@ -85,7 +85,7 @@
 
     function searchAndMove(searchedText){
         if(searchedText.length > 3){
-            let nodeFound = graphData.nodes.find((l)=> l.data.toLowerCase().includes(searchedText.toLowerCase()));
+            let nodeFound = global.data.nodes.find((l)=> l.data.toLowerCase().includes(searchedText.toLowerCase()));
             if(nodeFound) conceptGraph.moveCameraToNode(nodeFound);
         }
     }
@@ -108,7 +108,7 @@
     <input bind:this={lvltextinput} class="bg-amber-100 block m-2 w-20" type="number" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(parseInt(lvltextinput.value))}/>
     <input bind:this={lvltextinputRange} type="range" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(parseInt(lvltextinputRange.value))} min="1" max="12"/>
     <button class="border-2 border-solid mt-2 ml-1 p-1" class:bg-blue-500={global.editingClass} onclick={() => global.editingClass = !global.editingClass}>Edit Classes</button>
-        {#each graphData.classes as cls}
+        {#each global.data.classes as cls}
         <button class="border-2 border-solid ml-1 p-1" class:bg-blue-300={firstSourceClass == cls.name} onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
         {/each}
     <input type="range" bind:value={linkForce} oninput={() => conceptGraph.setLinkForce(linkForce)} min="0.1" max="2" step="0.1"/>

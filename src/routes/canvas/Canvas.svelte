@@ -3,20 +3,20 @@ import {onMount} from 'svelte';
 import {makeLinks} from './links.ts';
 import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
-import {global, conceptGraph, graphData, selectedNode} from '../global.svelte.js';
+import {global, conceptGraph } from '../global.svelte.js';
 
 let graphContainer : HTMLDivElement;
 
 onMount( async () => {
-        conceptGraph.draw(graphContainer, graphData);
+        conceptGraph.draw(graphContainer, global.data);
         });
 
 function handleKeydown(event: KeyboardEvent) {
     if(global.showEditor) return;
-    if (event.key === 'L') makeLinks(selectedNode.sources, selectedNode.targets);
+    if (event.key === 'L') makeLinks(global.selectedNode.sources, global.selectedNode.targets);
     if (event.key === 'D') deleteSelectedNodes();
     if (event.key === '+') addNode();
-    if (event.key === 'o') conceptGraph.hightlightLinks([graphData.links[0]]);
+    if (event.key === 'o') conceptGraph.hightlightLinks([global.data.links[0]]);
 }
 </script>
 
