@@ -105,8 +105,8 @@
     <div class="grid grid-cols1 gap-1 mt-2">
     <button onclick={toggleSimulation} class="hover:bg-blue-400 border-2 border-solid mt-8 ml-1 p-1" class:bg-blue-100={global.isSimulationToggled} >TSimulation</button>
 
-    <input bind:this={lvltextinput} class="bg-amber-100 block m-2 w-20" type="number" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(lvltextinput.value)}/>
-    <input bind:this={lvltextinputRange} type="range" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(lvltextinputRange.value)} min="1" max="12"/>
+    <input bind:this={lvltextinput} class="bg-amber-100 block m-2 w-20" type="number" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(parseInt(lvltextinput.value))}/>
+    <input bind:this={lvltextinputRange} type="range" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(parseInt(lvltextinputRange.value))} min="1" max="12"/>
     <button class="border-2 border-solid mt-2 ml-1 p-1" class:bg-blue-500={global.editingClass} onclick={() => global.editingClass = !global.editingClass}>Edit Classes</button>
         {#each graphData.classes as cls}
         <button class="border-2 border-solid ml-1 p-1" class:bg-blue-300={firstSourceClass == cls.name} onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
