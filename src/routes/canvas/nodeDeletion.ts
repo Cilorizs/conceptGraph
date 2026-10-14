@@ -24,7 +24,7 @@ export function deleteSelectedNodes(){
 
     global.selectedNode.sources.clear();
 
-    //graphHTMLElementDrawer.updateNodes(graphData.nodes);
+    //graphHTMLElementDrawer.updateNode(graphData.nodes);
     conceptGraph.update(graphData);
 }
 

@@ -41,6 +41,7 @@ export class PendingModifStorer {
     }
 
     public modifyNode(node : Node){
+        console.log("modify node");
         this.nodes.modify.set(node.id, {
             id : node.id,
             type : node.type,
@@ -48,6 +49,7 @@ export class PendingModifStorer {
             lvl : node.lvl,
             class : node.class
         });
+        console.log(this.nodes.modify.get(node.id));
     }
 
     // nodes id need to be serialized to be used as Set key

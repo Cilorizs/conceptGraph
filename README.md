@@ -8,6 +8,7 @@
     - add node - modify it - remove it - doesn't remove links ??
 - color selected node links
 - allow multiple class
+- make editing node use reference instead of creating new node
 - remove highlight function from conceptGraph, select node shouldn't know about styling logic
 - reduire l'opacité des noeuds trop loin
 - Md code overflow
@@ -37,6 +38,7 @@
     - clicking on new target shouldn't open editing menu
 - merge default value in db and code for addNode
 - deselect on click outside
+- clicking outside search disable dragToLook
 - fix md with only $..$
 - make image update on editing
 - video
