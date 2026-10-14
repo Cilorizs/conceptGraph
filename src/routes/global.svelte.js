@@ -24,5 +24,6 @@ export let conceptGraph = new ConceptGraph(graphHTMLElementDrawer);
 export let pendingModifStorer = new PendingModifStorer();
 
 export function getNodeLvl(nodeId){
-        return graphData.nodes.find(node => node.id == nodeId).lvl;
+    console.log(nodeId);
+    return graphData.nodes.find(node => node.id == nodeId).lvl;
 }

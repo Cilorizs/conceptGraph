@@ -78,6 +78,15 @@
 
     let linkForce = $state(1);
     let chargeForce = $state(1);
+    let searchInput = $state("");
+
+    function searchAndMove(searchedText){
+        if(searchedText.length > 3){
+            let nodeFound = graphData.nodes.find((l)=> l.data.toLowerCase().includes(searchedText.toLowerCase()));
+            if(nodeFound) conceptGraph.moveCameraToNode(nodeFound);
+        }
+    }
+
 
 </script>
 
@@ -101,6 +110,7 @@
         {/each}
     <input type="range" bind:value={linkForce} oninput={() => conceptGraph.setLinkForce(linkForce)} min="0.1" max="2" step="0.1"/>
     <input type="range" bind:value={chargeForce} oninput={() => conceptGraph.setChargeForce(chargeForce)} min="0.1" max="2" step="0.1"/>
+    <input bind:value={searchInput} type="text" class="bg-amber-100 block m-2" oninput={() => searchAndMove(searchInput)} onfocus={() => conceptGraph.toggleControls(false)} onblur={() => conceptGraph.toggleControls(true)}/>
     </div>
 </div>
 
