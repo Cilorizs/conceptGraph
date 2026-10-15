@@ -39,7 +39,6 @@ export class ConceptGraph {
     public updateForce(){
         this.setLinkForce(this.linkStrength)
         this.setChargeForce(this.chargeStrength)
-        //this.graph.d3Force("center").x(0).y(0).strength(0.1);
     }
 
     public update(data){
@@ -72,9 +71,11 @@ export class ConceptGraph {
 
     public setChargeForce(strength: number){
         this.chargeStrength = strength;
-        this.graph.d3Force("charge").strength((d) => - 200 - 100 * this.chargeStrength * Math.pow(1.8, d.lvl))
-        .theta(2)
-        //.distanceMax(10000)
+        this.graph.d3Force("charge").strength((d) => - 200 * this.chargeStrength * Math.pow(1.8, d.lvl))
+        .distanceMax(5000);
+    }
+    public setTheta(theta: number){
+        this.graph.d3Force("charge").theta(theta);
     }
 
     public moveCameraToNode(node: Node){
