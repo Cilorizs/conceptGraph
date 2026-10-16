@@ -110,4 +110,17 @@ export class GraphHTMLElementDrawer {
     public updateClassesStyle(classes : [Class]){
         this.styleElement.textContent = makeCssFromClassArray(classes);
     }
+
+    public setOpacityOfEveryNodeNotIn(nodes : [Nodes]){
+        for(let elementId of this.nodeElement.keys()){
+            if(!nodes.find((n) => n.id === elementId))
+                this.nodeElement.get(elementId).style.opacity = "0.1";
+            else
+                this.nodeElement.get(elementId).style.opacity = "1";
+        }
+    }
+
+    public resetOpacityOfEveryNode(){
+        this.nodeElement.forEach((k,v) => k.style.opacity = "1");
+    }
 }

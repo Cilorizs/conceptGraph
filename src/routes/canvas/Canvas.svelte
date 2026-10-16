@@ -3,7 +3,8 @@ import {onMount} from 'svelte';
 import {makeLinks} from './links.ts';
 import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
-import {global, conceptGraph } from '../global.svelte.js';
+import {global, conceptGraph, graphHTMLElementDrawer } from '../global.svelte.js';
+    import {getSubgraphOfNode} from './subgraph.ts';
 
 let graphContainer : HTMLDivElement;
 
@@ -16,7 +17,13 @@ function handleKeydown(event: KeyboardEvent) {
     if (event.key === 'L') makeLinks(global.selectedNode.sources, global.selectedNode.targets);
     if (event.key === 'D') deleteSelectedNodes();
     if (event.key === '+') addNode();
-    if (event.key === 'o') conceptGraph.hightlightLinks([global.data.links[0]]);
+    if (event.key === 'O') {
+        let l = getSubgraphOfNode(global.selectedNode.sources.values().next().value);
+        graphHTMLElementDrawer.setOpacityOfEveryNodeNotIn(l.nodes);
+    }
+    if (event.key === 'L') {
+        graphHTMLElementDrawer.resetOpacityOfEveryNode();
+    }
 }
 </script>
 
