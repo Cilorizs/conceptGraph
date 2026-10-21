@@ -1,4 +1,4 @@
-#TODO
+GTODO
 
 - empêcher deux instances d'un site de push des données différentes, mettre à jour les données du deuxièmes lorsque le premier change
 - verify db operation before performing all operation to avoid incoherant db
@@ -10,8 +10,6 @@
 - color selected node links
 - allow multiple class
 - make editing node use reference instead of creating new node
-- remove highlight function from conceptGraph, select node shouldn't know about styling logic
-- reduire l'opacité des noeuds trop loin
 - Md code overflow
 - Md array
 - allow other color than R G B
@@ -40,7 +38,6 @@
 - merge default value in db and code for addNode
 - deselect on click outside
 - clicking outside search disable dragToLook
-- fix md with only $..$
 - make image update on editing
 - video
 - ctrl-F

@@ -11,7 +11,6 @@ export function addNode(){
     pendingModifStorer.addNode(id);
 
     graphHTMLElementDrawer.addHTMLElement(global.data.nodes[nodeIndex]);
-    console.log(node === global.data.nodes[nodeIndex]);
     if(global.selectedNode.sources.size != 0){
         let firstSelected = global.selectedNode.sources.values().next().value;
         global.data.nodes[nodeIndex].x = firstSelected.x+10;
