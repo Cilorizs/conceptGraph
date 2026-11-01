@@ -15,11 +15,10 @@
     function savePositionToDatabase(){
         let l = [];
 
-        for(const node of global.data.nodes){
+        for(const node of global.data.nodes)
             l.push({id: node.id, x: node.x, y: node.y, z: node.z })
-            }
 
-                modifPositionInput.value = JSON.stringify(l)
+        modifPositionInput.value = JSON.stringify(l)
     }
 
 
