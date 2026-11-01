@@ -24,11 +24,8 @@
 
 
     function updateSelectedNodesClass(clsName : string){
-        console.log(global.selectedNode.sources)
         for(const node of global.selectedNode.sources){
-            console.log(node);
             node.class = clsName;
-            console.log(node);
             pendingModifStorer.modifyNode(node);
         }
 
