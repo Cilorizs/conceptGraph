@@ -77,7 +77,7 @@
     let lvltextinputRange : HTMLInputElement;
 
     let linkForce = $state(1);
-    let chargeForce = $state(1);
+    let chargeForce = $state(4);
     let searchInput = $state("");
     let theta = $state(2);
 
