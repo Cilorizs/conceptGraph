@@ -27,8 +27,6 @@ export function updateEditedNodeData(data : string){
 }
 
 function updateNodeLvl(node : Node, lvl : number){
-    let n = global.data.nodes.find((l) => l.id === node.id);
-    console.log(node === n);
     node.lvl = lvl;
     pendingModifStorer.modifyNode(node)
     graphHTMLElementDrawer.updateNodeSize(node.id);

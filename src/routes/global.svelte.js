@@ -20,7 +20,35 @@ export let graphHTMLElementDrawer = new GraphHTMLElementDrawer();
 export let conceptGraph = new ConceptGraph(graphHTMLElementDrawer);
 export let pendingModifStorer = new PendingModifStorer();
 
+function findById(arr, targetId) {
+    let left = 0;
+    let right = arr.length - 1;
+
+    while (left <= right) {
+        const mid = Math.floor((left + right) / 2);
+
+        if (arr[mid].id === targetId) {
+            return arr[mid];
+        }
+
+        if (arr[mid].id < targetId) {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
+    }
+
+    return undefined;
+}
+
 export function getNodeLvl(nodeId){
-    return global.data.nodes.find(node => node.id == nodeId).lvl;
+    let nodeFound = findById(global.data.nodes, nodeId);
+
+    if(!nodeFound){
+        console.log(nodeId);
+        return 1;
+    }
+
+    return nodeFound.lvl;
 }
 
