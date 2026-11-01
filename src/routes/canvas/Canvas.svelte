@@ -21,7 +21,7 @@ function handleKeydown(event: KeyboardEvent) {
         let l = getSubgraphOfNode(global.selectedNode.sources.values().next().value);
         graphHTMLElementDrawer.setOpacityOfEveryNodeNotIn(l.nodes);
     }
-    if (event.key === 'L') {
+    if (event.key === 'P') {
         graphHTMLElementDrawer.resetOpacityOfEveryNode();
     }
 }
