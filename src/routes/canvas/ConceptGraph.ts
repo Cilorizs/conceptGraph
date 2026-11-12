@@ -45,6 +45,10 @@ export class ConceptGraph {
         this.graph.graphData(data);
     }
 
+    public refresh(){
+        this.graph.refresh();
+    }
+
     public hightlightLinks(links : [Links]){
         this.graph
         .linkColor((l) => links.find((l2) => l === l2) ? "yellow" : "white")

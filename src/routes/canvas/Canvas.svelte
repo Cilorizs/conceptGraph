@@ -20,6 +20,7 @@ function handleKeydown(event: KeyboardEvent) {
     if (event.key === 'O') {
         let l = getSubgraphOfNode(global.selectedNode.sources.values().next().value);
         graphHTMLElementDrawer.setOpacityOfEveryNodeNotIn(l.nodes);
+        conceptGraph.refresh();
     }
     if (event.key === 'P') {
         graphHTMLElementDrawer.resetOpacityOfEveryNode();
