@@ -14,7 +14,7 @@ export class ConceptGraph {
     constructor(graphHTMLElementDrawer : GraphHTMLElementDrawer) {
         this.graphHTMLElementDrawer = graphHTMLElementDrawer;
         this.linkStrength = 1;
-        this.chargeStrength = 4;
+        this.chargeStrength = 8;
     }
 
     public async draw(container, data){
