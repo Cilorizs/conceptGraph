@@ -1,5 +1,5 @@
 import {expect, test} from "vitest";
-import { getLinkPosition, getAllLinksIndexOfNode } from "./links";
+import { getLinkPosition, getAllLinksIndexOfNode, getAllLinksOfNode } from "./links";
 
 test("linkExist", () => {
     let links = [
@@ -33,5 +33,5 @@ test("getAllLinksOfNode", () => {
     expect(getAllLinksOfNode(links, 2), [
         { source : {id : 1} , target : {id : 2} , type : "", data : ""},
         { source : {id : 3} , target : {id : 2} , type : "", data : ""}
- ]);
+    ]);
 });
