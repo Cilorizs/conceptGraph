@@ -79,6 +79,22 @@
     let chargeForce = $state(4);
     let searchInput = $state("");
     let theta = $state(2);
+    let lodSimpleDistance = $state(graphHTMLElementDrawer.simpleDistance);
+    let lodHiddenDistance = $state(graphHTMLElementDrawer.hiddenDistance);
+
+    function updateLODSimpleDistance(event: Event){
+        lodSimpleDistance = Number((event.currentTarget as HTMLInputElement).value);
+        lodHiddenDistance = Math.max(lodHiddenDistance, lodSimpleDistance);
+        graphHTMLElementDrawer.setLODDistances(lodSimpleDistance, lodHiddenDistance);
+    }
+
+    function updateLODHiddenDistance(event: Event){
+        lodHiddenDistance = Math.max(
+            Number((event.currentTarget as HTMLInputElement).value),
+            lodSimpleDistance
+        );
+        graphHTMLElementDrawer.setLODDistances(lodSimpleDistance, lodHiddenDistance);
+    }
 
     function searchAndMove(searchedText){
         if(searchedText.length > 3){
@@ -103,14 +119,34 @@
     <button onclick={toggleSimulation} class="hover:bg-blue-400 border-2 border-solid mt-8 ml-1 p-1" class:bg-blue-100={global.isSimulationToggled} >TSimulation</button>
 
     <input bind:this={lvltextinput} class="bg-amber-100 block m-2 w-20" type="number" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(parseInt(lvltextinput.value))}/>
-    <input bind:this={lvltextinputRange} type="range" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(parseInt(lvltextinputRange.value))} min="1" max="12"/>
+    <div class="flex w-56 items-center gap-1">
+        <label for="node-level-range" class="w-20 shrink-0 text-xs">Node level</label>
+        <input id="node-level-range" bind:this={lvltextinputRange} class="min-w-0 flex-1" type="range" bind:value={firstSourceLvl} oninput={() => updateSelectedNodesLvl(parseInt(lvltextinputRange.value))} min="1" max="12"/>
+    </div>
     <button class="border-2 border-solid mt-2 ml-1 p-1" class:bg-blue-500={global.editingClass} onclick={() => global.editingClass = !global.editingClass}>Edit Classes</button>
         {#each global.data.classes as cls}
         <button class="border-2 border-solid ml-1 p-1" class:bg-blue-300={firstSourceClass == cls.name} onclick={() => {if(!global.editingClass)updateSelectedNodesClass(cls.name); else startEditingClass(cls);}}>{cls.name}</button>
         {/each}
-    <input type="range" bind:value={linkForce} oninput={() => conceptGraph.setLinkForce(linkForce)} min="0.1" max="5" step="0.1"/>
-    <input type="range" bind:value={chargeForce} oninput={() => conceptGraph.setChargeForce(chargeForce)} min="0.1" max="15" step="0.1"/>
-    <input type="range" bind:value={theta} oninput={() => conceptGraph.setTheta(theta)} min="0.3" max="3" step="0.1"/>
+    <div class="flex w-56 items-center gap-1">
+        <label for="link-force-range" class="w-20 shrink-0 text-xs">Link force</label>
+        <input id="link-force-range" class="min-w-0 flex-1" type="range" bind:value={linkForce} oninput={() => conceptGraph.setLinkForce(linkForce)} min="0.1" max="5" step="0.1"/>
+    </div>
+    <div class="flex w-56 items-center gap-1">
+        <label for="charge-force-range" class="w-20 shrink-0 text-xs">Charge force</label>
+        <input id="charge-force-range" class="min-w-0 flex-1" type="range" bind:value={chargeForce} oninput={() => conceptGraph.setChargeForce(chargeForce)} min="0.1" max="15" step="0.1"/>
+    </div>
+    <div class="flex w-56 items-center gap-1">
+        <label for="theta-range" class="w-20 shrink-0 text-xs">Theta</label>
+        <input id="theta-range" class="min-w-0 flex-1" type="range" bind:value={theta} oninput={() => conceptGraph.setTheta(theta)} min="0.3" max="3" step="0.1"/>
+    </div>
+    <div class="flex w-56 items-center gap-1">
+        <label for="lod-simple-range" class="w-20 shrink-0 text-xs">LOD simple</label>
+        <input id="lod-simple-range" class="min-w-0 flex-1" type="range" min="0" max="50000" step="1000" bind:value={lodSimpleDistance} oninput={updateLODSimpleDistance}/>
+    </div>
+    <div class="flex w-56 items-center gap-1">
+        <label for="lod-hidden-range" class="w-20 shrink-0 text-xs">LOD hidden</label>
+        <input id="lod-hidden-range" class="min-w-0 flex-1" type="range" min="0" max="50000" step="1000" bind:value={lodHiddenDistance} oninput={updateLODHiddenDistance}/>
+    </div>
     <input bind:value={searchInput} type="text" class="bg-amber-100 block m-2" oninput={() => searchAndMove(searchInput)} onfocus={() => conceptGraph.toggleControls(false)} onblur={() => conceptGraph.toggleControls(true)}/>
     </div>
 </div>

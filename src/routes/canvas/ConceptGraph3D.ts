@@ -22,6 +22,7 @@ export class ConceptGraph3D {
 
         this.ForceGraph3D = (await import('3d-force-graph')).default;
         this.graph = new this.ForceGraph3D(container,  { controlType: 'fly'});
+        this.graph.renderer().setPixelRatio(Math.min(1, window.devicePixelRatio));
         this.graph.controls().movementSpeed = 2000;
         this.graph.controls().rollSpeed = 0.8;
 

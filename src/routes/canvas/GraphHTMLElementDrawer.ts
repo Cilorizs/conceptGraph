@@ -5,7 +5,10 @@ export class GraphHTMLElementDrawer {
     imgLoadedElement : Map<string, HTMLImageElement>;
     nodeElement : Map<number, HTMLElement>;
     spriteElement ;
+    detailSpriteElement : Map<number, any>;
     styleElement : HTMLStyleElement;
+    simpleDistance = 20000;
+    hiddenDistance = 30000;
 
     THREE : Object;
 
@@ -20,13 +23,36 @@ export class GraphHTMLElementDrawer {
         this.updateClassesStyle(data.classes);
         this.nodeElement = createNodesHtmlElement(data.nodes);
         this.spriteElement = new Map();
+        this.detailSpriteElement = new Map();
         this.loadAllImgAsync(data.nodes);
     }
 
     public getNodeSprite(node: Node){
-            this.spriteElement.set(node.id, htmlToSprite(this.THREE, this.nodeElement.get(node.id)));
+            const detailSprite = htmlToSprite(this.THREE, this.nodeElement.get(node.id));
+            const lod = new this.THREE.LOD();
+            const simpleMarker = new this.THREE.Mesh(
+                new this.THREE.PlaneGeometry(0.6, 0.6),
+                new this.THREE.MeshBasicMaterial({ color: 0xffffff })
+            );
+            lod.addLevel(detailSprite, 0);
+            lod.addLevel(simpleMarker, this.simpleDistance);
+            lod.addLevel(new this.THREE.Object3D(), this.hiddenDistance);
+            this.spriteElement.set(node.id, lod);
+            this.detailSpriteElement.set(node.id, detailSprite);
             this.updateNodeSize(node.id);
-            return this.spriteElement.get(node.id);
+            return lod;
+    }
+
+    public setLODDistances(simpleDistance: number, hiddenDistance: number){
+        if (simpleDistance < 0 || hiddenDistance < simpleDistance)
+            throw new RangeError("LOD distances must be non-negative and the hidden distance cannot be less than the simple distance");
+
+        this.simpleDistance = simpleDistance;
+        this.hiddenDistance = hiddenDistance;
+        this.spriteElement?.forEach((lod) => {
+            lod.levels[1].distance = simpleDistance;
+            lod.levels[2].distance = hiddenDistance;
+        });
     }
 
     private loadAllImgAsync(nodes : [Node]){
@@ -48,8 +74,15 @@ export class GraphHTMLElementDrawer {
         let lvl = getNodeLvl(nodeId);
         let lvl_factor = size * Math.pow(1.6, lvl) + 1;
 
-        this.spriteElement.get(nodeId).material = getHTMLelementMaterial(this.THREE, this.nodeElement.get(nodeId));
-        this.spriteElement.get(nodeId).scale.set(width / height * lvl_factor, lvl_factor);
+        const detailSprite = this.detailSpriteElement.get(nodeId);
+        const oldMaterial = detailSprite.material;
+        detailSprite.material = getHTMLelementMaterial(this.THREE, this.nodeElement.get(nodeId));
+        if (oldMaterial) {
+            oldMaterial.map?.dispose();
+            oldMaterial.dispose();
+        }
+        detailSprite.scale.set(width / height, 1, 1);
+        this.spriteElement.get(nodeId).scale.set(lvl_factor, lvl_factor, lvl_factor);
     }
 
     public addHTMLElement(node : Node){
