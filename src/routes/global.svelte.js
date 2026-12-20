@@ -1,8 +1,8 @@
 import { SvelteSet } from "svelte/reactivity";
 import { PendingModifStorer } from "./canvas/pendingModifStorer";
 import {ConceptGraph3D} from "./canvas/ConceptGraph3D";
-import {ConceptGraph2D} from "./canvas/ConceptGraph2D";
-import {GraphHTMLElementDrawer} from "./canvas/GraphHTMLElementDrawer";
+import {NodeHTMLElementDrawer} from "./canvas/NodeHTMLElementDrawer";
+import {GraphHTMLElementDrawer3D} from "./canvas/GraphHTMLElementDrawer3D";
 
 export let global = $state({
     data : undefined,
@@ -17,8 +17,9 @@ export let global = $state({
     isSimulationToggled : true,
 })
 
-export let graphHTMLElementDrawer = new GraphHTMLElementDrawer();
-export let conceptGraph = new ConceptGraph3D(graphHTMLElementDrawer);
+export let nodeHTMLElementDrawer = new NodeHTMLElementDrawer();
+export let graphHTMLElementDrawer3D = new GraphHTMLElementDrawer3D(nodeHTMLElementDrawer);
+export let conceptGraph = new ConceptGraph3D(nodeHTMLElementDrawer, graphHTMLElementDrawer3D);
 export let pendingModifStorer = new PendingModifStorer();
 
 function findById(arr, targetId) {

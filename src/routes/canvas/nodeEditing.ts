@@ -1,4 +1,4 @@
-import { global, pendingModifStorer, graphHTMLElementDrawer, conceptGraph } from "../global.svelte.js";
+import { global, pendingModifStorer, conceptGraph } from "../global.svelte.js";
 import type { Node } from "$lib/server/db/schema.js";
 
 export function startEditing(node : Node){
@@ -23,13 +23,13 @@ export function updateEditedNodeData(data : string){
     global.editedNode.type = global.editedNodeType;
 
     pendingModifStorer.modifyNode(global.editedNode);
-    graphHTMLElementDrawer.updateNode(global.editedNode);
+    conceptGraph.updateNode(global.editedNode);
 }
 
 function updateNodeLvl(node : Node, lvl : number){
     node.lvl = lvl;
     pendingModifStorer.modifyNode(node)
-    graphHTMLElementDrawer.updateNodeSize(node.id);
+    conceptGraph.updateNodeSize(node.id);
     conceptGraph.updateForce();
 }
 

@@ -1,5 +1,4 @@
-import type { Class } from '$lib/server/db/schema';
-import { global } from "../global.svelte.js";
+import type { Class, Node } from '$lib/server/db/schema';
 
 export const katexExtension = () => [{
     type: "lang",
@@ -12,7 +11,7 @@ export const katexExtension = () => [{
     replace: (_ : String, formula : String) => { return katex.renderToString(formula.trim(), { displayMode: false, throwOnError: false }); }
 } ];
 
-export function makeCssFromClassArray(classes : [Class]) : string {
+export function makeCssFromClassArray(classes : Class[]) : string {
     let textContent : string = "";
 
     for (let cssclass of classes)
@@ -27,27 +26,37 @@ export function addStyleElement() {
 
     return styleElement;
 }
-export function addNodeElementData(node : Node, el : HTMLDivElement){
-    if(node.type === "text")
-        {
-            el.textContent = node.data;
-        }
-        else if (node.type === "latex"){
-            let html = katex.renderToString(node.data, { displayMode: true, throwOnError: false });
-            el.innerHTML = html;
-        }
-        else if (node.type === "md"){
-            let converter = new showdown.Converter({
-                extensions: [
-                    katexExtension(),
-                ]
-            });
+type NodeContentRenderer = (node: Node, element: HTMLDivElement) => void;
 
-            let html = converter.makeHtml(node.data);
-            el.innerHTML = html;
-        }
-        else if (node.type === "img"){
-        }
+const renderNodeContent: Record<Node['type'], NodeContentRenderer> = {
+    text: (node, element) => {
+        element.textContent = node.data ?? '';
+    },
+    md: (node, element) => {
+        const converter = new showdown.Converter({ extensions: [katexExtension()] });
+        element.innerHTML = converter.makeHtml(node.data ?? '');
+    },
+    latex: (node, element) => {
+        element.innerHTML = katex.renderToString(node.data ?? '', { displayMode: true, throwOnError: false });
+    },
+    img: (node, element) => {
+        const image = document.createElement('img');
+        image.src = node.data ?? '';
+        image.alt = '';
+        element.appendChild(image);
+    },
+    audio: (node, element) => {
+        const audio = document.createElement('audio');
+        audio.src = node.data ?? '';
+        audio.controls = true;
+        element.appendChild(audio);
+    },
+    '3dgs': () => {}
+};
+
+export function addNodeElementData(node: Node, el: HTMLDivElement) {
+    el.replaceChildren();
+    renderNodeContent[node.type](node, el);
 }
 
 export function createNodeHtmlElement(node : Node){
@@ -55,13 +64,13 @@ export function createNodeHtmlElement(node : Node){
 
     addNodeElementData(node, el);
     el.classList.add(node.type);
-    el.classList.add(node.class);
+    if (node.class) el.classList.add(node.class);
     el.classList.add("node");
 
     return el;
 }
 
-export function createNodesHtmlElement(nodes : [Node]){
+export function createNodesHtmlElement(nodes : Node[]){
     let nodeElementsm = new Map<number, HTMLDivElement>();
 
     for(let node of nodes){

@@ -1,24 +1,29 @@
-import type {Class, Link, Node} from '$lib/server/db/schema';
+import type {Link, Node} from '$lib/server/db/schema';
 import { onNodeClickEvent } from './eventDispacher.ts';
-import {GraphHTMLElementDrawer } from './GraphHTMLElementDrawer';
+import { NodeHTMLElementDrawer } from './NodeHTMLElementDrawer';
+import { GraphHTMLElementDrawer3D } from './GraphHTMLElementDrawer3D';
 import { getNodeLvl } from "../global.svelte.js";
 
 export class ConceptGraph3D {
     graph : Object;
     ForceGraph3D : Object;
-    graphHTMLElementDrawer : GraphHTMLElementDrawer;
+    nodeHTMLElementDrawer: NodeHTMLElementDrawer;
+    graphHTMLElementDrawer3D: GraphHTMLElementDrawer3D;
 
     linkStrength : number;
     chargeStrength : number;
+    get nodeBaseSize() { return this.graphHTMLElementDrawer3D.nodeBaseSize; }
+    get nodeLevelMultiplier() { return this.graphHTMLElementDrawer3D.nodeLevelMultiplier; }
 
-    constructor(graphHTMLElementDrawer : GraphHTMLElementDrawer) {
-        this.graphHTMLElementDrawer = graphHTMLElementDrawer;
+    constructor(nodeHTMLElementDrawer: NodeHTMLElementDrawer, graphHTMLElementDrawer3D: GraphHTMLElementDrawer3D) {
+        this.nodeHTMLElementDrawer = nodeHTMLElementDrawer;
+        this.graphHTMLElementDrawer3D = graphHTMLElementDrawer3D;
         this.linkStrength = 1;
         this.chargeStrength = 8;
     }
 
     public async draw(container, data){
-        await this.graphHTMLElementDrawer.draw(data);
+        await this.graphHTMLElementDrawer3D.draw(data);
 
         this.ForceGraph3D = (await import('3d-force-graph')).default;
         this.graph = new this.ForceGraph3D(container,  { controlType: 'fly'});
@@ -31,7 +36,7 @@ export class ConceptGraph3D {
         .linkWidth((link) => this.getLinkWidth(link)*2)
         .linkOpacity(0.4)
         .onNodeClick(onNodeClickEvent)
-        .nodeThreeObject(node => this.graphHTMLElementDrawer.getNodeSprite(node));
+        .nodeThreeObject(node => this.graphHTMLElementDrawer3D.getNodeSprite(node));
 
         this.configureSimulation();
         this.update(data);
@@ -44,6 +49,27 @@ export class ConceptGraph3D {
 
     public update(data){
         this.graph.graphData(data);
+    }
+
+    public updateNode(node: Node){
+        this.nodeHTMLElementDrawer.updateNode(node);
+        this.graphHTMLElementDrawer3D.updateNodeSize(node.id);
+        this.refresh();
+    }
+
+    public updateNodeSize(nodeId: number){
+        this.graphHTMLElementDrawer3D.updateNodeSize(nodeId);
+        this.refresh();
+    }
+
+    public setNodeBaseSize(size: number){
+        this.graphHTMLElementDrawer3D.setNodeScaling(size, this.nodeLevelMultiplier);
+        this.refresh();
+    }
+
+    public setNodeLevelMultiplier(multiplier: number){
+        this.graphHTMLElementDrawer3D.setNodeScaling(this.nodeBaseSize, multiplier);
+        this.refresh();
     }
 
     public refresh(){

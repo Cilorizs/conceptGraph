@@ -1,4 +1,4 @@
-import { conceptGraph, global, graphHTMLElementDrawer, pendingModifStorer} from "../global.svelte";
+import { conceptGraph, global, nodeHTMLElementDrawer, pendingModifStorer} from "../global.svelte";
 import { makeLinks } from "./links";
 import {startEditing} from "./nodeEditing";
 import {clearSelectedSource, toggleSource} from "./nodeSelection";
@@ -10,7 +10,7 @@ export function addNode(){
     let nodeIndex = newLength - 1;
     pendingModifStorer.addNode(id);
 
-    graphHTMLElementDrawer.addHTMLElement(global.data.nodes[nodeIndex]);
+    nodeHTMLElementDrawer.addHTMLElement(global.data.nodes[nodeIndex]);
     if(global.selectedNode.sources.size != 0){
         let firstSelected = global.selectedNode.sources.values().next().value;
         global.data.nodes[nodeIndex].x = firstSelected.x+10;

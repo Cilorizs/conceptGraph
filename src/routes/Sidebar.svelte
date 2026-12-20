@@ -1,7 +1,7 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
     import type {Class} from '$lib/server/db/schema';
-    import { conceptGraph, global, graphHTMLElementDrawer, pendingModifStorer } from './global.svelte';
+    import { conceptGraph, global, nodeHTMLElementDrawer, graphHTMLElementDrawer3D, pendingModifStorer } from './global.svelte';
     import { updateSelectedNodesLvl } from './canvas/nodeEditing.ts';
 
     let modifInput : HTMLInputElement;
@@ -28,7 +28,7 @@
             pendingModifStorer.modifyNode(node);
         }
 
-        graphHTMLElementDrawer.updateNodesElementClasses(global.data, global.selectedNode, clsName);
+        nodeHTMLElementDrawer.updateNodesElementClasses(global.data, global.selectedNode, clsName);
     }
 
     function startEditingClass(cls : Class){
@@ -47,13 +47,13 @@
             for(let node of global.data.nodes){
                 if(node.class == formerName){
                     node.class = global.editedClass.name;
-                    graphHTMLElementDrawer.renameNodeClass(node.id, formerName, global.editedClass.name);
+                    nodeHTMLElementDrawer.renameNodeClass(node.id, formerName, global.editedClass.name);
                     pendingModifStorer.modifyNode(node);
                 }
             }
         }
 
-        graphHTMLElementDrawer.updateClassesStyle(global.data.classes);
+        nodeHTMLElementDrawer.updateClassesStyle(global.data.classes);
         pendingModifStorer.modifyClass(formerName, global.editedClass);
     }
 
@@ -79,13 +79,15 @@
     let chargeForce = $state(4);
     let searchInput = $state("");
     let theta = $state(2);
-    let lodSimpleDistance = $state(graphHTMLElementDrawer.simpleDistance);
-    let lodHiddenDistance = $state(graphHTMLElementDrawer.hiddenDistance);
+    let nodeBaseSize = $state(conceptGraph.nodeBaseSize);
+    let nodeLevelMultiplier = $state(conceptGraph.nodeLevelMultiplier);
+    let lodSimpleDistance = $state(graphHTMLElementDrawer3D.simpleDistance);
+    let lodHiddenDistance = $state(graphHTMLElementDrawer3D.hiddenDistance);
 
     function updateLODSimpleDistance(event: Event){
         lodSimpleDistance = Number((event.currentTarget as HTMLInputElement).value);
         lodHiddenDistance = Math.max(lodHiddenDistance, lodSimpleDistance);
-        graphHTMLElementDrawer.setLODDistances(lodSimpleDistance, lodHiddenDistance);
+        graphHTMLElementDrawer3D.setLODDistances(lodSimpleDistance, lodHiddenDistance);
     }
 
     function updateLODHiddenDistance(event: Event){
@@ -93,7 +95,7 @@
             Number((event.currentTarget as HTMLInputElement).value),
             lodSimpleDistance
         );
-        graphHTMLElementDrawer.setLODDistances(lodSimpleDistance, lodHiddenDistance);
+        graphHTMLElementDrawer3D.setLODDistances(lodSimpleDistance, lodHiddenDistance);
     }
 
     function searchAndMove(searchedText){
@@ -138,6 +140,14 @@
     <div class="flex w-56 items-center gap-1">
         <label for="theta-range" class="w-20 shrink-0 text-xs">Theta</label>
         <input id="theta-range" class="min-w-0 flex-1" type="range" bind:value={theta} oninput={() => conceptGraph.setTheta(theta)} min="0.3" max="3" step="0.1"/>
+    </div>
+    <div class="flex w-56 items-center gap-1">
+        <label for="node-base-size-range" class="w-20 shrink-0 text-xs">Node size</label>
+        <input id="node-base-size-range" class="min-w-0 flex-1" type="range" bind:value={nodeBaseSize} oninput={() => conceptGraph.setNodeBaseSize(nodeBaseSize)} min="4" max="40" step="1"/>
+    </div>
+    <div class="flex w-56 items-center gap-1">
+        <label for="node-level-multiplier-range" class="w-20 shrink-0 text-xs">Size per level</label>
+        <input id="node-level-multiplier-range" class="min-w-0 flex-1" type="range" bind:value={nodeLevelMultiplier} oninput={() => conceptGraph.setNodeLevelMultiplier(nodeLevelMultiplier)} min="1" max="2.5" step="0.05"/>
     </div>
     <div class="flex w-56 items-center gap-1">
         <label for="lod-simple-range" class="w-20 shrink-0 text-xs">LOD simple</label>

@@ -3,7 +3,7 @@ import {onMount} from 'svelte';
 import {makeLinks} from './links.ts';
 import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
-import {global, conceptGraph, graphHTMLElementDrawer } from '../global.svelte.js';
+import {global, conceptGraph, nodeHTMLElementDrawer } from '../global.svelte.js';
     import {getSubgraphOfNode} from './subgraph.ts';
 
 let graphContainer : HTMLDivElement;
@@ -19,11 +19,10 @@ function handleKeydown(event: KeyboardEvent) {
     if (event.key === '+') addNode();
     if (event.key === 'O') {
         let l = getSubgraphOfNode(global.selectedNode.sources.values().next().value);
-        graphHTMLElementDrawer.setOpacityOfEveryNodeNotIn(l.nodes);
-        conceptGraph.refresh();
+        nodeHTMLElementDrawer.setOpacityOfEveryNodeNotIn(l.nodes);
     }
     if (event.key === 'P') {
-        graphHTMLElementDrawer.resetOpacityOfEveryNode();
+        nodeHTMLElementDrawer.resetOpacityOfEveryNode();
     }
 }
 </script>

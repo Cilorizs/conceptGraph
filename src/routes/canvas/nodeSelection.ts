@@ -1,4 +1,4 @@
-import { global, conceptGraph, graphHTMLElementDrawer } from "../global.svelte.js";
+import { global, conceptGraph, nodeHTMLElementDrawer } from "../global.svelte.js";
 import { getAllLinksOfNode } from "./links";
 
 export function selectNode(node, event){
@@ -13,7 +13,7 @@ export function selectNode(node, event){
             if(global.selectedNode.targets.has(node))
                 removeFromTarget(node);
             else{
-                global.selectedNode.targets.forEach((node) => { graphHTMLElementDrawer.nonHighlightTargetNode(node)});
+                global.selectedNode.targets.forEach((node) => { nodeHTMLElementDrawer.nonHighlightTargetNode(node)});
                 global.selectedNode.targets.clear();
                 addToTarget(node);
             }
@@ -22,13 +22,12 @@ export function selectNode(node, event){
             if(global.selectedNode.sources.has(node))
                 removeFromSource(node);
             else{
-                global.selectedNode.sources.forEach((node) => { graphHTMLElementDrawer.nonHighlightSourceNode(node)});
+                global.selectedNode.sources.forEach((node) => { nodeHTMLElementDrawer.nonHighlightSourceNode(node)});
                 global.selectedNode.sources.clear();
                 addToSource(node);
             }
         }
     }
-    //graphHTMLElementDrawer.updateSelectedNodesStyle(global.selectedNode);
 }
 
 function toggleTarget(node){
@@ -49,23 +48,23 @@ function addToSource(node){
     global.selectedNode.sources.add(node);
     conceptGraph.hightlightLinks(getAllLinksOfNode(global.data.links, node.id))
     removeFromTarget(node);
-    graphHTMLElementDrawer.highlightSourceNode(node);
+    nodeHTMLElementDrawer.highlightSourceNode(node);
 }
 
 function removeFromSource(node){
     global.selectedNode.sources.delete(node);
-    graphHTMLElementDrawer.nonHighlightSourceNode(node);
+    nodeHTMLElementDrawer.nonHighlightSourceNode(node);
 }
 
 function addToTarget(node){
     global.selectedNode.targets.add(node);
     removeFromSource(node);
-    graphHTMLElementDrawer.highlightTargetNode(node);
+    nodeHTMLElementDrawer.highlightTargetNode(node);
 }
 
 function removeFromTarget(node){
     global.selectedNode.targets.delete(node);
-    graphHTMLElementDrawer.nonHighlightTargetNode(node);
+    nodeHTMLElementDrawer.nonHighlightTargetNode(node);
 }
 
 export function clearSelectedSource(){

@@ -1,4 +1,4 @@
-import { global, conceptGraph, pendingModifStorer, graphHTMLElementDrawer } from "../global.svelte";
+import { global, conceptGraph, pendingModifStorer, nodeHTMLElementDrawer } from "../global.svelte";
 import { getAllLinksIndexOfNode } from "./links";
 import type { Node, Link } from "$lib/server/db/schema";
 
@@ -14,7 +14,7 @@ function deleteNode(nodes : [Node], links : [Link], nodeId : number){
         }
     }
 
-    graphHTMLElementDrawer.removeHTMLElement(nodeId);
+    nodeHTMLElementDrawer.removeHTMLElement(nodeId);
     pendingModifStorer.removeNode(nodeId);
 }
 
@@ -24,7 +24,6 @@ export function deleteSelectedNodes(){
 
     global.selectedNode.sources.clear();
 
-    //graphHTMLElementDrawer.updateNode(global.data.nodes);
     conceptGraph.update(global.data);
 }
 
