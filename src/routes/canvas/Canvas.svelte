@@ -14,14 +14,23 @@ onMount( async () => {
 
 function handleKeydown(event: KeyboardEvent) {
     if(global.showEditor) return;
-    if (event.key === 'L') makeLinks(global.selectedNode.sources, global.selectedNode.targets);
-    if (event.key === 'D') deleteSelectedNodes();
-    if (event.key === '+') addNode();
-    if (event.key === 'O') {
+    const target = event.target as HTMLElement | null;
+    const textInputTypes = ['text', 'search', 'email', 'password', 'tel', 'url', 'number'];
+    if (target?.isContentEditable || target instanceof HTMLTextAreaElement ||
+        (target instanceof HTMLInputElement && textInputTypes.includes(target.type))) return;
+
+    const key = event.key.toLowerCase();
+    if (key === 'l') makeLinks(global.selectedNode.sources, global.selectedNode.targets);
+    if (key === 'd') deleteSelectedNodes();
+    if (event.key === '+' || event.code === 'NumpadAdd' || (event.code === 'Equal' && event.shiftKey)) {
+        event.preventDefault();
+        addNode();
+    }
+    if (key === 'o') {
         let l = getSubgraphOfNode(global.selectedNode.sources.values().next().value);
         nodeHTMLElementDrawer.setOpacityOfEveryNodeNotIn(l.nodes);
     }
-    if (event.key === 'P') {
+    if (key === 'p') {
         nodeHTMLElementDrawer.resetOpacityOfEveryNode();
     }
 }
@@ -57,9 +66,6 @@ function handleKeydown(event: KeyboardEvent) {
 
     .text {
         text-align: center;
-    }
-
-    .img{
     }
 
     .md {

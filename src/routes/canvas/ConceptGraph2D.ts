@@ -2,6 +2,7 @@ import type { Link, Node } from '$lib/server/db/schema';
 import { onNodeClickEvent } from './eventDispacher.ts';
 import { NodeHTMLElementDrawer } from './NodeHTMLElementDrawer';
 import { getNodeLvl } from '../global.svelte.js';
+import { throttleForce } from './throttleForce';
 
 type PositionedNode = Node & { x: number; y: number; __bounds?: [number, number] };
 type GraphApi = any;
@@ -26,11 +27,23 @@ export class ConceptGraph2D {
     nodeHTMLElementDrawer: NodeHTMLElementDrawer;
     linkStrength: number;
     chargeStrength: number;
+    alphaDecay = 0;
+    chargeTicksSkipped = 2;
     nodeBaseSize = 16;
     nodeLevelMultiplier = 1.6;
-    private highlightedLinks: Link[] = [];
+    private highlightedLinks = new Set<Link>();
     private overlay!: HTMLDivElement;
     private nodeLayouts = new Map<number, NodeLayout>();
+    private chargeForce: any;
+    private nodeCanvasObjectAccessor = (node: PositionedNode) => {
+        const element = this.nodeHTMLElementDrawer.nodeElement.get(node.id);
+        if (!element) return;
+        const layout = this.getNodeLayout(node, element);
+        node.__bounds = [layout.width * layout.scale, layout.height * layout.scale];
+    };
+    private linkColorAccessor = (link: Link) => this.highlightedLinks.has(link) ? 'yellow' : 'rgba(255,255,255,0.4)';
+    private linkWidthAccessor = (link: Link) =>
+        this.getLinkWidth(link) * (this.highlightedLinks.has(link) ? 5 : 2) * this.graph.zoom();
 
     constructor(nodeHTMLElementDrawer: NodeHTMLElementDrawer) {
         this.nodeHTMLElementDrawer = nodeHTMLElementDrawer;
@@ -61,35 +74,26 @@ export class ConceptGraph2D {
         this.graph
             .backgroundColor('rgb(64,64,64)')
             .minZoom(0)
-            .linkCanvasObject((link: Link, ctx: CanvasRenderingContext2D) => {
-                const source = link.source as any;
-                const target = link.target as any;
-                if (typeof source !== 'object' || typeof target !== 'object' || source.x == null || target.x == null) return;
-                ctx.beginPath();
-                ctx.moveTo(source.x, source.y);
-                ctx.lineTo(target.x, target.y);
-                ctx.strokeStyle = this.highlightedLinks.includes(link) ? 'yellow' : 'rgba(255,255,255,0.4)';
-                ctx.lineWidth = this.getLinkWidth(link) * (this.highlightedLinks.includes(link) ? 5 : 2);
-                ctx.stroke();
-            })
-            .linkCanvasObjectMode('replace')
+            .linkColor(this.linkColorAccessor)
+            .linkWidth(this.linkWidthAccessor)
             .onNodeClick(onNodeClickEvent)
-            .nodeCanvasObject((node: PositionedNode) => {
-                const element = this.nodeHTMLElementDrawer.nodeElement.get(node.id);
-                if (!element) return;
-                const layout = this.getNodeLayout(node, element);
-                node.__bounds = [layout.width * layout.scale, layout.height * layout.scale];
+            .onNodeDrag((node: PositionedNode) => {
+                this.positionNodeOverlay(node, this.graph.zoom());
+                this.requestLinkRedraw();
             })
+            .nodeCanvasObject(this.nodeCanvasObjectAccessor)
             .nodePointerAreaPaint((node: PositionedNode, color: string, ctx: CanvasRenderingContext2D) => {
                 if (!node.__bounds) return;
                 ctx.fillStyle = color;
                 ctx.fillRect(node.x - node.__bounds[0] / 2, node.y - node.__bounds[1] / 2, ...node.__bounds);
             })
-            .onRenderFramePost((_ctx: CanvasRenderingContext2D, globalScale: number) => this.positionNodeOverlays(globalScale))
+            .onEngineTick(() => this.positionNodeOverlays(this.graph.zoom()))
+            .onZoom(({ k }: { k: number }) => this.positionNodeOverlays(k))
             .d3VelocityDecay(0.08);
 
         this.configureSimulation();
         this.update(data);
+        this.positionNodeOverlays(this.graph.zoom());
     }
 
     public updateForce() {
@@ -97,30 +101,37 @@ export class ConceptGraph2D {
         this.setChargeForce(this.chargeStrength);
     }
 
-    public update(data: any) { this.graph.graphData(data); }
+    public update(data: any) {
+        this.graph.graphData(data);
+        this.positionNodeOverlays(this.graph.zoom());
+    }
 
     public updateNode(node: Node) {
         this.nodeHTMLElementDrawer.updateNode(node);
-        this.requestRender();
+        this.updateNodeSize(node.id);
     }
 
-    public updateNodeSize(_nodeId: number) {
-        this.requestRender();
+    public updateNodeSize(nodeId: number) {
+        const node = this.graph.graphData().nodes.find((candidate: PositionedNode) => candidate.id === nodeId) as PositionedNode | undefined;
+        if (node) this.positionNodeOverlay(node, this.graph.zoom());
+        this.graph.nodeCanvasObject(this.nodeCanvasObjectAccessor);
     }
 
     public setNodeBaseSize(size: number) {
         this.nodeBaseSize = size;
-        this.requestRender();
+        this.positionNodeOverlays(this.graph.zoom());
+        this.graph.nodeCanvasObject(this.nodeCanvasObjectAccessor);
     }
 
     public setNodeLevelMultiplier(multiplier: number) {
         this.nodeLevelMultiplier = multiplier;
-        this.requestRender();
+        this.positionNodeOverlays(this.graph.zoom());
+        this.graph.nodeCanvasObject(this.nodeCanvasObjectAccessor);
     }
 
     public hightlightLinks(links: Link[]) {
-        this.highlightedLinks = links;
-        this.requestRender();
+        this.highlightedLinks = new Set(links);
+        this.graph.linkColor(this.linkColorAccessor);
     }
 
     public toggleSimulation(toggle: boolean) {
@@ -142,10 +153,20 @@ export class ConceptGraph2D {
 
     public setChargeForce(strength: number) {
         this.chargeStrength = strength;
-        this.graph.d3Force('charge').strength((node: Node) => -200 * this.chargeStrength * Math.pow(1.8, node.lvl));
+        this.chargeForce ??= this.graph.d3Force('charge');
+        this.chargeForce.strength((node: Node) => -200 * this.chargeStrength * Math.pow(1.8, node.lvl ?? 1));
     }
 
-    public setTheta(theta: number) { this.graph.d3Force('charge').theta(theta); }
+    public setTheta(theta: number) { this.chargeForce.theta(theta); }
+
+    public setAlphaDecay(alphaDecay: number) {
+        this.alphaDecay = alphaDecay;
+        this.graph.d3AlphaDecay(alphaDecay);
+    }
+
+    public setChargeTicksSkipped(ticksSkipped: number) {
+        this.chargeTicksSkipped = Math.max(0, Math.trunc(ticksSkipped));
+    }
 
     public moveCameraToNode(node: Node) {
         this.graph.centerAt(node.x ?? 0, node.y ?? 0, 500);
@@ -154,8 +175,10 @@ export class ConceptGraph2D {
 
     private configureSimulation() {
         this.updateForce();
+        this.graph.d3Force('charge', throttleForce(this.chargeForce, () => this.chargeTicksSkipped));
         this.graph.cooldownTime(Infinity);
-        this.graph.d3AlphaDecay(0.0001);
+        this.graph.d3AlphaMin(0);
+        this.graph.d3AlphaDecay(this.alphaDecay);
     }
 
     private setLinkStrengthBasedOnLevel(sourceLvl: number, targetLvl: number) {
@@ -168,33 +191,34 @@ export class ConceptGraph2D {
         return Math.min(getNodeLvl(this.idOf(link.source)), getNodeLvl(this.idOf(link.target)));
     }
 
-    private requestRender() {
-        // force-graph has no refresh method; resetting graphData requests a canvas redraw.
-        this.graph.graphData(this.graph.graphData());
+    private requestLinkRedraw() {
+        this.graph.linkWidth(this.linkWidthAccessor);
     }
 
     private positionNodeOverlays(globalScale: number) {
         if (!this.overlay) return;
         for (const node of this.graph.graphData().nodes as PositionedNode[]) {
-            const element = this.nodeHTMLElementDrawer.nodeElement.get(node.id);
-            if (!element || node.x == null || node.y == null) continue;
-            if (element.parentElement !== this.overlay) {
-                element.style.position = 'absolute';
-                element.style.left = '0';
-                element.style.top = '0';
-                element.style.pointerEvents = 'none';
-                const audio = element.querySelector('audio');
-                if (audio) audio.style.pointerEvents = 'auto';
-                this.overlay.appendChild(element);
-                this.nodeLayouts.delete(node.id);
-            }
+            this.positionNodeOverlay(node, globalScale);
+        }
+    }
+
+    private positionNodeOverlay(node: PositionedNode, globalScale: number) {
+        const element = this.nodeHTMLElementDrawer.nodeElement.get(node.id);
+        if (!element || node.x == null || node.y == null) return;
+        if (element.parentElement !== this.overlay) {
+            element.style.position = 'absolute';
+            element.style.left = '0';
+            element.style.top = '0';
+            element.style.pointerEvents = 'none';
             const audio = element.querySelector('audio');
             if (audio) audio.style.pointerEvents = 'auto';
-            const { x, y } = this.graph.graph2ScreenCoords(node.x, node.y);
-            const layout = this.getNodeLayout(node, element);
-            node.__bounds = [layout.width * layout.scale, layout.height * layout.scale];
-            element.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${layout.scale * globalScale})`;
+            this.overlay.appendChild(element);
+            this.nodeLayouts.delete(node.id);
         }
+        const { x, y } = this.graph.graph2ScreenCoords(node.x, node.y);
+        const layout = this.getNodeLayout(node, element);
+        node.__bounds = [layout.width * layout.scale, layout.height * layout.scale];
+        element.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${layout.scale * globalScale})`;
     }
 
     private getNodeLayout(node: PositionedNode, element: HTMLElement): NodeLayout {

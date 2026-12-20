@@ -3,6 +3,7 @@ import { onNodeClickEvent } from './eventDispacher.ts';
 import { NodeHTMLElementDrawer } from './NodeHTMLElementDrawer';
 import { GraphHTMLElementDrawer3D } from './GraphHTMLElementDrawer3D';
 import { getNodeLvl } from "../global.svelte.js";
+import { throttleForce } from './throttleForce';
 
 export class ConceptGraph3D {
     graph: any;
@@ -12,6 +13,9 @@ export class ConceptGraph3D {
 
     linkStrength : number;
     chargeStrength : number;
+    alphaDecay = 0;
+    chargeTicksSkipped = 2;
+    private chargeForce: any;
     get nodeBaseSize() { return this.graphHTMLElementDrawer3D.nodeBaseSize; }
     get nodeLevelMultiplier() { return this.graphHTMLElementDrawer3D.nodeLevelMultiplier; }
 
@@ -102,11 +106,21 @@ export class ConceptGraph3D {
 
     public setChargeForce(strength: number){
         this.chargeStrength = strength;
-        this.graph.d3Force("charge").strength((d) => - 200 * this.chargeStrength * Math.pow(1.8, d.lvl))
+        this.chargeForce ??= this.graph.d3Force("charge");
+        this.chargeForce.strength((d) => - 200 * this.chargeStrength * Math.pow(1.8, d.lvl))
         .distanceMax(5000);
     }
     public setTheta(theta: number){
-        this.graph.d3Force("charge").theta(theta);
+        this.chargeForce.theta(theta);
+    }
+
+    public setAlphaDecay(alphaDecay: number){
+        this.alphaDecay = alphaDecay;
+        this.graph.d3AlphaDecay(alphaDecay);
+    }
+
+    public setChargeTicksSkipped(ticksSkipped: number){
+        this.chargeTicksSkipped = Math.max(0, Math.trunc(ticksSkipped));
     }
 
     public moveCameraToNode(node: Node){
@@ -120,8 +134,10 @@ export class ConceptGraph3D {
 
     private configureSimulation(){
         this.updateForce();
+        this.graph.d3Force("charge", throttleForce(this.chargeForce, () => this.chargeTicksSkipped));
         this.graph.cooldownTime(Infinity);
-        this.graph.d3AlphaDecay(.0001);
+        this.graph.d3AlphaMin(0);
+        this.graph.d3AlphaDecay(this.alphaDecay);
     }
 
     private setLinkStrengthBasedOnLevel(sourcelvl : number, targetlvl : number) {

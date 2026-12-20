@@ -78,7 +78,9 @@
     let linkForce = $state(1);
     let chargeForce = $state(4);
     let searchInput = $state("");
-    let theta = $state(2);
+    let theta = $state(0.9);
+    let alphaDecay = $state(0);
+    let chargeTicksSkipped = $state(2);
     let nodeBaseSize = $state(conceptGraph.nodeBaseSize);
     let nodeLevelMultiplier = $state(conceptGraph.nodeLevelMultiplier);
     let lodSimpleDistance = $state(graphHTMLElementDrawer3D.simpleDistance);
@@ -140,6 +142,16 @@
     <div class="flex w-56 items-center gap-1">
         <label for="theta-range" class="w-20 shrink-0 text-xs">Theta</label>
         <input id="theta-range" class="min-w-0 flex-1" type="range" bind:value={theta} oninput={() => conceptGraph.setTheta(theta)} min="0.3" max="3" step="0.1"/>
+    </div>
+    <div class="flex w-56 items-center gap-1">
+        <label for="alpha-decay-range" class="w-20 shrink-0 text-xs">Alpha decay</label>
+        <input id="alpha-decay-range" class="min-w-0 flex-1" type="range" bind:value={alphaDecay} oninput={() => conceptGraph.setAlphaDecay(alphaDecay)} min="0" max="0.05" step="0.0001"/>
+        <span class="w-10 text-right text-xs">{alphaDecay.toFixed(4)}</span>
+    </div>
+    <div class="flex w-56 items-center gap-1">
+        <label for="charge-tick-skip-range" class="w-20 shrink-0 text-xs">Skip charge ticks</label>
+        <input id="charge-tick-skip-range" class="min-w-0 flex-1" type="range" bind:value={chargeTicksSkipped} oninput={() => conceptGraph.setChargeTicksSkipped(chargeTicksSkipped)} min="0" max="5" step="1"/>
+        <span class="w-10 text-right text-xs">{chargeTicksSkipped}</span>
     </div>
     <div class="flex w-56 items-center gap-1">
         <label for="node-base-size-range" class="w-20 shrink-0 text-xs">Node size</label>
