@@ -1,6 +1,7 @@
 import { SvelteSet } from "svelte/reactivity";
 import { PendingModifStorer } from "./canvas/pendingModifStorer";
-import {ConceptGraph} from "./canvas/ConceptGraph";
+import {ConceptGraph3D} from "./canvas/ConceptGraph3D";
+import {ConceptGraph2D} from "./canvas/ConceptGraph2D";
 import {GraphHTMLElementDrawer} from "./canvas/GraphHTMLElementDrawer";
 
 export let global = $state({
@@ -17,7 +18,7 @@ export let global = $state({
 })
 
 export let graphHTMLElementDrawer = new GraphHTMLElementDrawer();
-export let conceptGraph = new ConceptGraph(graphHTMLElementDrawer);
+export let conceptGraph = new ConceptGraph3D(graphHTMLElementDrawer);
 export let pendingModifStorer = new PendingModifStorer();
 
 function findById(arr, targetId) {
