@@ -5,8 +5,8 @@ import { GraphHTMLElementDrawer3D } from './GraphHTMLElementDrawer3D';
 import { getNodeLvl } from "../global.svelte.js";
 
 export class ConceptGraph3D {
-    graph : Object;
-    ForceGraph3D : Object;
+    graph: any;
+    ForceGraph3D: any;
     nodeHTMLElementDrawer: NodeHTMLElementDrawer;
     graphHTMLElementDrawer3D: GraphHTMLElementDrawer3D;
 
