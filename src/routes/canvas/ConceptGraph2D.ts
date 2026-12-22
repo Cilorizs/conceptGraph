@@ -32,6 +32,7 @@ export class ConceptGraph2D {
     nodeBaseSize = 16;
     nodeLevelMultiplier = 1.6;
     private highlightedLinks = new Set<Link>();
+    private subgraphLinks = new Set<Link>();
     private overlay!: HTMLDivElement;
     private nodeLayouts = new Map<number, NodeLayout>();
     private chargeForce: any;
@@ -41,7 +42,7 @@ export class ConceptGraph2D {
         const layout = this.getNodeLayout(node, element);
         node.__bounds = [layout.width * layout.scale, layout.height * layout.scale];
     };
-    private linkColorAccessor = (link: Link) => this.highlightedLinks.has(link) ? 'yellow' : 'rgba(255,255,255,0.4)';
+    private linkColorAccessor = (link: Link) => this.highlightedLinks.has(link) ? 'yellow' : (this.subgraphLinks.has(link) ? 'rgba(255,255,255,1)' : 'rgba(255,255,255,0.4)');
     private linkWidthAccessor = (link: Link) =>
         this.getLinkWidth(link) * (this.highlightedLinks.has(link) ? 5 : 2) * this.graph.zoom();
 
@@ -131,6 +132,11 @@ export class ConceptGraph2D {
 
     public hightlightLinks(links: Link[]) {
         this.highlightedLinks = new Set(links);
+        this.graph.linkColor(this.linkColorAccessor);
+    }
+
+    public hightlightSubgraphLinks(links: Link[]) {
+        this.subgraphLinks = new Set(links);
         this.graph.linkColor(this.linkColorAccessor);
     }
 

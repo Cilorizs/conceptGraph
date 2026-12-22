@@ -86,6 +86,11 @@ export class ConceptGraph3D {
         .linkWidth((l) => links.find((l2) => l === l2) ? this.getLinkWidth(l)*5 : this.getLinkWidth(l)*2)
     }
 
+    public hightlightSubgraphLinks(links : [Links]){
+        this.graph
+        .linkColor((l) => links.find((l2) => l === l2) ? "red" : "white")
+    }
+
     public toggleSimulation(toggle : boolean){
         if(toggle){
             this.graph.cooldownTicks(Infinity);

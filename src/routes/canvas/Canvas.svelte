@@ -29,6 +29,7 @@ function handleKeydown(event: KeyboardEvent) {
     if (key === 'o') {
         let l = getSubgraphOfNode(global.selectedNode.sources.values().next().value);
         nodeHTMLElementDrawer.setOpacityOfEveryNodeNotIn(l.nodes);
+        conceptGraph.hightlightSubgraphLinks(l.links);
     }
     if (key === 'p') {
         nodeHTMLElementDrawer.resetOpacityOfEveryNode();

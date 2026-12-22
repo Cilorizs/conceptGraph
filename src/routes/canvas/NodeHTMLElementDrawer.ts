@@ -1,4 +1,4 @@
-import type { Class, Node } from '$lib/server/db/schema';
+import type { Class, Link, Node } from '$lib/server/db/schema';
 import { addNodeElementData, createNodeHtmlElement, createNodesHtmlElement, makeCssFromClassArray, addStyleElement } from './htmlElement.ts';
 
 export class NodeHTMLElementDrawer {
