@@ -1,0 +1,216 @@
+import type * as Three from 'three';
+
+export type Vec3 = [number, number, number];
+
+/** What the renderer needs from a point of view, whatever the number of dimensions. */
+export interface GraphCamera {
+    readonly camera: Three.Camera;
+    enabled: boolean;
+    /** Pixels covered by one world unit at clip w = 1. */
+    pixelScale(): number;
+    resize(width: number, height: number): void;
+    /** Advances animations and held keys. Returns true when the view changed. */
+    update(seconds: number): boolean;
+    drag(dx: number, dy: number): void;
+    wheel(delta: number, x: number, y: number): void;
+    key(code: string, pressed: boolean): void;
+    releaseKeys(): void;
+    fit(positions: Float32Array): void;
+    /** Shows a node of the given world size, entirely. */
+    focus(position: Vec3, width: number, height: number): void;
+    /** Where a node without position should appear. */
+    spawnPoint(): Vec3;
+}
+
+/** Center and radius of the bulk of the graph, ignoring the outermost 4% on each axis. */
+export function bulkBounds(positions: Float32Array, dims: 2 | 3) {
+    const center: Vec3 = [0, 0, 0];
+    let radius = 200;
+    const count = positions.length / 3;
+    if (!count) return { center, radius };
+    for (let axis = 0; axis < dims; axis++) {
+        const values = new Float32Array(count);
+        for (let i = 0; i < count; i++) values[i] = positions[3 * i + axis];
+        values.sort();
+        const low = values[Math.floor((count - 1) * 0.02)], high = values[Math.ceil((count - 1) * 0.98)];
+        center[axis] = (low + high) / 2;
+        radius = Math.max(radius, (high - low) / 2);
+    }
+    return { center, radius };
+}
+
+/** Largest share of the screen taken by the node the camera moves to. */
+const FOCUS_SHARE = 0.4;
+
+export class PanZoomCamera implements GraphCamera {
+    readonly camera: Three.OrthographicCamera;
+    enabled = true;
+    private x = 0;
+    private y = 0;
+    private zoom = 1;
+    private width = 1;
+    private height = 1;
+    private changed = true;
+    private animation?: { from: Vec3; to: Vec3; elapsed: number };
+
+    constructor(THREE: typeof Three) {
+        this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
+    }
+
+    pixelScale() { return this.zoom; }
+
+    resize(width: number, height: number) {
+        this.width = width;
+        this.height = height;
+        this.changed = true;
+    }
+
+    update(seconds: number) {
+        if (this.animation) {
+            const a = this.animation;
+            a.elapsed = Math.min(1, a.elapsed + seconds / 0.5);
+            const t = 1 - Math.pow(1 - a.elapsed, 3);
+            this.x = a.from[0] + (a.to[0] - a.from[0]) * t;
+            this.y = a.from[1] + (a.to[1] - a.from[1]) * t;
+            this.zoom = a.from[2] * Math.pow(a.to[2] / a.from[2], t);
+            if (a.elapsed === 1) this.animation = undefined;
+            this.changed = true;
+        }
+        if (!this.changed) return false;
+        this.changed = false;
+        const c = this.camera, w = this.width / 2 / this.zoom, h = this.height / 2 / this.zoom;
+        // Screen y points down in the saved 2D layouts.
+        c.left = -w; c.right = w; c.top = -h; c.bottom = h;
+        c.position.set(this.x, this.y, 0);
+        c.updateProjectionMatrix();
+        c.updateMatrixWorld();
+        return true;
+    }
+
+    drag(dx: number, dy: number) {
+        this.animation = undefined;
+        this.x -= dx / this.zoom;
+        this.y -= dy / this.zoom;
+        this.changed = true;
+    }
+
+    wheel(delta: number, x: number, y: number) {
+        this.animation = undefined;
+        const zoom = Math.min(50, Math.max(1e-5, this.zoom * Math.pow(2, -delta * 0.002)));
+        const ox = x - this.width / 2, oy = y - this.height / 2;
+        this.x += ox / this.zoom - ox / zoom;
+        this.y += oy / this.zoom - oy / zoom;
+        this.zoom = zoom;
+        this.changed = true;
+    }
+
+    key() {}
+    releaseKeys() {}
+
+    fit(positions: Float32Array) {
+        const { center, radius } = bulkBounds(positions, 2);
+        [this.x, this.y] = center;
+        this.zoom = Math.min(1, Math.min(this.width, this.height) / (2.1 * radius));
+        this.changed = true;
+    }
+
+    focus([x, y]: Vec3, width: number, height: number) {
+        const zoom = Math.min(2, (FOCUS_SHARE * this.width) / width, (FOCUS_SHARE * this.height) / height);
+        this.animation = { from: [this.x, this.y, this.zoom], to: [x, y, zoom], elapsed: 0 };
+    }
+
+    spawnPoint(): Vec3 { return [this.x, this.y, 0]; }
+}
+
+const FLY_SPEED = 2000, ROLL_SPEED = 0.8, FOV = 60;
+const MOVES: Record<string, Vec3> = {
+    KeyW: [0, 0, -1], KeyS: [0, 0, 1], KeyA: [-1, 0, 0], KeyD: [1, 0, 0], KeyR: [0, 1, 0], KeyF: [0, -1, 0]
+};
+const TURNS: Record<string, Vec3> = {
+    ArrowUp: [1, 0, 0], ArrowDown: [-1, 0, 0], ArrowLeft: [0, 1, 0], ArrowRight: [0, -1, 0], KeyQ: [0, 0, 1], KeyE: [0, 0, -1]
+};
+
+export class FlyCamera implements GraphCamera {
+    readonly camera: Three.PerspectiveCamera;
+    enabled = true;
+    private height = 1;
+    private changed = true;
+    private speedScale = 1;
+    private keys = new Set<string>();
+
+    constructor(private THREE: typeof Three) {
+        this.camera = new THREE.PerspectiveCamera(FOV, 1, 5, 5e6);
+    }
+
+    pixelScale() { return this.height / 2 / Math.tan((FOV * Math.PI) / 360); }
+
+    resize(width: number, height: number) {
+        this.height = height;
+        this.camera.aspect = width / height;
+        this.camera.updateProjectionMatrix();
+        this.changed = true;
+    }
+
+    update(seconds: number) {
+        if (this.enabled) {
+            const boost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 10 : 1;
+            const step = FLY_SPEED * boost * seconds;
+            for (const code of this.keys) {
+                const move = MOVES[code], turn = TURNS[code];
+                if (move) this.translate(move[0] * step, move[1] * step, move[2] * step);
+                if (turn) this.rotate(turn[0] * ROLL_SPEED * seconds, turn[1] * ROLL_SPEED * seconds, turn[2] * ROLL_SPEED * seconds);
+            }
+        }
+        if (!this.changed) return false;
+        this.changed = false;
+        this.camera.updateMatrixWorld();
+        return true;
+    }
+
+    drag(dx: number, dy: number) {
+        const radians = (FOV * Math.PI) / 180 / this.height;
+        this.rotate(dy * radians, dx * radians, 0);
+    }
+
+    wheel(delta: number) { this.translate(0, 0, delta * this.speedScale); }
+
+    key(code: string, pressed: boolean) {
+        if (pressed) this.keys.add(code);
+        else this.keys.delete(code);
+    }
+
+    releaseKeys() { this.keys.clear(); }
+
+    fit(positions: Float32Array) {
+        const { center, radius } = bulkBounds(positions, 3);
+        const distance = radius / Math.tan((FOV * Math.PI) / 360) + radius;
+        this.speedScale = Math.max(1, radius / 2000);
+        this.camera.position.set(center[0], center[1], center[2] + distance);
+        this.camera.up.set(0, 1, 0);
+        this.camera.lookAt(...center);
+        this.changed = true;
+    }
+
+    focus(position: Vec3, width: number, height: number) {
+        const visibleHeight = Math.max(height, width / this.camera.aspect) / FOCUS_SHARE;
+        const distance = Math.max(1000, visibleHeight / 2 / Math.tan((FOV * Math.PI) / 360));
+        const back = new this.THREE.Vector3(0, 0, 1).applyQuaternion(this.camera.quaternion);
+        this.camera.position.set(...position).addScaledVector(back, distance);
+        this.changed = true;
+    }
+
+    spawnPoint(): Vec3 {
+        const v = new this.THREE.Vector3(0, 0, -1000).applyQuaternion(this.camera.quaternion).add(this.camera.position);
+        return [v.x, v.y, v.z];
+    }
+
+    private translate(x: number, y: number, z: number) {
+        this.camera.position.add(new this.THREE.Vector3(x, y, z).applyQuaternion(this.camera.quaternion));
+        this.changed = true;
+    }
+
+    private rotate(x: number, y: number, z: number) {
+        this.camera.quaternion.multiply(new this.THREE.Quaternion(x / 2, y / 2, z / 2, 1).normalize()).normalize();
+        this.changed = true;
+    }
+}

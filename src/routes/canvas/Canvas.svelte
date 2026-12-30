@@ -1,5 +1,7 @@
 <script lang="ts">
+import 'katex/dist/katex.min.css';
 import {onMount} from 'svelte';
+import {isTextField} from './graph/ConceptGraph';
 import {makeLinks} from './links.ts';
 import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
@@ -8,20 +10,19 @@ import {global, conceptGraph, nodeHTMLElementDrawer } from '../global.svelte.js'
 
 let graphContainer : HTMLDivElement;
 
-onMount( async () => {
-        conceptGraph.draw(graphContainer, global.data);
-        });
+onMount(() => {
+    conceptGraph.draw(graphContainer, global.data);
+    return () => conceptGraph.destroy();
+});
 
 function handleKeydown(event: KeyboardEvent) {
     if(global.showEditor) return;
-    const target = event.target as HTMLElement | null;
-    const textInputTypes = ['text', 'search', 'email', 'password', 'tel', 'url', 'number'];
-    if (target?.isContentEditable || target instanceof HTMLTextAreaElement ||
-        (target instanceof HTMLInputElement && textInputTypes.includes(target.type))) return;
+    if (isTextField(event.target)) return;
 
     const key = event.key.toLowerCase();
     if (key === 'l') makeLinks(global.selectedNode.sources, global.selectedNode.targets);
-    if (key === 'd') deleteSelectedNodes();
+    // In 3D, D moves the camera to the right.
+    if (event.key === 'Delete' || (key === 'd' && conceptGraph.mode === '2d')) deleteSelectedNodes();
     if (event.key === '+' || event.code === 'NumpadAdd' || (event.code === 'Equal' && event.shiftKey)) {
         event.preventDefault();
         addNode();
@@ -44,6 +45,9 @@ function handleKeydown(event: KeyboardEvent) {
         padding: 10px;
         border-radius: 20px;
         position: absolute;
+        left: 0;
+        top: 0;
+        contain: layout style;
         width: max-content;
         min-width: 100px; 
         min-height: 30px; 
@@ -77,5 +81,5 @@ function handleKeydown(event: KeyboardEvent) {
 }
 </style>
 
-<div bind:this={graphContainer} id="3d-graph"></div>
+<div bind:this={graphContainer} id="graph" class="relative min-w-0 flex-1 overflow-hidden touch-none"></div>
 <svelte:window onkeydown={handleKeydown}></svelte:window>

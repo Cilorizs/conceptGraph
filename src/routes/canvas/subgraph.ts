@@ -1,29 +1,28 @@
-import type { Node } from "$lib/server/db/schema.js";
-import { getAllLinksOfNode } from "./links";
+import type { Node, LinkModified } from "$lib/server/db/schema.js";
 import { global } from "../global.svelte";
 
-export function getSubgraphOfNode(node : Node){
-    let subgraph = {nodes : [] , links : []};
-    subgraph.nodes.push(node);
+/** Follows the links from a node, going through the nodes of a lower level only. */
+export function getSubgraphOfNode(start : Node, allLinks : LinkModified[] = global.data.links){
+    const linksOf = new Map<number, LinkModified[]>();
+    for(const link of allLinks)
+        for(const id of new Set([link.source.id, link.target.id])){
+            const known = linksOf.get(id);
+            if(known) known.push(link);
+            else linksOf.set(id, [link]);
+        }
 
-    addSubgraphUntilLvl(node, subgraph, node.lvl)
+    const nodes = new Map([[start.id, start]]);
+    const links = new Set<LinkModified>();
+    const toVisit = [start];
 
-    return subgraph;
-}
+    for(let node = toVisit.pop(); node; node = toVisit.pop())
+        for(const link of linksOf.get(node.id) ?? []){
+            links.add(link);
+            const other = link.source.id === node.id ? link.target : link.source;
+            if(nodes.has(other.id)) continue;
+            nodes.set(other.id, other);
+            if((other.lvl ?? 1) < (start.lvl ?? 1)) toVisit.push(other);
+        }
 
-function addSubgraphUntilLvl(node, subgraph, lvl){
-    for(let link of getAllLinksOfNode(global.data.links, node.id)){
-        if(!subgraph.links.find((l) => link === l))
-            {
-                subgraph.links.push(link);
-                let otherNode = (link.source === node) ? link.target : link.source;
-                if(!subgraph.nodes.find((n) => otherNode === n))
-                    {
-                        subgraph.nodes.push(otherNode);
-                        if(otherNode.lvl < lvl){
-                            addSubgraphUntilLvl(otherNode, subgraph, lvl);
-                        }
-                    }
-            }
-    }
+    return {nodes : [...nodes.values()], links : [...links]};
 }

@@ -1,13 +1,23 @@
 <script lang="ts">
-    import {  global } from "./global.svelte.js";
+    import { conceptGraph, global } from "./global.svelte.js";
     import Canvas from "./canvas/Canvas.svelte";
     import Editor from "./Editor.svelte";
     import Sidebar from "./Sidebar.svelte";
+    import TopBar from "./TopBar.svelte";
 
     let { data } = $props();
     global.data = data;
+    conceptGraph.applySettings(data.settings);
+
+    let panelOpen = $state(true);
 </script>
 
-<Sidebar></Sidebar>
-<Editor></Editor>
-<Canvas></Canvas>
+<div class="fixed inset-0 flex flex-col">
+    <TopBar bind:panelOpen/>
+    <div class="flex min-h-0 flex-1">
+        <!-- Hidden rather than removed, to keep its settings. -->
+        <div class={panelOpen ? "flex" : "hidden"}><Sidebar/></div>
+        <Canvas/>
+    </div>
+</div>
+<Editor/>

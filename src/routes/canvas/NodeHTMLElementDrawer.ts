@@ -1,97 +1,109 @@
-import type { Class, Link, Node } from '$lib/server/db/schema';
-import { addNodeElementData, createNodeHtmlElement, createNodesHtmlElement, makeCssFromClassArray, addStyleElement } from './htmlElement.ts';
+import type { Class, Node } from '$lib/server/db/schema';
+import { addNodeElementData, addStyleElement, createNodeHtmlElement, makeCssFromClassArray } from './htmlElement.ts';
 
+type SelectionClass = 'sourceSelected' | 'targetSelected';
+const MAX_CACHED_ELEMENTS = 600;
+
+/**
+ * Owns the HTML of the nodes. Elements are only built when a node becomes readable
+ * on screen, so a node may have no element: `onChange` tells the graph what to redraw.
+ */
 export class NodeHTMLElementDrawer {
-    nodeElement = new Map<number, HTMLElement>();
-    styleElement!: HTMLStyleElement;
-    styleVersion = 0;
-    private nodeStyleVersions = new Map<number, number>();
+    /** Called with a node id, or null when every node is affected. */
+    onChange: (nodeId: number | null) => void = () => {};
+    private elements = new Map<number, HTMLElement>(); // least recently used first
+    private selection = new Map<number, SelectionClass>();
+    private visibleIds: Set<number> | null = null;
+    private styleElement?: HTMLStyleElement;
 
-    public prepareNodes(data: { nodes: Node[]; classes: Class[] }) {
-        this.styleElement ??= addStyleElement();
-        this.updateClassesStyle(data.classes);
-        this.nodeElement = createNodesHtmlElement(data.nodes);
-        this.nodeStyleVersions = new Map(data.nodes.map((node) => [node.id, 0]));
+    public getElement(node: Node): HTMLElement {
+        let element = this.elements.get(node.id);
+        if (element) this.elements.delete(node.id);
+        else {
+            element = createNodeHtmlElement(node);
+            this.applyState(node, element);
+        }
+        this.elements.set(node.id, element);
+        if (this.elements.size > MAX_CACHED_ELEMENTS) this.evict();
+        return element;
     }
 
-    public addHTMLElement(node: Node) {
-        this.nodeElement.set(node.id, createNodeHtmlElement(node));
-        this.nodeStyleVersions.set(node.id, 0);
+    public hasElement(nodeId: number) { return this.elements.has(nodeId); }
+
+    public getClassName(node: Node) {
+        return `node ${node.type} ${this.selection.get(node.id) ?? node.class ?? ''}`.trim();
+    }
+
+    public getOpacity(nodeId: number) {
+        return !this.visibleIds || this.visibleIds.has(nodeId) ? 1 : 0.1;
     }
 
     public removeHTMLElement(nodeId: number) {
-        this.nodeElement.get(nodeId)?.remove();
-        this.nodeElement.delete(nodeId);
-        this.nodeStyleVersions.delete(nodeId);
+        this.elements.get(nodeId)?.remove();
+        this.elements.delete(nodeId);
+        this.selection.delete(nodeId);
     }
 
-    public highlightSourceNode(node: Node) { this.setSelectionClass(node, 'sourceSelected'); }
-    public nonHighlightSourceNode(node: Node) { this.removeSelectionClass(node, 'sourceSelected'); }
-    public highlightTargetNode(node: Node) { this.setSelectionClass(node, 'targetSelected'); }
-    public nonHighlightTargetNode(node: Node) { this.removeSelectionClass(node, 'targetSelected'); }
+    public highlightSourceNode(node: Node) { this.select(node, 'sourceSelected'); }
+    public nonHighlightSourceNode(node: Node) { this.unselect(node, 'sourceSelected'); }
+    public highlightTargetNode(node: Node) { this.select(node, 'targetSelected'); }
+    public nonHighlightTargetNode(node: Node) { this.unselect(node, 'targetSelected'); }
 
     public updateNode(node: Node) {
-        const element = this.nodeElement.get(node.id);
-        if (!element) return;
-        for (const type of ['md', 'text', 'latex', 'img', 'audio', '3dgs']) element.classList.remove(type);
-        element.classList.add(node.type);
-        addNodeElementData(node, element as HTMLDivElement);
-        this.bumpNodeStyleVersion(node.id);
+        const element = this.elements.get(node.id);
+        if (element) addNodeElementData(node, element as HTMLDivElement);
+        this.refresh(node);
     }
 
-    public updateNodesElementClasses(data: { classes: Class[] }, selectedNode: { sources: Iterable<Node> }, newClass: string) {
-        for (const node of selectedNode.sources) {
-            const element = this.nodeElement.get(node.id);
-            if (!element) continue;
-            for (const cls of data.classes) element.classList.remove(cls.name);
-            element.classList.add(newClass);
-            this.bumpNodeStyleVersion(node.id);
-        }
-    }
-
-    public renameNodeClass(nodeId: number, formerName: string, newName: string) {
-        const element = this.nodeElement.get(nodeId);
-        element?.classList.remove(formerName);
-        element?.classList.add(newName);
-        this.bumpNodeStyleVersion(nodeId);
+    /** To call after the class or the selection of a node changed. */
+    public refresh(node: Node) {
+        const element = this.elements.get(node.id);
+        if (element) this.applyState(node, element);
+        this.onChange(node.id);
     }
 
     public updateClassesStyle(classes: Class[]) {
+        this.styleElement ??= addStyleElement();
         this.styleElement.textContent = makeCssFromClassArray(classes);
-        this.styleVersion++;
-    }
-
-    public getNodeStyleVersion(nodeId: number) {
-        return this.nodeStyleVersions.get(nodeId) ?? 0;
+        this.onChange(null);
     }
 
     public setOpacityOfEveryNodeNotIn(nodes: Node[]) {
-        for (const [id, element] of this.nodeElement) {
-            element.style.opacity = nodes.some((node) => node.id === id) ? '1' : '0.1';
-        }
+        this.visibleIds = new Set(nodes.map((node) => node.id));
+        this.applyOpacity();
     }
 
     public resetOpacityOfEveryNode() {
-        this.nodeElement.forEach((element) => element.style.opacity = '1');
+        this.visibleIds = null;
+        this.applyOpacity();
     }
 
-    private setSelectionClass(node: Node, selectionClass: string) {
-        const element = this.nodeElement.get(node.id);
-        if (!element) return;
-        if (node.class) element.classList.remove(node.class);
-        element.classList.add(selectionClass);
-        this.bumpNodeStyleVersion(node.id);
+    private applyOpacity() {
+        for (const [id, element] of this.elements) element.style.opacity = String(this.getOpacity(id));
+        this.onChange(null);
     }
 
-    private removeSelectionClass(node: Node, selectionClass: string) {
-        const element = this.nodeElement.get(node.id);
-        if (!element) return;
-        element.classList.remove(selectionClass);
-        if (node.class) element.classList.add(node.class);
-        this.bumpNodeStyleVersion(node.id);
+    private applyState(node: Node, element: HTMLElement) {
+        element.className = this.getClassName(node);
+        element.style.opacity = String(this.getOpacity(node.id));
     }
 
-    private bumpNodeStyleVersion(nodeId: number) {
-        this.nodeStyleVersions.set(nodeId, this.getNodeStyleVersion(nodeId) + 1);
+    private select(node: Node, selectionClass: SelectionClass) {
+        this.selection.set(node.id, selectionClass);
+        this.refresh(node);
+    }
+
+    private unselect(node: Node, selectionClass: SelectionClass) {
+        if (this.selection.get(node.id) !== selectionClass) return;
+        this.selection.delete(node.id);
+        this.refresh(node);
+    }
+
+    private evict() {
+        for (const [id, element] of this.elements) {
+            if (element.isConnected) continue;
+            this.elements.delete(id);
+            return;
+        }
     }
 }

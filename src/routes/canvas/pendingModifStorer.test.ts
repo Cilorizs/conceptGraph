@@ -44,6 +44,17 @@ test('Node - add and remove different', () => {
     expect(p.getPendingModification()).toEqual(expected);
 });
 
+test('Node - removing an added node keeps the ones added after it', () => {
+    let p = new PendingModifStorer();
+
+    p.addNode(2);
+    p.addNode(3);
+    p.addNode(4);
+    p.removeNode(2);
+
+    expect(p.getPendingModification().nodes).toEqual({ add : [3, 4], remove : [], modify : []});
+});
+
 test('Node - add and remove same', () => {
     let p = new PendingModifStorer();
 
@@ -383,4 +394,29 @@ test('Class - modify remove same', () => {
     };
 
     expect(p.getPendingModification()).toEqual(expected);
+});
+
+test('restore puts unsaved changes back, before the newer ones', () => {
+    let p = new PendingModifStorer();
+    const node = (id : number, data : string) => ({ id, type : "text", data, lvl : 1, class : "default", x : 0, y : 0, z : 0 }) as any;
+
+    p.addNode(1);
+    p.addNode(2);
+    p.modifyNode(node(1, "old"));
+    p.modifyNode(node(5, "kept"));
+    p.addLink(1, 2);
+    p.removeLink(3, 4);
+    const unsaved = p.take();
+    expect(p.count).toBe(0);
+
+    p.modifyNode(node(1, "new"));
+    p.removeNode(2);
+    p.removeLink(1, 2);
+    p.addLink(3, 4);
+    p.addLink(1, 5);
+    p.restore(unsaved);
+
+    const restored = p.getPendingModification();
+    expect(restored.nodes).toEqual({ add : [1], remove : [], modify : [node(1, "new"), node(5, "kept")] });
+    expect(restored.links).toEqual({ add : ["1,5"], remove : [], modify : [] });
 });

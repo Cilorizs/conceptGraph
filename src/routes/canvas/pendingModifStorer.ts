@@ -3,8 +3,8 @@ import type { Node, Link, Class} from "$lib/server/db/schema";
 
 export class PendingModifStorer {
     nodes : {
-        add : number[],
-        remove : number[],
+        add : SvelteSet<number>,
+        remove : SvelteSet<number>,
         modify : SvelteMap<number, Node>,
     };
     links : {
@@ -20,22 +20,19 @@ export class PendingModifStorer {
 
 
     constructor() {
-        this.nodes = { add : [], remove : [], modify : new SvelteMap()};
+        this.nodes = { add : new SvelteSet(), remove : new SvelteSet(), modify : new SvelteMap()};
         this.links = { add : new SvelteSet(), remove : new SvelteSet(), modify : new SvelteMap()};
         this.classes = { add : new SvelteSet(), remove : new SvelteSet(), modify : new SvelteMap()};
     }
 
     // nodeId are unique, no need to care about reading an existing node
     public addNode(nodeId : number){
-        this.nodes.add.push(nodeId);
+        this.nodes.add.add(nodeId);
     }
 
     public removeNode(nodeId : number){
-        let indexAdd = this.nodes.add.findIndex((el) => el == nodeId)
-        if(indexAdd != -1)
-            this.nodes.add.splice(indexAdd);
-        else
-            this.nodes.remove.push(nodeId);
+        if(!this.nodes.add.delete(nodeId))
+            this.nodes.remove.add(nodeId);
 
         this.nodes.modify.delete(nodeId);
     }
@@ -94,9 +91,47 @@ export class PendingModifStorer {
         });
     }
 
+    // An added node is also modified once edited: it counts as one change.
+    public get count(){
+        const { nodes, links, classes } = this;
+        return new Set([...nodes.add, ...nodes.modify.keys()]).size + nodes.remove.size
+            + new Set([...links.add, ...links.modify.keys()]).size + links.remove.size
+            + new Set([...classes.add, ...classes.modify.keys()]).size + classes.remove.size;
+    }
+
+    /** Empties the storer. If the returned changes cannot be saved, give them back to `restore`. */
+    public take(){
+        const taken = this.getPendingModification();
+        this.clear();
+        return taken;
+    }
+
+    /** Puts back changes that were not saved, before those made in the meantime. */
+    public restore(unsaved : ReturnType<PendingModifStorer["getPendingModification"]>){
+        const newer = this.take();
+        this.replay(unsaved);
+        this.replay(newer);
+    }
+
+    private replay({ nodes, links, classes } : any){
+        const ends = (link : string) => link.split(",").map(Number) as [number, number];
+
+        for(const id of nodes.add) this.addNode(id);
+        for(const node of nodes.modify) this.modifyNode(node);
+        for(const id of nodes.remove) this.removeNode(id);
+
+        for(const link of links.add) this.addLink(...ends(link));
+        for(const link of links.modify) this.modifyLink(link);
+        for(const link of links.remove) this.removeLink(...ends(link));
+
+        for(const name of classes.add) this.addClass(name);
+        for(const { formerName, ...cls } of classes.modify) this.modifyClass(formerName, cls);
+        for(const name of classes.remove) this.removeClass(name);
+    }
+
     public clear(){
-        this.nodes.add = [];
-        this.nodes.remove = [];
+        this.nodes.add.clear();
+        this.nodes.remove.clear();
         this.nodes.modify.clear();
 
         this.links.add.clear();
@@ -111,8 +146,8 @@ export class PendingModifStorer {
     public getPendingModification(){
         let stringifiablePendingModification = { nodes : {}, links : {}, classes : {}}
 
-        stringifiablePendingModification.nodes.add = this.nodes.add;
-        stringifiablePendingModification.nodes.remove = this.nodes.remove;
+        stringifiablePendingModification.nodes.add = [...this.nodes.add];
+        stringifiablePendingModification.nodes.remove = [...this.nodes.remove];
         stringifiablePendingModification.nodes.modify = [];
         this.nodes.modify.forEach((e) => {
             stringifiablePendingModification.nodes.modify.push(e);

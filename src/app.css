@@ -1,1 +1,65 @@
 @import "tailwindcss";
+
+/* Shared look of the interface. Everything is prefixed and scoped to `ui-` classes: node
+   classes are written by the user, and nodes inherit the text style of the page. */
+:root {
+    --ui-bg: #1f2125;
+    --ui-raised: #2d3036;
+    --ui-hover: #3a3e46;
+    --ui-line: #3f434b;
+    --ui-text: #e6e8eb;
+    --ui-muted: #a3a9b3;
+    --ui-accent: #3b82f6;
+    --ui-danger: #f87171;
+}
+
+body {
+    background: rgb(64, 64, 64);
+}
+
+.ui-surface {
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    color-scheme: dark;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--ui-line);
+    border-radius: 6px;
+    background: var(--ui-raised);
+    color: var(--ui-text);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.ui-btn:hover { background: var(--ui-hover); }
+.ui-btn[aria-pressed="true"], .ui-btn-primary { background: var(--ui-accent); border-color: var(--ui-accent); color: white; }
+.ui-btn-primary:hover { background: #2563eb; }
+.ui-btn:disabled { opacity: 0.5; cursor: default; }
+
+.ui-group { display: inline-flex; }
+.ui-group > .ui-btn { border-radius: 0; margin-left: -1px; }
+.ui-group > .ui-btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.ui-group > .ui-btn:last-child { border-radius: 0 6px 6px 0; }
+
+.ui-field {
+    min-width: 0;
+    border: 1px solid var(--ui-line);
+    border-radius: 6px;
+    background: var(--ui-raised);
+    color: var(--ui-text);
+    padding: 4px 10px;
+}
+.ui-field::placeholder { color: var(--ui-muted); }
+
+.ui-btn:focus-visible, .ui-field:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+
+/* `:where` weighs nothing: the background set by the class of the node wins. */
+:where(.ui-swatch) { background-color: white; }

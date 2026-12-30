@@ -1,0 +1,54 @@
+<script lang="ts">
+    import { onMount, type Snippet } from 'svelte';
+
+    type Props = { title : string, onsubmit : () => void, oncancel : () => void, children : Snippet };
+    let { title, onsubmit, oncancel, children } : Props = $props();
+
+    let dialog : HTMLDialogElement;
+
+    onMount(() => {
+        dialog.showModal();
+        dialog.querySelector('textarea')?.focus();
+    });
+
+    function handleKeydown(event : KeyboardEvent){
+        // The graph shortcuts listen on the window.
+        event.stopPropagation();
+        if(event.key === 'Enter' && (event.ctrlKey || event.metaKey)){
+            event.preventDefault();
+            onsubmit();
+        }
+    }
+</script>
+
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<dialog bind:this={dialog} class="ui-surface" aria-label={title} onkeydown={handleKeydown}
+    oncancel={(event) => { event.preventDefault(); oncancel(); }}>
+    <h2>{title}</h2>
+    <div class="content">{@render children()}</div>
+    <footer>
+        <span>Échap : annuler · Ctrl+Entrée : valider</span>
+        <button type="button" class="ui-btn" onclick={oncancel}>Annuler</button>
+        <button type="button" class="ui-btn ui-btn-primary" onclick={onsubmit}>Valider</button>
+    </footer>
+</dialog>
+
+<style>
+    dialog[open] {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: auto;
+        width: min(800px, 90vw);
+        height: min(560px, 90vh);
+        padding: 16px;
+        border: 1px solid var(--ui-line);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+    h2 { font-size: 15px; font-weight: 600; }
+    .content { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+    footer { display: flex; align-items: center; gap: 8px; }
+    footer span { flex: 1; color: var(--ui-muted); }
+</style>

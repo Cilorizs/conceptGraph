@@ -16,6 +16,8 @@
 		"@sveltejs/adapter-auto": "^7.0.1",
 		"@sveltejs/kit": "^2.63.0",
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
+		"@types/showdown": "^2.0.6",
+		"@types/three": "^0.188.0",
 		"svelte": "^5.56.1",
 		"svelte-check": "^4.6.0",
 		"typescript": "^6.0.3",
@@ -23,15 +25,14 @@
 		"vitest": "^5.0.1"
 	},
 	"dependencies": {
-		"3d-force-graph": "^1.80.0",
 		"@libsql/client": "^0.17.4",
 		"@tailwindcss/vite": "^4.3.3",
-		"d3": "^7.9.0",
+		"d3-force-3d": "3.0.9",
 		"drizzle-kit": "^0.31.10",
 		"drizzle-orm": "^0.45.2",
-		"force-graph": "^1.52.1",
 		"katex": "^0.18.4",
 		"showdown": "^2.1.0",
-		"tailwindcss": "^4.3.3"
+		"tailwindcss": "^4.3.3",
+		"three": "0.188.0"
 	}
 }

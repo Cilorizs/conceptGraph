@@ -25,6 +25,12 @@ export const classesTable = sqliteTable("Classes", {
     style: text()
 });
 
+// Values are JSON. No auto-increment here: the ids of new nodes come from the only row of sqlite_sequence.
+export const settingsTable = sqliteTable("Settings", {
+    name: text().primaryKey(),
+    value: text().notNull()
+});
+
 export type Node = InferSelectModel<typeof nodesTable>;
 export type Link = InferSelectModel<typeof linksTable>;
 export type LinkModified = {  // 3dforcegraph modify links source to have a reference to the pointed node instead of its id

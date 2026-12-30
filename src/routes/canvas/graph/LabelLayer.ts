@@ -1,0 +1,135 @@
+import type { Node } from '$lib/server/db/schema';
+import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
+import type { CardSize, CardStyle } from './cardMetrics';
+import { parseColor } from './cardMetrics';
+
+/** Below this height in pixels, the text of a node is only noise. Above it, the priority decides. */
+const MIN_READABLE_HEIGHT = 4;
+const MAX_LABELS = 100;
+const BUILD_BUDGET_MS = 5;
+
+/** Screen projection of the nodes; `depth` is the distance to the camera (1 in 2D). */
+export type Projection = {
+    x: Float32Array; y: Float32Array; depth: Float32Array;
+    width: Float32Array; height: Float32Array;
+};
+
+/** Highest levels first; at the same level, the largest on screen first. */
+export function sortByPriority(indexes: number[], levels: number[], heights: ArrayLike<number>) {
+    return indexes.sort((a, b) => levels[b] - levels[a] || heights[b] - heights[a]);
+}
+
+/** Shows the real HTML of the nodes that are visible and large enough to be read. */
+export class LabelLayer {
+    readonly element = document.createElement('div');
+    private probe = document.createElement('div');
+    private styles = new Map<string, CardStyle>();
+    private shown = new Map<number, HTMLElement>(); // by node index
+    private naturalSizes = new WeakMap<HTMLElement, CardSize>();
+
+    constructor(private drawer: NodeHTMLElementDrawer, private onResize: () => void) {
+        Object.assign(this.element.style, { position: 'absolute', inset: '0', overflow: 'hidden', pointerEvents: 'none' });
+        this.probe.style.visibility = 'hidden';
+        this.element.append(this.probe);
+        // An image has no size until it is loaded.
+        this.element.addEventListener('load', (event) => {
+            const label = (event.target as HTMLElement).closest<HTMLElement>('.node');
+            if (label) this.naturalSizes.delete(label);
+            this.onResize();
+        }, true);
+    }
+
+    isShown(index: number) { return this.shown.has(index); }
+
+    clear() {
+        for (const element of this.shown.values()) element.remove();
+        this.shown.clear();
+    }
+
+    /** Forgets the measured size of a node, or everything derived from the CSS. */
+    invalidate(node: Node | null) {
+        if (node) {
+            if (this.drawer.hasElement(node.id)) this.naturalSizes.delete(this.drawer.getElement(node));
+        } else {
+            this.styles.clear();
+            this.naturalSizes = new WeakMap();
+        }
+    }
+
+    getStyle(className: string): CardStyle {
+        let style = this.styles.get(className);
+        if (!style) {
+            this.probe.className = className;
+            const css = getComputedStyle(this.probe);
+            const fontSize = parseFloat(css.fontSize);
+            const [r, g, b] = parseColor(css.borderTopColor);
+            style = {
+                fill: parseColor(css.backgroundColor),
+                border: [r, g, b],
+                borderWidth: parseFloat(css.borderTopWidth) || 0,
+                padding: parseFloat(css.paddingLeft) || 0,
+                minWidth: parseFloat(css.minWidth) || 0,
+                maxWidth: parseFloat(css.maxWidth) || Infinity,
+                lineHeight: parseFloat(css.lineHeight) || fontSize * 1.5,
+                font: `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`
+            };
+            this.styles.set(className, style);
+        }
+        return style;
+    }
+
+    /**
+     * Returns true when readable nodes are still waiting for their HTML.
+     * `onMeasured` receives the exact size of the nodes displayed for the first time.
+     */
+    update(nodes: Node[], levels: number[], p: Projection, viewWidth: number, viewHeight: number, maxDepth: number,
+        onMeasured: (index: number, size: CardSize) => void): boolean {
+        const readable: number[] = [];
+        for (let i = 0; i < nodes.length; i++) {
+            if (p.height[i] < MIN_READABLE_HEIGHT || p.depth[i] <= 0 || p.depth[i] > maxDepth) continue;
+            if (Math.abs(p.x[i] - viewWidth / 2) > (viewWidth + p.width[i]) / 2) continue;
+            if (Math.abs(p.y[i] - viewHeight / 2) > (viewHeight + p.height[i]) / 2) continue;
+            readable.push(i);
+        }
+        // Also the order in which the missing HTML is built.
+        const wanted = sortByPriority(readable, levels, p.height).slice(0, MAX_LABELS);
+
+        const kept = new Set(wanted);
+        for (const [index, element] of this.shown) {
+            if (kept.has(index)) continue;
+            element.remove();
+            this.shown.delete(index);
+        }
+
+        const deadline = performance.now() + BUILD_BUDGET_MS;
+        let waiting = false;
+        for (const index of wanted) {
+            if (this.shown.has(index)) continue;
+            if (!this.drawer.hasElement(nodes[index].id) && performance.now() > deadline) {
+                waiting = true;
+                continue;
+            }
+            const element = this.drawer.getElement(nodes[index]);
+            element.querySelector('audio')?.style.setProperty('pointer-events', 'auto');
+            this.element.append(element);
+            this.shown.set(index, element);
+        }
+
+        // Every read happens before the writes below: the browser computes the layout once.
+        for (const [index, element] of this.shown) {
+            if (this.naturalSizes.has(element)) continue;
+            const size = { width: element.offsetWidth, height: Math.max(1, element.offsetHeight) };
+            this.naturalSizes.set(element, size);
+            onMeasured(index, size);
+        }
+
+        const byDepth = [...this.shown.keys()].sort((a, b) => p.depth[b] - p.depth[a] || a - b);
+        byDepth.forEach((index, rank) => {
+            const element = this.shown.get(index)!;
+            const scale = p.height[index] / this.naturalSizes.get(element)!.height;
+            element.style.zIndex = String(rank);
+            element.style.transform = `translate(${p.x[index]}px, ${p.y[index]}px) translate(-50%, -50%) scale(${scale})`;
+        });
+        return waiting;
+    }
+}
