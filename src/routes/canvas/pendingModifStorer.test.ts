@@ -342,7 +342,7 @@ test('Class - rename two times', () => {
     let expected = {
         nodes : { add : [], remove : [], modify : []},
         links : { add : [], remove : [], modify : []},
-        classes : { add : [], remove : [], modify : [{formerName : "main", name : "mainSecond", style : "border : 1px solid black"}]}
+        classes : { add : [], remove : [], modify : [{formerName : "main", name : "mainThird", style : "border : 1px solid black"}]}
     };
 
     expect(p.getPendingModification()).toEqual(expected);
@@ -419,4 +419,17 @@ test('restore puts unsaved changes back, before the newer ones', () => {
     const restored = p.getPendingModification();
     expect(restored.nodes).toEqual({ add : [1], remove : [], modify : [node(1, "new"), node(5, "kept")] });
     expect(restored.links).toEqual({ add : ["1,5"], remove : [], modify : [] });
+});
+
+test('Class - swap names', () => {
+    let p = new PendingModifStorer();
+
+    p.modifyClass("a", {name : "temporary", style : "A"});
+    p.modifyClass("b", {name : "a", style : "B"});
+    p.modifyClass("temporary", {name : "b", style : "A"});
+
+    expect(p.getPendingModification().classes.modify).toEqual([
+        {formerName : "a", name : "b", style : "A"},
+        {formerName : "b", name : "a", style : "B"},
+    ]);
 });

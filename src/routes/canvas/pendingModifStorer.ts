@@ -84,8 +84,10 @@ export class PendingModifStorer {
         this.classes.modify.delete(className);
     }
 
-    public modifyClass(fomerName : string, classe : Class){
-        this.classes.modify.set(fomerName, {
+    public modifyClass(formerName : string, classe : Class){
+        // A class already renamed is still known by its first name in the database.
+        const renamed = [...this.classes.modify].find(([_, pending]) => pending.name === formerName);
+        this.classes.modify.set(renamed ? renamed[0] : formerName, {
             name : classe.name,
             style : classe.style,
         });

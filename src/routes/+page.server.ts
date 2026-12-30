@@ -75,10 +75,12 @@ export const actions = {
             for(const el of parsedModification.classes.add)
                 await tx.insert(classesTable).values({name : el.name, style : el.style});
 
-            for(const el of parsedModification.classes.modify){
-                console.log(el);
-                await tx.update(classesTable).set(el).where(eq(classesTable.name, el.formerName));
-            }
+            // Through temporary names, so that two classes can swap theirs.
+            const temporaryName = (index : number) => `renaming ${index}`;
+            for(const [index, el] of parsedModification.classes.modify.entries())
+                await tx.update(classesTable).set({name : temporaryName(index)}).where(eq(classesTable.name, el.formerName));
+            for(const [index, el] of parsedModification.classes.modify.entries())
+                await tx.update(classesTable).set({name : el.name, style : el.style}).where(eq(classesTable.name, temporaryName(index)));
 
             for(const el of parsedModification.classes.remove)
                 await tx.delete(classesTable) .where(eq(classesTable.name, el.name));
