@@ -40,6 +40,7 @@
         <!-- Each mode has its own sizes. -->
         {#key global.graphMode}<DisplaySettings/>{/key}
     </Section>
+    {#if global.graphMode !== 'groups'}
     <Section title="Forces">
         <Slider label="Liens" value={forces.linkStrength} min={0.01} max={100} logarithmic onchange={(v) => conceptGraph.setLinkForce(forces.linkStrength = v)}/>
         <Slider label="Répulsion" value={forces.chargeStrength} min={0.01} max={1000} logarithmic onchange={(v) => conceptGraph.setChargeForce(forces.chargeStrength = v)}/>
@@ -47,6 +48,7 @@
         <Slider label="Amortissement" value={forces.alphaDecay} min={0} max={0.2} step={0.0005} format={(v) => v.toFixed(4)} onchange={(v) => conceptGraph.setAlphaDecay(forces.alphaDecay = v)}/>
         <Slider label="Pas sautés" value={forces.chargeTicksSkipped} min={0} max={10} onchange={(v) => conceptGraph.setChargeTicksSkipped(forces.chargeTicksSkipped = v)}/>
     </Section>
+    {/if}
 </aside>
 
 {#if editedClassIndex >= 0}

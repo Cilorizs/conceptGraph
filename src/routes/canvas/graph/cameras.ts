@@ -119,6 +119,17 @@ export class PanZoomCamera implements GraphCamera {
         this.animation = { from: [this.x, this.y, this.zoom], to: [x, y, zoom], elapsed: 0 };
     }
 
+    moveTo(x: number, y: number, zoom: number) {
+        this.animation = { from: [this.x, this.y, this.zoom], to: [x, y, zoom], elapsed: 0 };
+    }
+
+    toScreen(box: { x: number; y: number; width: number; height: number }) {
+        return {
+            x: this.width / 2 + (box.x - this.x) * this.zoom, y: this.height / 2 + (box.y - this.y) * this.zoom,
+            width: box.width * this.zoom, height: box.height * this.zoom
+        };
+    }
+
     spawnPoint(): Vec3 { return [this.x, this.y, 0]; }
 }
 

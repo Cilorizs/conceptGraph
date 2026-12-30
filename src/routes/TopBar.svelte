@@ -2,7 +2,7 @@
     import { onMount } from 'svelte';
     import { enhance } from '$app/forms';
     import type { SubmitFunction } from '@sveltejs/kit';
-    import type { GraphMode } from './canvas/graph/ConceptGraph';
+    import { MODE_KEY, type GraphMode } from './canvas/graph/ConceptGraph';
     import { conceptGraph, global, pendingModifStorer } from './global.svelte';
 
     let { panelOpen = $bindable() } : { panelOpen : boolean } = $props();
@@ -14,7 +14,11 @@
     let pendingCount = $derived(pendingModifStorer.count);
 
     // The saved mode is only known in the browser.
-    onMount(() => { if(localStorage.getItem('graphMode') === '3d') showMode('3d'); });
+    onMount(() => {
+        conceptGraph.onFocusChange = (focused) => { global.isNodeFocused = focused; };
+        const saved = localStorage.getItem(MODE_KEY);
+        if(saved === '3d' || saved === 'groups') showMode(saved);
+    });
 
     function showMode(mode : GraphMode){
         conceptGraph.setMode(mode);
@@ -62,9 +66,13 @@
     <div class="ui-group">
         <button class="ui-btn" aria-pressed={global.graphMode === '2d'} onclick={() => showMode('2d')}>2D</button>
         <button class="ui-btn" aria-pressed={global.graphMode === '3d'} onclick={() => showMode('3d')}>3D</button>
+        <button class="ui-btn" aria-pressed={global.graphMode === 'groups'} onclick={() => showMode('groups')}>Groupes</button>
     </div>
     <button class="ui-btn" onclick={() => conceptGraph.fitView()}>Cadrer</button>
-    <button class="ui-btn" aria-pressed={global.isSimulationToggled} onclick={toggleSimulation}>Simulation</button>
+    {#if global.isNodeFocused}
+        <button class="ui-btn ui-btn-primary" title="Échap" onclick={() => conceptGraph.showOverview()}>← Tous les groupes</button>
+    {/if}
+    <button class="ui-btn" disabled={global.graphMode === 'groups'} aria-pressed={global.isSimulationToggled && global.graphMode !== 'groups'} onclick={toggleSimulation}>Simulation</button>
     <input type="search" class="ui-field" placeholder="Rechercher…" aria-label="Rechercher un nœud" bind:value={search} oninput={searchAndMove}/>
     <span class="status" class:failed={status === "failed"} role="status">
         {#if status === "saving"}Enregistrement…
@@ -76,7 +84,7 @@
         <button class="ui-btn" class:ui-btn-primary={pendingCount > 0} aria-expanded={menuOpen} onclick={() => menuOpen = !menuOpen}>Enregistrer ▾</button>
         <div class="items ui-surface" class:open={menuOpen}>
             <form method="POST" use:enhance={saveChanges}><button class="ui-btn" disabled={status === "saving"}>Les modifications</button></form>
-            <form method="POST" use:enhance={savePositions}><button class="ui-btn" disabled={status === "saving"}>Les positions</button></form>
+            <form method="POST" use:enhance={savePositions}><button class="ui-btn" disabled={status === "saving" || global.graphMode === 'groups'}>Les positions</button></form>
             <form method="POST" use:enhance={saveSettings}><button class="ui-btn" disabled={status === "saving"}>Les réglages</button></form>
         </div>
     </div>

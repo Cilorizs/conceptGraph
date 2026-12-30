@@ -20,9 +20,10 @@ function handleKeydown(event: KeyboardEvent) {
     if (isTextField(event.target)) return;
 
     const key = event.key.toLowerCase();
+    if (event.key === 'Escape') conceptGraph.showOverview();
     if (key === 'l') makeLinks(global.selectedNode.sources, global.selectedNode.targets);
     // In 3D, D moves the camera to the right.
-    if (event.key === 'Delete' || (key === 'd' && conceptGraph.mode === '2d')) deleteSelectedNodes();
+    if (event.key === 'Delete' || (key === 'd' && conceptGraph.mode !== '3d')) deleteSelectedNodes();
     if (event.key === '+' || event.code === 'NumpadAdd' || (event.code === 'Equal' && event.shiftKey)) {
         event.preventDefault();
         addNode();
@@ -63,10 +64,12 @@ function handleKeydown(event: KeyboardEvent) {
     .sourceSelected {
         border-width: 30px;
         background-color: blue;
+        color: white;
     }
     .targetSelected {
         border-width: 30px;
         background-color: red;
+        color: white;
     }
 
     .text {
