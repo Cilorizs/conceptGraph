@@ -3,8 +3,8 @@
 La base est un fichier SQLite de l'utilisateur ; le serveur n'envoie que l'application.
 
 - `Importer` ouvre un fichier `.db` de l'ordinateur et en garde une copie dans le navigateur (IndexedDB).
-- `Enregistrer` écrit dans cette copie, pas dans le fichier d'origine.
-- `Exporter` enregistre les modifications en attente, puis télécharge la base. Les positions et les réglages s'enregistrent d'abord par le menu.
+- Tout est enregistré automatiquement dans cette copie, pas dans le fichier d'origine : le contenu et les réglages après chaque modification, les positions toutes les 5 secondes si elles ont changé.
+- `Exporter` télécharge cette copie.
 
 `DATABASE_URL` ne sert plus qu'à `drizzle-kit`, pour inspecter un fichier.
 

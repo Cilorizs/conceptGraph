@@ -1,8 +1,9 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { SvelteMap } from 'svelte/reactivity';
     import type { Database } from 'sql.js';
-    import { configurationIds, getDefinition, type ConfigurationId } from '$lib/configurations';
-    import { exportDatabase, importDatabase, updateDatabase } from '$lib/db/browserDatabase';
+    import { configurationIds, getDefinition, type ConfigurationId, type SavedPosition } from '$lib/configurations';
+    import { exportDatabase, importDatabase, ReplacedDatabaseError, updateDatabase } from '$lib/db/browserDatabase';
     import { savePositions, saveSettings } from '$lib/db/configurationStore';
     import { applyModification, type Modification } from '$lib/db/graphStore';
     import type { Node } from '$lib/db/schema';
@@ -12,31 +13,54 @@
     let { panelOpen = $bindable() } : { panelOpen : boolean } = $props();
 
     let search = $state("");
-    let menuOpen = $state(false);
-    let menu : HTMLElement;
     let fileInput : HTMLInputElement;
     let status : "" | "saving" | "saved" | "failed" = $state("");
     let error = $state("");
-    let pendingCount = $derived(pendingModifStorer.count);
 
-    let definition = $derived(getDefinition(global.configuration as ConfigurationId));
+    // Groups the changes made in a row, such as those of a slider.
+    const SAVE_DELAY = 500, RETRY_DELAY = 5000;
+    let saveDelay = SAVE_DELAY;
+    /** Once another database took the place of this one, nothing can be saved from this page. */
+    let isReplaced = $state(false);
+
+    /** Only those that changed, so as not to undo what another tab saved. */
+    const unsavedSettings = new SvelteMap<string, { id : ConfigurationId, key : string, value : number }>();
+    /** The simulation never rests: its layout is saved from time to time. */
+    const LAYOUT_SAVE_INTERVAL = 5000;
+    const savedLayouts = new Map<ConfigurationId, SavedPosition[]>();
+
     let isSimulated = $derived(conceptGraph.isSimulated(global.configuration as ConfigurationId));
+
+    /** Where the browser remembers whether the simulation was stopped, to keep the layout as it was left. */
+    const SIMULATION_KEY = 'simulation';
 
     // The last configuration is only known in the browser.
     onMount(() => {
         conceptGraph.onBackChange = (label) => { global.backLabel = label ?? ''; };
         const last = ConceptGraph.getLastConfiguration();
         if(last) show(last);
+        if(localStorage.getItem(SIMULATION_KEY) === 'off') setSimulation(false);
+
+        conceptGraph.onSettingChange = (id, key, value) => { unsavedSettings.set(`${id} ${key}`, { id, key, value }); };
+        const timer = setInterval(saveLayout, LAYOUT_SAVE_INTERVAL);
+        return () => clearInterval(timer);
     });
 
     function show(id : ConfigurationId){
+        saveLayout();
         conceptGraph.setConfiguration(id);
         global.configuration = id;
     }
 
+    function setSimulation(isOn : boolean){
+        global.isSimulationToggled = isOn;
+        conceptGraph.toggleSimulation(isOn);
+    }
+
     function toggleSimulation(){
-        global.isSimulationToggled = !global.isSimulationToggled;
-        conceptGraph.toggleSimulation(global.isSimulationToggled);
+        setSimulation(!global.isSimulationToggled);
+        localStorage.setItem(SIMULATION_KEY, global.isSimulationToggled ? 'on' : 'off');
+        saveLayout();
     }
 
     function searchAndMove(){
@@ -46,19 +70,24 @@
         if(found) conceptGraph.moveCameraToNode(found);
     }
 
+    // One operation at a time: changes put back after a failure must not hide newer ones, already saved.
+    let queue : Promise<unknown> = Promise.resolve();
+    function enqueue<Result>(operation : () => Promise<Result>) : Promise<Result> {
+        const result = queue.then(operation);
+        queue = result.catch(() => {});
+        return result;
+    }
+
     // The page already holds what was just saved: nothing to reload.
-    async function save(change : (db : Database) => void){
-        menuOpen = false;
-        status = "saving";
-        error = "";
+    async function write(change : (db : Database) => void, minor = false){
         try {
-            await updateDatabase(global.data.database.id, change);
-            global.data.database.exported = false;
-            status = "saved";
+            await updateDatabase(global.data.database.id, change, minor);
+            if(!minor) global.data.database.exported = false;
             return true;
         } catch(cause) {
             console.error(cause);
-            fail("Échec de l'enregistrement");
+            isReplaced ||= cause instanceof ReplacedDatabaseError;
+            fail(isReplaced ? "Autre base importée : rechargez la page" : "Échec de l'enregistrement");
             return false;
         }
     }
@@ -68,29 +97,66 @@
         error = message;
     }
 
-    async function saveChanges(){
+    const hasChanges = () => pendingModifStorer.count > 0 || unsavedSettings.size > 0;
+
+    const saveChanges = () => enqueue(async () => {
+        if(isReplaced) return false;
+        if(!hasChanges()) return true;
+        status = "saving";
         const changes = pendingModifStorer.take();
-        const saved = await save((db) => applyModification(db, changes as Modification));
-        if(!saved) pendingModifStorer.restore(changes);
+        const settings = [...unsavedSettings];
+        unsavedSettings.clear();
+        const saved = await write((db) => {
+            applyModification(db, changes as Modification);
+            for(const [, { id, key, value }] of settings) saveSettings(db, id, { [key] : value });
+        });
+        saveDelay = saved ? SAVE_DELAY : RETRY_DELAY;
+        if(saved) status = "saved";
+        else {
+            pendingModifStorer.restore(changes);
+            for(const [name, setting] of settings) if(!unsavedSettings.has(name)) unsavedSettings.set(name, setting);
+        }
+        return saved;
+    });
+
+    $effect(() => {
+        // Runs again after any change, even to the same node or setting.
+        pendingModifStorer.getPendingModification();
+        void [...unsavedSettings];
+        if(isReplaced || !hasChanges()) return;
+        const timer = setTimeout(saveChanges, saveDelay);
+        return () => clearTimeout(timer);
+    });
+
+    /** Saves the positions of the active configuration if they changed, without a word unless it fails. */
+    async function saveLayout(){
+        const { id } = conceptGraph.active, positions = conceptGraph.getPositions();
+        const saved = savedLayouts.get(id);
+        const isSame = saved?.length === positions.length && positions.every((row, i) => row.every((value, j) => value === saved[i][j]));
+        if(isReplaced || !positions.length || isSame) return;
+        savedLayouts.set(id, positions);
+        // What the simulation moves by itself is not a change of the user.
+        const minor = !saved || global.isSimulationToggled;
+        if(!await enqueue(() => write((db) => savePositions(db, id, positions), minor))) savedLayouts.delete(id);
+    }
+
+    function saveAll(){
+        const saved = saveChanges(); // first: the page may be closing
+        saveLayout();
         return saved;
     }
 
-    // Both only concern the active configuration.
-    function saveActivePositions(){
-        const id = conceptGraph.active.id, positions = conceptGraph.getPositions();
-        return save((db) => savePositions(db, id, positions));
-    }
-
-    function saveActiveSettings(){
-        const { id, settings } = conceptGraph.active;
-        return save((db) => saveSettings(db, id, settings));
+    function warnBeforeLeaving(event : BeforeUnloadEvent){
+        const unsaved = hasChanges() || status === "saving";
+        saveAll();
+        if(unsaved) event.preventDefault();
     }
 
     async function exportFile(){
         // The file holds what the user sees.
-        if(pendingModifStorer.count && !await saveChanges()) return;
+        if(!await saveAll()) return;
         try {
-            await exportDatabase(global.data.database.id);
+            await enqueue(() => exportDatabase(global.data.database.id));
             global.data.database.exported = true;
             status = "";
         } catch(cause) {
@@ -103,20 +169,25 @@
         const file = fileInput.files?.[0];
         fileInput.value = ""; // the same file can be chosen again
         if(!file) return;
-        const unsafe = pendingModifStorer.count > 0 || !global.data.database.exported;
+        const unsafe = hasChanges() || !global.data.database.exported;
         if(unsafe && !confirm(`« ${global.data.database.fileName} » a des changements qui n'ont pas été exportés. Les remplacer par « ${file.name} » ?`)) return;
         try {
-            await importDatabase(file);
+            await enqueue(() => importDatabase(file));
         } catch(cause) {
             console.error(cause);
             fail(`« ${file.name} » n'est pas une base valide`);
             return;
         }
+        // What remains belongs to the former database.
+        isReplaced = true;
+        pendingModifStorer.clear();
+        unsavedSettings.clear();
         location.reload();
     }
 </script>
 
-<svelte:window onpointerdown={(event) => { if(!menu.contains(event.target as Element)) menuOpen = false; }}/>
+<svelte:window onbeforeunload={warnBeforeLeaving}/>
+<svelte:document onvisibilitychange={() => { if(document.hidden) saveAll(); }}/>
 
 <header class="ui-surface">
     <button class="ui-btn" title="Afficher ou masquer le panneau" aria-label="Panneau" aria-pressed={panelOpen} onclick={() => panelOpen = !panelOpen}>☰</button>
@@ -134,20 +205,11 @@
     <span class="status" class:failed={status === "failed"} role="status">
         {#if status === "saving"}Enregistrement…
         {:else if status === "failed"}{error}
-        {:else if pendingCount}{pendingCount} non enregistrée{pendingCount > 1 ? "s" : ""}
         {:else if status === "saved"}Enregistré{/if}
     </span>
     <input type="file" accept=".db,.sqlite,.sqlite3" hidden bind:this={fileInput} onchange={importFile}/>
-    <button class="ui-btn" title="Ouvrir une base depuis cet ordinateur" disabled={status === "saving"} onclick={() => fileInput.click()}>Importer</button>
-    <button class="ui-btn" class:ui-btn-primary={!global.data.database.exported} title="Télécharger {global.data.database.fileName} sur cet ordinateur" disabled={status === "saving"} onclick={exportFile}>Exporter</button>
-    <div class="menu" bind:this={menu}>
-        <button class="ui-btn" class:ui-btn-primary={pendingCount > 0} aria-expanded={menuOpen} onclick={() => menuOpen = !menuOpen}>Enregistrer ▾</button>
-        <div class="items ui-surface" class:open={menuOpen}>
-            <button class="ui-btn" onclick={saveChanges} disabled={status === "saving"}>Les modifications</button>
-            <button class="ui-btn" onclick={saveActivePositions} disabled={status === "saving" || !definition.axes.length}>Positions – {definition.label}</button>
-            <button class="ui-btn" onclick={saveActiveSettings} disabled={status === "saving"}>Réglages – {definition.label}</button>
-        </div>
-    </div>
+    <button class="ui-btn" title="Ouvrir une base depuis cet ordinateur" onclick={() => fileInput.click()}>Importer</button>
+    <button class="ui-btn" class:ui-btn-primary={!global.data.database.exported} title="Télécharger {global.data.database.fileName} sur cet ordinateur" onclick={exportFile}>Exporter</button>
 </header>
 
 <style>
@@ -155,8 +217,4 @@
     input[type=search] { flex: 0 1 280px; height: 28px; }
     .status { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-muted); }
     .failed { color: var(--ui-danger); }
-    .menu { position: relative; }
-    .items { display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; gap: 6px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px; }
-    .items.open { display: grid; }
-    .items button { width: 100%; }
 </style>

@@ -77,17 +77,29 @@ export async function loadDatabase() {
     return { ...graph, database: { id: stored.id, fileName: stored.fileName, exported: stored.exported } };
 }
 
+/** Another tab imported a database: this page shows one that is no longer stored. */
+export class ReplacedDatabaseError extends Error {}
+
 function assertCurrent(stored: StoredDatabase | undefined, id: string): asserts stored is StoredDatabase {
-    if (stored?.id !== id) throw new Error('Another database was imported in the meantime');
+    if (stored?.id !== id) throw new ReplacedDatabaseError('Another database was imported in the meantime');
 }
 
-/** All or nothing: after an error the stored database is unchanged. */
-export async function updateDatabase(id: string, change: (db: Database) => void) {
+/**
+ * All or nothing: after an error the stored database is unchanged.
+ * `minor` changes are not worth telling the user to export the database again.
+ */
+export async function updateDatabase(id: string, change: (db: Database) => void, minor = false) {
     const SQL = await loadSqlJs();
     await transact((stored) => {
         assertCurrent(stored, id);
-        const bytes = withDatabase(SQL, stored.bytes, (db) => { prepareDatabase(db); change(db); return db.export(); });
-        return { ...stored, bytes, exported: false };
+        const bytes = withDatabase(SQL, stored.bytes, (db) => {
+            prepareDatabase(db);
+            db.run('BEGIN'); // otherwise each row is written on its own, which is far slower
+            change(db);
+            db.run('COMMIT');
+            return db.export();
+        });
+        return { ...stored, bytes, exported: minor && stored.exported };
     });
 }
 

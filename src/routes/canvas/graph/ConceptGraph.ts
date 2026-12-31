@@ -44,6 +44,7 @@ export class ConceptGraph implements GraphHost {
     target = new Float32Array(0);
     /** Called with the name of what `back` does, or null when it does nothing. */
     onBackChange: (label: string | null) => void = () => {};
+    onSettingChange: (id: ConfigurationId, key: string, value: number) => void = () => {};
 
     private configurations = new Map<ConfigurationId, Configuration>([[this.active.id, this.active]]);
     private THREE!: typeof Three;
@@ -136,6 +137,7 @@ export class ConceptGraph implements GraphHost {
     public setSetting(key: string, value: number) {
         this.active.settings[key] = value;
         if (this.root) this.active.settingChanged(key);
+        this.onSettingChange(this.active.id, key, value);
     }
 
     /** The layout of the active configuration, as saved in the database. */
