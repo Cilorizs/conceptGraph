@@ -5,6 +5,8 @@ export type ClassStyle = Omit<Class, 'name' | 'position'>;
 /** The style of a class that defines nothing: the one of a bare node. */
 export const DEFAULT_STYLE: ClassStyle = { background: '#ffffffff', color: '#000000', borderColor: '#000000', borderWidth: 0 };
 
+export const MAX_BORDER_WIDTH = 40;
+
 /** The class of the new nodes, and of those whose class is deleted. It keeps its name and cannot be deleted. */
 export const DEFAULT_CLASS = 'default';
 
@@ -69,6 +71,17 @@ function parseCssColor(text: string): string | undefined {
     const read = (channel: string, max: number) => parseFloat(channel) * (channel.endsWith('%') ? max / 100 : 1);
     const [r, g, b, a = '1'] = channels;
     return '#' + [r, g, b].map((channel) => hexByte(read(channel, 255))).join('') + hexByte(255 * read(a, 1));
+}
+
+/** Keeps a style read from a file from being anything else than colors and a width: it ends up in the CSS of the page. */
+export function cleanStyle({ background, color, borderColor, borderWidth }: Record<keyof ClassStyle, unknown>): ClassStyle {
+    const read = (value: unknown, otherwise: string) => parseCssColor(String(value))?.slice(0, otherwise.length) ?? otherwise;
+    return {
+        background: read(background, DEFAULT_STYLE.background),
+        color: read(color, DEFAULT_STYLE.color),
+        borderColor: read(borderColor, DEFAULT_STYLE.borderColor),
+        borderWidth: Math.min(MAX_BORDER_WIDTH, Math.max(0, Number(borderWidth) || 0))
+    };
 }
 
 /** Converts the CSS of a class. The properties other than the colors and the border are lost. */

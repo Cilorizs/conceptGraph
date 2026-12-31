@@ -1,7 +1,7 @@
 import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js';
 import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
 import { createTables, loadGraph } from './graphStore';
-import { checkDatabase, prepareDatabase } from './migrate';
+import { checkDatabase, InvalidDatabaseError, prepareDatabase } from './migrate';
 
 /**
  * The database lives in the browser of the user, as the bytes of an SQLite file kept in IndexedDB.
@@ -18,6 +18,9 @@ type StoredDatabase = {
 
 const STORE = 'files', KEY = 'current';
 const NEW_FILE_NAME = 'concept.db';
+/** The whole file is held in memory, and written again at each save. */
+const MAX_FILE_SIZE = 100 * 1024 * 1024;
+const SQLITE_HEADER = 'SQLite format 3\0';
 
 let sqlJs: Promise<SqlJsStatic> | undefined;
 const loadSqlJs = () => sqlJs ??= initSqlJs({ locateFile: () => wasmUrl });
@@ -106,7 +109,9 @@ export async function updateDatabase(id: string, change: (db: Database) => void,
 /** Replaces the stored database by a file of the user. The page must then be reloaded. */
 export async function importDatabase(file: File) {
     const SQL = await loadSqlJs();
+    if (file.size > MAX_FILE_SIZE) throw new InvalidDatabaseError(`elle dépasse ${MAX_FILE_SIZE / 1024 / 1024} Mo`);
     const original = new Uint8Array(await file.arrayBuffer());
+    if (new TextDecoder().decode(original.subarray(0, SQLITE_HEADER.length)) !== SQLITE_HEADER) throw new InvalidDatabaseError("ce n'est pas un fichier SQLite");
     const bytes = withDatabase(SQL, original, (db) => {
         checkDatabase(db);
         prepareDatabase(db);

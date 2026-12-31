@@ -1,6 +1,7 @@
 <script lang="ts">
     import { conceptGraph, global } from "./global.svelte.js";
     import { startHistory } from "./canvas/undo.js";
+    import { watchExternalMedia } from "./canvas/externalMedia";
     import Canvas from "./canvas/Canvas.svelte";
     import Editor from "./Editor.svelte";
     import Sidebar from "./Sidebar.svelte";
@@ -10,6 +11,7 @@
     global.data = data;
     conceptGraph.loadConfigurations(data.configurations);
     startHistory();
+    watchExternalMedia(data.database.id, () => { global.isMediaBlocked = true; });
 
     let panelOpen = $state(true);
 </script>

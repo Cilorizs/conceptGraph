@@ -19,6 +19,8 @@ export let global = $state({
     /** Changes with the settings of the configurations, which are not reactive. */
     settingRevision : 0,
     subgraphMode : 'below',
+    /** Whether a node shows that an image or a sound of another site was not loaded. */
+    isMediaBlocked : false,
 })
 
 export let nodeHTMLElementDrawer = new NodeHTMLElementDrawer();

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { untrack } from 'svelte';
-    import { DEFAULT_CLASS, DEFAULT_STYLE, joinAlpha, splitAlpha, toCss } from '$lib/db/classStyle';
+    import { DEFAULT_CLASS, DEFAULT_STYLE, joinAlpha, splitAlpha, toCss, MAX_BORDER_WIDTH } from '$lib/db/classStyle';
     import type { Class, Node } from '$lib/db/schema';
     import { global, nodeHTMLElementDrawer, pendingModifStorer } from './global.svelte';
     import ColorField from './ui/ColorField.svelte';
@@ -95,7 +95,7 @@
     <section>
         <h3>Bordure</h3>
         <ColorField label="Couleur" bind:value={borderColor}/>
-        <Slider label="Épaisseur" value={borderWidth} min={0} max={40} onchange={(value) => borderWidth = value}/>
+        <Slider label="Épaisseur" value={borderWidth} min={0} max={MAX_BORDER_WIDTH} onchange={(value) => borderWidth = value}/>
     </section>
 </Dialog>
 

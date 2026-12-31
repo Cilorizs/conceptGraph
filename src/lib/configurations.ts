@@ -101,6 +101,10 @@ export const isShared = (key: string) => configurationIds.some((id) => getDefini
 /** The known settings with a valid value. */
 export function pickSettings(definition: ConfigurationDefinition, values: unknown): Settings {
     const source = (typeof values === 'object' && values !== null ? values : {}) as Record<string, unknown>;
-    return Object.fromEntries(definition.settings.map(({ key }) => [key, source[key]])
-        .filter((entry): entry is [string, number] => Number.isFinite(entry[1])));
+    return Object.fromEntries(definition.settings
+        .filter(({ key }) => Number.isFinite(source[key]))
+        .map(({ key, min, max, isColor }) => {
+            const value = Math.min(max, Math.max(min, source[key] as number));
+            return [key, isColor ? Math.round(value) : value];
+        }));
 }

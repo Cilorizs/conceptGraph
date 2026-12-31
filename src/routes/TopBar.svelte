@@ -6,6 +6,7 @@
     import { exportDatabase, importDatabase, ReplacedDatabaseError, updateDatabase } from '$lib/db/browserDatabase';
     import { savePositions, saveSettings } from '$lib/db/configurationStore';
     import { applyModification, type Modification } from '$lib/db/graphStore';
+    import { InvalidDatabaseError } from '$lib/db/migrate';
     import type { Node } from '$lib/db/schema';
     import { ConceptGraph } from './canvas/graph/ConceptGraph';
     import { graphHistory, redo, showConfiguration, undo } from './canvas/undo';
@@ -188,7 +189,7 @@
             await enqueue(() => importDatabase(file));
         } catch(cause) {
             console.error(cause);
-            fail(`« ${file.name} » n'est pas une base valide`);
+            fail(`« ${file.name} » refusée : ${cause instanceof InvalidDatabaseError ? cause.message : 'fichier illisible'}`);
             return;
         }
         // What remains belongs to the former database.
@@ -229,7 +230,7 @@
         </div>
         {/if}
     </div>
-    <span class="status" class:failed={status === "failed"} role="status">
+    <span class="status" class:failed={status === "failed"} role="status" title={status === "failed" ? error : undefined}>
         {#if status === "saving"}Enregistrement…
         {:else if status === "failed"}{error}
         {:else if status === "saved"}Enregistré{/if}

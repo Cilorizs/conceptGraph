@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/sql-js';
 import type { Database } from 'sql.js';
-import { DEFAULT_CLASS, DEFAULT_STYLE } from './classStyle';
+import { cleanStyle, DEFAULT_CLASS, DEFAULT_STYLE } from './classStyle';
 import { deleteOrphanPositions, loadConfigurations } from './configurationStore';
 import { prepareDatabase, query, CLASS_COLUMNS } from './migrate';
 import { classesTable, linksTable, nodesTable, type Class, type Link, type Node } from './schema';
@@ -34,14 +34,27 @@ export function createTables(db: Database) {
     drizzle(db).insert(classesTable).values(DEFAULT_CLASSES).run();
 }
 
+const NODE_TYPES: readonly string[] = nodesTable.type.enumValues;
+const MAX_LEVEL = 100;
+
+// SQLite does not enforce the types of the columns: a file may hold anything in them.
+const cleanNode = ({ id, type, data, lvl, class: name }: Node): Node => ({
+    id,
+    type: NODE_TYPES.includes(type) ? type : 'text',
+    data: data === null ? null : String(data),
+    lvl: Number.isFinite(lvl) ? Math.min(MAX_LEVEL, Math.max(0, Math.round(lvl!))) : null,
+    class: name === null ? null : String(name)
+});
+const cleanClass = (cls: Class): Class => ({ ...cleanStyle(cls), name: String(cls.name), position: Number(cls.position) || 0 });
+
 export function loadGraph(db: Database) {
     const orm = drizzle(db);
     // No row until a first node is added.
     const [sequence] = query(db, `SELECT seq FROM sqlite_sequence WHERE name = 'Nodes'`);
     return {
-        nodes: orm.select().from(nodesTable).all(),
+        nodes: orm.select().from(nodesTable).all().map(cleanNode),
         links: orm.select().from(linksTable).all(),
-        classes: orm.select().from(classesTable).orderBy(classesTable.position, sql`rowid`).all(),
+        classes: orm.select().from(classesTable).orderBy(classesTable.position, sql`rowid`).all().map(cleanClass),
         sqliteSequence: [{ seq: Number(sequence?.seq ?? 0) }],
         configurations: loadConfigurations(db)
     };

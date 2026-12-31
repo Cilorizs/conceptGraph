@@ -10,7 +10,7 @@ export function loadConfigurations(db: Database) {
         const positions = definition.axes.length ? query(db, `SELECT ${columns.join(', ')} FROM ${positionsTable(definition.table)}`) : [];
         const saved: SavedConfiguration = {
             settings: pickSettings(definition, Object.fromEntries(settings.map((row) => [row.name, row.value]))),
-            positions: positions.map((row) => columns.map((column) => Number(row[column])))
+            positions: positions.map((row) => columns.map((column) => Number(row[column]))).filter((row) => row.every(Number.isFinite))
         };
         return [id, saved];
     })) as Record<ConfigurationId, SavedConfiguration>;

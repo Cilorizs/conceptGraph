@@ -1,18 +1,7 @@
-import katex from 'katex';
-import showdown from 'showdown';
 import { cssClassName, toCss } from '$lib/db/classStyle';
 import type { Class, Node } from '$lib/db/schema';
-
-export const katexExtension = () => [{
-    type: "lang",
-    regex: /¨D¨D((.|\n)*?)¨D¨D/g,
-    replace: (_ : string, formula : string) => {return katex.renderToString(formula.trim(), { displayMode: true, throwOnError: false });
-    }
-}, {
-    type: "lang",
-    regex: /¨D((.|\n)*?)¨D/g,
-    replace: (_ : string, formula : string) => { return katex.renderToString(formula.trim(), { displayMode: false, throwOnError: false }); }
-} ];
+import { checkMedia } from './externalMedia';
+import { renderFormula, renderMarkdown } from './markdown';
 
 export function makeCssFromClassArray(classes : Class[]) : string {
     let textContent : string = "";
@@ -30,8 +19,6 @@ export function addStyleElement() {
     return styleElement;
 }
 
-const markdownConverter = new showdown.Converter({ extensions: [katexExtension()] });
-
 type NodeContentRenderer = (node: Node, element: HTMLDivElement) => void;
 
 const renderNodeContent: Record<Node['type'], NodeContentRenderer> = {
@@ -39,22 +26,27 @@ const renderNodeContent: Record<Node['type'], NodeContentRenderer> = {
         element.textContent = node.data ?? '';
     },
     md: (node, element) => {
-        element.innerHTML = markdownConverter.makeHtml(node.data ?? '');
+        const content = renderMarkdown(node.data ?? '');
+        // Before they join the page, which would load them.
+        for (const media of content.querySelectorAll<HTMLImageElement | HTMLAudioElement>('img, audio')) {
+            const source = media.getAttribute('src') ?? '';
+            media.removeAttribute('src');
+            media.replaceWith(checkMedia(media, source));
+        }
+        element.append(content);
     },
     latex: (node, element) => {
-        element.innerHTML = katex.renderToString(node.data ?? '', { displayMode: true, throwOnError: false });
+        element.innerHTML = renderFormula(node.data ?? '', true);
     },
     img: (node, element) => {
         const image = document.createElement('img');
-        image.src = node.data ?? '';
         image.alt = '';
-        element.appendChild(image);
+        element.append(checkMedia(image, node.data ?? ''));
     },
     audio: (node, element) => {
         const audio = document.createElement('audio');
-        audio.src = node.data ?? '';
         audio.controls = true;
-        element.appendChild(audio);
+        element.append(checkMedia(audio, node.data ?? ''));
     },
     '3dgs': () => {}
 };

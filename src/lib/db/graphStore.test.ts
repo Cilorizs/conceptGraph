@@ -77,3 +77,30 @@ test('the classes keep the order chosen by the user', () => {
     applyModification(db, modification({ classes: { modify } }));
     expect(loadGraph(db).classes.map(({ name }) => name)).toEqual([second, first, ...others].map(({ name }) => name));
 });
+
+test.each([
+    ['a trigger', `CREATE TRIGGER t AFTER UPDATE ON Nodes BEGIN DELETE FROM Links; END`, 'autre chose que des données'],
+    ['a view', `CREATE VIEW v AS SELECT 1`, 'autre chose que des données'],
+    ['a view in place of a table', `DROP TABLE Links; CREATE VIEW Links AS SELECT 1 source, 2 target, '' type, '' data`, 'autre chose que des données'],
+    ['a missing table', `DROP TABLE Links`, 'table Links'],
+    ['links to nowhere', `INSERT INTO Links VALUES ('x', 1, 'text', '')`, 'extrémité'],
+    ['an endless text', `INSERT INTO Nodes (type, data) VALUES ('md', hex(zeroblob(60000)))`, 'trop long'],
+    ['two nodes with the same id', `DROP TABLE Nodes; CREATE TABLE Nodes (id, type, data, lvl, class); INSERT INTO Nodes (id) VALUES (1), (1)`, 'double']
+])('refuses a file with %s', (_, sql, reason) => {
+    db.run(sql);
+    expect(() => checkDatabase(db)).toThrow(reason);
+});
+
+test('what a file holds in place of the expected values is replaced', () => {
+    db.run(`INSERT INTO Nodes (type, data, lvl, class) VALUES ('script', x'41', 'high', 3), ('md', 'a', 1e300, NULL)`);
+    db.run(`UPDATE Classes SET background = 'url(https://example.com)', color = 'red} body{display:none', border_color = '#00F', border_width = '9px;x' WHERE name = 'default'`);
+    db.run(`INSERT OR REPLACE INTO View2D_Settings VALUES ('nodeSize', 1e12), ('background', 12.4)`);
+    db.run(`INSERT INTO View2D_Positions VALUES (1, 'a', 2), (2, 3, 4)`);
+    const { nodes, classes, configurations } = loadGraph(db);
+    expect(nodes.map(({ type, lvl, class: name }) => [type, lvl, name])).toEqual([['text', null, '3'], ['md', 100, null]]);
+    expect(typeof nodes[0].data).toBe('string');
+    expect(classes.find(({ name }) => name === 'default')).toMatchObject({ background: '#ffffffff', color: '#000000', borderColor: '#0000ff', borderWidth: 0 });
+    expect(configurations['2d'].settings.nodeSize).toBeLessThan(1e6);
+    expect(configurations['2d'].settings.background).toBe(12);
+    expect(configurations['2d'].positions).toEqual([[2, 3, 4]]);
+});

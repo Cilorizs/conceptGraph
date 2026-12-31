@@ -5,7 +5,8 @@ import {isTextField} from './graph/ConceptGraph';
 import {makeLinks} from './links.ts';
 import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
-import {global, conceptGraph } from '../global.svelte.js';
+import {allowExternalMedia} from './externalMedia.ts';
+import {global, conceptGraph, nodeHTMLElementDrawer} from '../global.svelte.js';
 import {hideSubgraph, showSubgraph} from './subgraph.ts';
 import {redo, undo} from './undo.ts';
 
@@ -38,6 +39,13 @@ function handleKeydown(event: KeyboardEvent) {
     }
     if (key === 'o') showSubgraph();
     if (key === 'p') hideSubgraph();
+}
+
+function showExternalMedia() {
+    allowExternalMedia(global.data.database.id);
+    global.isMediaBlocked = false;
+    for (const node of global.data.nodes)
+        if (node.type !== 'text' && nodeHTMLElementDrawer.hasElement(node.id)) nodeHTMLElementDrawer.updateNode(node);
 }
 </script>
 
@@ -74,11 +82,20 @@ function handleKeydown(event: KeyboardEvent) {
         }
     }
 }
+.media { position: absolute; z-index: 2147483647; left: 50%; bottom: 12px; transform: translateX(-50%); max-width: calc(100% - 24px); display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--ui-line); border-radius: 8px; }
 </style>
 
 <div bind:this={graphContainer} id="graph" class="relative min-w-0 flex-1 overflow-hidden touch-none">
     {#if !global.data.nodes.length}
     <p class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-center" style="color: var(--graph-ink)">Base vide : importez un fichier .db, ou appuyez sur + pour ajouter un nœud.</p>
+    {/if}
+    {#if global.isMediaBlocked}
+    <!-- The graph must not take the click. -->
+    <div class="media ui-surface" role="status" onpointerdown={(event) => event.stopPropagation()}>
+        <span>Cette base veut charger des médias d'autres sites, qui sauraient que vous l'ouvrez.</span>
+        <button class="ui-btn" onclick={showExternalMedia}>Charger</button>
+        <button class="ui-btn" onclick={() => global.isMediaBlocked = false}>Ignorer</button>
+    </div>
     {/if}
 </div>
 <svelte:window onkeydown={handleKeydown}></svelte:window>
