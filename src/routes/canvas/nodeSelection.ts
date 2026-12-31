@@ -84,3 +84,16 @@ export function clearSelection(){
     global.lastNodeIdClicked = undefined; // the next click selects the node again, instead of editing it
     return true;
 }
+
+/** Selects many sources at once, instead of what was selected unless `isExtending`. */
+export function selectSources(nodes : Node[], isExtending : boolean){
+    if(!isExtending) clearSelection();
+    for(const node of nodes){
+        if(global.selectedNode.sources.has(node)) continue;
+        global.selectedNode.sources.add(node);
+        removeFromTarget(node);
+        nodeHTMLElementDrawer.highlightSourceNode(node);
+    }
+    conceptGraph.hightlightLinks([]); // those of so many nodes would hide the graph
+    global.lastNodeIdClicked = undefined;
+}

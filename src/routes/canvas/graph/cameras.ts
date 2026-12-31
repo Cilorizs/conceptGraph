@@ -176,6 +176,7 @@ export class FlyCamera implements GraphCamera {
     private changed = true;
     private speedScale = 1;
     private keys = new Set<string>();
+    private animation?: { from: Three.Vector3; to: Three.Vector3; turnFrom: Three.Quaternion; turnTo: Three.Quaternion; elapsed: number };
 
     /** `settings` may change at any time: see `flight` in $lib/configurations. */
     constructor(private THREE: typeof Three, private settings: Settings) {
@@ -201,6 +202,15 @@ export class FlyCamera implements GraphCamera {
                 if (turn) this.rotate(turn[0] * angle, turn[1] * angle, turn[2] * angle);
             }
         }
+        if (this.animation) {
+            const a = this.animation;
+            a.elapsed = Math.min(1, a.elapsed + seconds / 0.5);
+            const t = 1 - Math.pow(1 - a.elapsed, 3);
+            this.camera.position.lerpVectors(a.from, a.to, t);
+            this.camera.quaternion.slerpQuaternions(a.turnFrom, a.turnTo, t);
+            if (a.elapsed === 1) this.animation = undefined;
+            this.changed = true;
+        }
         if (!this.changed) return false;
         this.changed = false;
         this.camera.updateMatrixWorld();
@@ -225,6 +235,7 @@ export class FlyCamera implements GraphCamera {
         const { center, radius } = bulkBounds(positions, 3);
         const distance = radius / Math.tan((FOV * Math.PI) / 360) + radius;
         this.speedScale = Math.max(1, radius / 2000);
+        this.animation = undefined;
         this.camera.position.set(center[0], center[1], center[2] + distance);
         this.camera.up.set(0, 1, 0);
         this.camera.lookAt(...center);
@@ -242,17 +253,16 @@ export class FlyCamera implements GraphCamera {
                 z + (Math.abs(positions[3 * i] - x) + sizes[2 * i] / 2) / slopeX,
                 z + (Math.abs(positions[3 * i + 1] - y) + sizes[2 * i + 1] / 2) / slopeY);
         }
-        this.camera.position.set(x, y, distance);
-        this.camera.quaternion.identity();
-        this.changed = true;
+        this.moveTo(new this.THREE.Vector3(x, y, distance), new this.THREE.Quaternion());
     }
 
     focus(position: Vec3, width: number, height: number) {
         const visibleHeight = Math.max(height, width / this.camera.aspect) / FOCUS_SHARE;
         const distance = Math.max(1000, visibleHeight / 2 / Math.tan((FOV * Math.PI) / 360));
-        const back = new this.THREE.Vector3(0, 0, 1).applyQuaternion(this.camera.quaternion);
-        this.camera.position.set(...position).addScaledVector(back, distance);
-        this.changed = true;
+        // The camera may still be turning.
+        const turn = this.animation?.turnTo ?? this.camera.quaternion.clone();
+        const back = new this.THREE.Vector3(0, 0, 1).applyQuaternion(turn);
+        this.moveTo(new this.THREE.Vector3(...position).addScaledVector(back, distance), turn);
     }
 
     spawnPoint(): Vec3 {
@@ -260,12 +270,19 @@ export class FlyCamera implements GraphCamera {
         return [v.x, v.y, v.z];
     }
 
+    private moveTo(to: Three.Vector3, turnTo: Three.Quaternion) {
+        this.animation = { from: this.camera.position.clone(), to, turnFrom: this.camera.quaternion.clone(), turnTo, elapsed: 0 };
+    }
+
+    // The user takes over from the animation.
     private translate(x: number, y: number, z: number) {
+        this.animation = undefined;
         this.camera.position.add(new this.THREE.Vector3(x, y, z).applyQuaternion(this.camera.quaternion));
         this.changed = true;
     }
 
     private rotate(x: number, y: number, z: number) {
+        this.animation = undefined;
         this.camera.quaternion.multiply(new this.THREE.Quaternion(x / 2, y / 2, z / 2, 1).normalize()).normalize();
         this.changed = true;
     }

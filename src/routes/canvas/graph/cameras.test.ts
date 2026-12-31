@@ -41,3 +41,22 @@ test.each<[string, () => GraphCamera]>([
     }));
     expect(Math.max(...edges)).toBeCloseTo(0.94, 2);
 });
+
+test('space: glides to a node, until the user moves the camera', () => {
+    const view = new FlyCamera(THREE, {});
+    view.resize(1600, 900);
+    const { position } = view.camera;
+    view.focus([0, 0, -9000], 100, 100);
+    view.update(0.1);
+    expect(position.z).toBeLessThan(0);
+    expect(position.z).toBeGreaterThan(-8000);
+
+    view.wheel(0);
+    const { z } = position;
+    view.update(0.1);
+    expect(position.z).toBe(z);
+
+    view.focus([0, 0, -9000], 100, 100);
+    for (let i = 0; i < 6; i++) view.update(0.1);
+    expect(position.z).toBeCloseTo(-8000);
+});

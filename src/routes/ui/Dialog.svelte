@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, type Snippet } from 'svelte';
 
-    type Props = { title : string, compact? : boolean, onsubmit : () => void, oncancel : () => void, children : Snippet };
+    type Props = { title : string, compact? : boolean, /** Without it, there is only something to read. */ onsubmit? : () => void, oncancel : () => void, children : Snippet };
     let { title, compact = false, onsubmit, oncancel, children } : Props = $props();
 
     let dialog : HTMLDialogElement;
@@ -16,7 +16,7 @@
         event.stopPropagation();
         if(event.key === 'Enter' && (event.ctrlKey || event.metaKey)){
             event.preventDefault();
-            onsubmit();
+            onsubmit?.();
         }
     }
 </script>
@@ -27,9 +27,14 @@
     <h2>{title}</h2>
     <div class="content">{@render children()}</div>
     <footer>
+        {#if onsubmit}
         <span>Échap : annuler · Ctrl+Entrée : valider</span>
         <button type="button" class="ui-btn" onclick={oncancel}>Annuler</button>
         <button type="button" class="ui-btn ui-btn-primary" onclick={onsubmit}>Valider</button>
+        {:else}
+        <span>Échap : fermer</span>
+        <button type="button" class="ui-btn" onclick={oncancel}>Fermer</button>
+        {/if}
     </footer>
 </dialog>
 

@@ -2,7 +2,7 @@ import type * as Three from 'three';
 import { BACKGROUND_KEY, configurationIds, isConfigurationId, isLight, isShared, toHexColor, MAX_LABELS_KEY, MAX_WIDTH_KEY, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
 import type { Class, GraphLink, Node } from '$lib/db/schema';
 import { onNodeClickEvent } from '../eventDispacher.ts';
-import { clearSelection } from '../nodeSelection.ts';
+import { clearSelection, selectSources } from '../nodeSelection.ts';
 import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
 import type { GraphCamera, Vec3 } from './cameras';
 import { estimateCardSize, type CardSize } from './cardMetrics';
@@ -524,9 +524,26 @@ export class ConceptGraph implements GraphHost {
         else if (!isExtending && !moved) clearSelection();
     }
 
+    /** Selects the nodes that touch a rectangle of the view, except those faded by a subgraph. */
+    private selectIn(left: number, top: number, right: number, bottom: number, isExtending: boolean) {
+        const { x, y, width, height } = this.projection;
+        selectSources(this.nodes.filter((node, i) => !this.active.isHidden(i) && this.drawer.getOpacity(node.id) === 1
+            && x[i] + width[i] / 2 >= left && x[i] - width[i] / 2 <= right
+            && y[i] + height[i] / 2 >= top && y[i] - height[i] / 2 <= bottom), isExtending);
+    }
+
     private listen(root: HTMLElement) {
         const { signal } = this.cleanup;
-        let pointer: { id: number; x: number; y: number; node: number; version: number; moved: boolean } | null = null;
+        let pointer: { id: number; x: number; y: number; node: number; version: number; moved: boolean; rectangleFrom: readonly [number, number] | null } | null = null;
+        const rectangle = document.createElement('div');
+        Object.assign(rectangle.style, {
+            position: 'absolute', display: 'none', zIndex: '2147483647', pointerEvents: 'none',
+            border: '1px solid var(--ui-accent)', background: 'color-mix(in srgb, var(--ui-accent) 20%, transparent)'
+        });
+        root.append(rectangle);
+        signal.addEventListener('abort', () => rectangle.remove());
+        const boundsTo = ([fromX, fromY]: readonly [number, number], x: number, y: number) =>
+            [Math.min(fromX, x), Math.min(fromY, y), Math.max(fromX, x), Math.max(fromY, y)] as const;
         const local = (event: MouseEvent) => {
             const box = root.getBoundingClientRect();
             return [event.clientX - box.left, event.clientY - box.top] as const;
@@ -535,12 +552,14 @@ export class ConceptGraph implements GraphHost {
             if (this.dragged) this.active.nodeReleased(this.dragged.index);
             this.dragged = null;
             pointer = null;
+            rectangle.style.display = 'none';
         };
 
         root.addEventListener('pointerdown', (event) => {
             if (!this.controlsEnabled || event.button !== 0 || (event.target as HTMLElement).closest('audio')) return;
             const [x, y] = local(event);
-            pointer = { id: event.pointerId, x, y, node: this.pick(x, y), version: this.version, moved: false };
+            const canSelect = event.shiftKey && !this.active.hasDepth && this.active.arePickable;
+            pointer = { id: event.pointerId, x, y, node: this.pick(x, y), version: this.version, moved: false, rectangleFrom: canSelect ? [x, y] : null };
             root.setPointerCapture(event.pointerId);
         }, { signal });
         root.addEventListener('pointermove', (event) => {
@@ -556,12 +575,18 @@ export class ConceptGraph implements GraphHost {
             pointer.moved = true;
             pointer.x = x;
             pointer.y = y;
-            if (pointer.node >= 0) this.dragNode(pointer.node, dx, dy);
+            if (pointer.rectangleFrom) {
+                const [left, top, right, bottom] = boundsTo(pointer.rectangleFrom, x, y);
+                Object.assign(rectangle.style, { display: 'block', left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px` });
+            }
+            else if (pointer.node >= 0) this.dragNode(pointer.node, dx, dy);
             else this.view.drag(dx, dy);
         }, { signal });
         root.addEventListener('pointerup', (event) => {
             const pressed = pointer;
             release();
+            if (pressed?.moved && pressed.rectangleFrom && pressed.version === this.version)
+                this.selectIn(...boundsTo(pressed.rectangleFrom, ...local(event)), event.ctrlKey);
             if (!pressed || pressed.moved) return;
             if (pressed.node >= 0 && pressed.version !== this.version) return; // the index is now of another node
             this.click(pressed.node, event, ...local(event));

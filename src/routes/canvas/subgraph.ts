@@ -86,10 +86,13 @@ export function showSubgraph(){
     if(start) fadeAround(start);
 }
 
+/** Returns whether a subgraph was shown. */
 export function hideSubgraph(){
+    const wasShown = shownStart !== undefined;
     nodeHTMLElementDrawer.resetOpacityOfEveryNode();
     conceptGraph.fadeLinksNotIn(null);
     shownStart = undefined;
+    return wasShown;
 }
 
 /** Changes the mode, and the subgraph already shown. */

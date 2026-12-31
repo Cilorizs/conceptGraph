@@ -11,6 +11,7 @@
     import { ConceptGraph } from './canvas/graph/ConceptGraph';
     import { graphHistory, redo, showConfiguration, undo } from './canvas/undo';
     import { conceptGraph, global, pendingModifStorer } from './global.svelte';
+    import { isKeyTaken } from './shortcuts';
 
     let { panelOpen = $bindable() } : { panelOpen : boolean } = $props();
 
@@ -22,7 +23,7 @@
     /** Place in `found` of the node shown. */
     let foundIndex = $state(0);
     let toUndo = $derived(graphHistory.done.at(-1)), toRedo = $derived(graphHistory.undone.at(-1));
-    let fileInput : HTMLInputElement;
+    let fileInput : HTMLInputElement, searchInput : HTMLInputElement;
     let status : "" | "saving" | "saved" | "failed" = $state("");
     let error = $state("");
 
@@ -74,6 +75,14 @@
     }
 
     const keepFocus = (event : MouseEvent) => event.preventDefault();
+
+    function handleWindowKey(event : KeyboardEvent){
+        if(event.altKey || isKeyTaken(event)) return;
+        const isControl = event.ctrlKey || event.metaKey;
+        if(isControl ? event.key.toLowerCase() !== 'f' || event.shiftKey : event.key !== '/') return;
+        event.preventDefault();
+        searchInput.select();
+    }
 
     function handleSearchKey(event : KeyboardEvent){
         if(event.key === 'Escape') (event.target as HTMLElement).blur(); // Tab may not leave the field
@@ -200,7 +209,7 @@
     }
 </script>
 
-<svelte:window onbeforeunload={warnBeforeLeaving}/>
+<svelte:window onbeforeunload={warnBeforeLeaving} onkeydown={handleWindowKey}/>
 <svelte:document onvisibilitychange={() => { if(document.hidden) saveAll(); }}/>
 
 <header class="ui-surface">
@@ -214,13 +223,13 @@
         <button class="ui-btn" title="Annuler{toUndo ? ` : ${toUndo.label}` : ''} (Ctrl+Z)" aria-label="Annuler" disabled={!toUndo} onclick={undo}>↶</button>
         <button class="ui-btn" title="Rétablir{toRedo ? ` : ${toRedo.label}` : ''} (Ctrl+Maj+Z)" aria-label="Rétablir" disabled={!toRedo} onclick={redo}>↷</button>
     </div>
-    <button class="ui-btn" title="Voir tout le graphe, ou tout le sous-graphe affiché" onclick={() => conceptGraph.showAll()}>Cadrer</button>
+    <button class="ui-btn" title="Voir tout le graphe, ou tout le sous-graphe affiché (C)" onclick={() => conceptGraph.showAll()}>Cadrer</button>
     {#if global.backLabel}
         <button class="ui-btn ui-btn-primary" title="Échap" onclick={() => conceptGraph.back()}>{global.backLabel}</button>
     {/if}
     <button class="ui-btn" disabled={!isSimulated} aria-pressed={global.isSimulationToggled && isSimulated} onclick={toggleSimulation}>Simulation</button>
     <div class="search">
-        <input type="search" class="ui-field" placeholder="Rechercher…" aria-label="Rechercher un nœud" bind:value={search} oninput={() => showFound(0)} onkeydown={handleSearchKey}/>
+        <input type="search" class="ui-field" placeholder="Rechercher…" title="Ctrl+F" aria-label="Rechercher un nœud" bind:this={searchInput} bind:value={search} oninput={() => showFound(0)} onkeydown={handleSearchKey}/>
         {#if search}
         <!-- The field keeps the focus, for the keyboard to go on from there. -->
         <div class="found" role="group" aria-label="Résultats">
@@ -238,6 +247,7 @@
     <input type="file" accept=".db,.sqlite,.sqlite3" hidden bind:this={fileInput} onchange={importFile}/>
     <button class="ui-btn" title="Ouvrir une base depuis cet ordinateur" onclick={() => fileInput.click()}>Importer</button>
     <button class={["ui-btn", { "ui-btn-primary" : !global.data.database.exported }]} title="Télécharger {global.data.database.fileName} sur cet ordinateur" onclick={exportFile}>Exporter</button>
+    <button class="ui-btn" title="Raccourcis (?)" aria-label="Raccourcis" onclick={() => global.showHelp = true}>?</button>
 </header>
 
 <style>

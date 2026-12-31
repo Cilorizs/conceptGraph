@@ -1,10 +1,11 @@
 <script lang="ts">
 import 'katex/dist/katex.min.css';
 import {onMount} from 'svelte';
-import {isTextField} from './graph/ConceptGraph';
+import {isKeyTaken} from '../shortcuts';
 import {makeLinks} from './links.ts';
 import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
+import {startEditing} from './nodeEditing.ts';
 import {clearSelection} from './nodeSelection.ts';
 import {allowExternalMedia} from './externalMedia.ts';
 import {global, conceptGraph, nodeHTMLElementDrawer} from '../global.svelte';
@@ -20,7 +21,7 @@ onMount(() => {
 
 function handleKeydown(event: KeyboardEvent) {
     if(global.showEditor) return;
-    if (isTextField(event.target)) return;
+    if (isKeyTaken(event)) return;
 
     const key = event.key.toLowerCase();
     if (event.ctrlKey || event.metaKey) {
@@ -30,7 +31,15 @@ function handleKeydown(event: KeyboardEvent) {
         else undo();
         return;
     }
-    if (event.key === 'Escape' && !clearSelection()) conceptGraph.back();
+    if (event.key === 'Escape' && !clearSelection() && !hideSubgraph()) conceptGraph.back();
+    // On a button or a slider, Enter is for it.
+    if (event.key === 'Enter' && !(event.target as HTMLElement).closest?.('button, input, summary') && global.selectedNode.sources.size === 1) {
+        event.preventDefault(); // the editor must not receive it
+        startEditing(global.selectedNode.sources.values().next().value!);
+        return;
+    }
+    if (event.key === '?') global.showHelp = true;
+    if (key === 'c') conceptGraph.showAll();
     if (key === 'l') makeLinks(global.selectedNode.sources, global.selectedNode.targets);
     // D may move the camera.
     if (event.key === 'Delete' || (key === 'd' && !conceptGraph.active.usesLetterKeys)) deleteSelectedNodes();

@@ -19,15 +19,18 @@ Il n'y a ni compte ni serveur de données. La base est un fichier SQLite de l'ut
 |---|---|
 | Sélectionner un nœud (source) | Clic ; Ctrl+clic pour en ajouter |
 | Sélectionner une cible | Maj+clic ; Ctrl+Maj+clic pour en ajouter |
-| Modifier un nœud | Clic sur le dernier nœud cliqué |
+| Sélectionner dans un rectangle, sauf en 3D | Maj+glisser ; Ctrl+Maj+glisser pour ajouter |
+| Modifier un nœud | `Entrée`, ou clic sur le dernier nœud cliqué |
 | Ajouter un nœud, relié aux sources | `+` |
 | Relier ou délier les sources et les cibles | `L` |
 | Supprimer les nœuds sélectionnés | `Suppr`, ou `D` hors de la 3D |
-| Montrer le sous-graphe du nœud, tout remontrer | `O`, `P` |
-| Voir tout le graphe, ou tout le sous-graphe affiché | Bouton « Cadrer » |
+| Montrer le sous-graphe du nœud, tout remontrer | `O`, `P` (ou `Échap`, sans rien de sélectionné) |
+| Voir tout le graphe, ou tout le sous-graphe affiché | `C` |
+| Rechercher | `Ctrl+F` ou `/` |
 | Annuler, rétablir | `Ctrl+Z`, `Ctrl+Maj+Z` ou `Ctrl+Y` |
 | Tout désélectionner | `Échap`, ou clic dans le vide |
-| Revenir en arrière dans une vue | `Échap`, sans rien de sélectionné |
+| Revenir en arrière dans une vue | `Échap`, sans sélection ni sous-graphe affiché |
+| Voir tous les raccourcis | `?` |
 
 Dans le Markdown, les formules s'écrivent entre `$` dans le texte et entre `$$` sur leur propre ligne.
 

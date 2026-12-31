@@ -6,6 +6,7 @@
     import { watchExternalMedia } from "./canvas/externalMedia";
     import Canvas from "./canvas/Canvas.svelte";
     import Editor from "./Editor.svelte";
+    import Help from "./Help.svelte";
     import Sidebar from "./Sidebar.svelte";
     import TopBar from "./TopBar.svelte";
 
@@ -29,3 +30,4 @@
     </div>
 </div>
 <Editor/>
+<Help/>
