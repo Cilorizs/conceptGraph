@@ -1,5 +1,5 @@
 import { buildAdjacency } from './communities';
-import { buildGroupTree, type GroupNode } from './groupTree';
+import { buildGroupTree, type GroupNode, type GroupOptions } from './groupTree';
 import { packBoxes, widenBoxes } from './packBoxes';
 
 export type Size = { width: number; height: number };
@@ -23,7 +23,7 @@ const GROUP_PADDING = 40;
 const GROUP_GAP = 40;
 /** Leaves room for a title when all the groups are on screen. */
 const MIN_GROUP_WIDTH = 1500;
-export const MIN_GROUP_HEIGHT = 420;
+const MIN_GROUP_HEIGHT = 420;
 /** Share of the height of a group taken by its title. */
 const HEADER_SHARE = 0.13;
 const MIN_HEADER = 380;
@@ -119,7 +119,7 @@ export class GroupLayout {
     private importance: (index: number) => number;
     private neighbors: number[][];
 
-    constructor(count: number, private ends: ArrayLike<number>, levels: number[]) {
+    constructor(count: number, private ends: ArrayLike<number>, levels: number[], options: GroupOptions) {
         this.neighbors = buildAdjacency(count, ends);
         this.groupOf = new Int32Array(count);
         const add = ({ hub, members, children }: GroupNode, parent: Group | null): Group => {
@@ -131,7 +131,7 @@ export class GroupLayout {
             return group;
         };
         this.importance = (index) => levels[index] * 1000 + this.neighbors[index].length;
-        this.roots = buildGroupTree(levels, ends).map((root) => add(root, null));
+        this.roots = buildGroupTree(levels, ends, options).map((root) => add(root, null));
     }
 
     /** Writes the position of every node, group by group, as x, y, z triplets. */

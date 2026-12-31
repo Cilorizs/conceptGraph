@@ -79,7 +79,14 @@ export const configurationDefinitions = {
         ]
     },
     levels: { label: 'Niveaux', table: 'Levels', axes: [], settings: display(16, 1.12) },
-    groups: { label: 'Groupes', table: 'Groups', axes: [], settings: display(16, 1.12) },
+    groups: {
+        label: 'Groupes', table: 'Groups', axes: [],
+        settings: [
+            { key: 'groupSize', label: 'Taille max', section: 'Groupes', default: 12, min: 4, max: 90 },
+            { key: 'groupDepth', label: 'Étages max', section: 'Groupes', default: 6, min: 1, max: 12 },
+            ...display(16, 1.12)
+        ]
+    },
     tree: {
         label: 'Arbre', table: 'Tree', axes: [],
         settings: [{ key: 'depth', label: 'Niveaux', section: 'Affichage', default: 2, min: 1, max: 4 }, ...display(16, 1.12)]

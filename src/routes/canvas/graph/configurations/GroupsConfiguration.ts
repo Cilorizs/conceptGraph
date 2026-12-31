@@ -1,14 +1,14 @@
 import type { CardSize } from '../cardMetrics';
 import type { GraphCamera } from '../cameras';
 import { GroupLayer } from '../GroupLayer';
-import { GroupLayout, MIN_GROUP_HEIGHT, type Box, type Group } from '../groupLayout';
+import { GroupLayout, type Box, type Group } from '../groupLayout';
 import { ArrangedConfiguration } from './ArrangedConfiguration';
 import type { GraphHost } from './Configuration';
 
 /** Below this height the cards cannot be aimed at: the title of the groups replaces them. */
 const MIN_CLICKABLE_HEIGHT = 6;
-/** Height in pixels of the smallest group from which the subgroups can be read, and appear. */
-const MIN_SUBGROUP_HEIGHT = 14;
+/** Height in pixels of the subgroups from which most of them can be read: they appear. */
+const MIN_SUBGROUP_HEIGHT = 32;
 
 /**
  * Groups of closely linked nodes, divided into subgroups that appear when zooming. A click on a node rearranges its neighborhood around it.
@@ -20,6 +20,8 @@ export class GroupsConfiguration extends ArrangedConfiguration {
     /** Node in the middle of the view, with everything shown around it. */
     private focusedId?: number;
     private shown: Set<number> | null = null;
+    /** Groups the nodes again before the next frame. */
+    private groupingDirty = false;
     private focusBox: Box = { x: 0, y: 0, width: 1, height: 1 };
 
     attach(graph: GraphHost, overlay: HTMLElement) {
@@ -37,9 +39,23 @@ export class GroupsConfiguration extends ArrangedConfiguration {
 
     graphChanged() {
         const { nodes, ends, levels } = this.graph;
-        this.layout = new GroupLayout(nodes.length, ends, levels);
+        this.layout = new GroupLayout(nodes.length, ends, levels, { maxMembers: this.settings.groupSize, maxDepth: this.settings.groupDepth });
         this.layer!.setGroups(this.layout.groups, (group) => this.nameOf(group));
         this.arrange();
+    }
+
+    settingChanged(key: string) {
+        if (key === 'groupSize' || key === 'groupDepth') this.groupingDirty = true;
+        else super.settingChanged(key);
+    }
+
+    beforeFrame() {
+        if (this.groupingDirty) {
+            this.groupingDirty = false;
+            this.graphChanged();
+            if (!this.shown) this.graph.fitView(); // the groups are elsewhere now
+        }
+        super.beforeFrame();
     }
 
     cardMeasured(before: CardSize, after: CardSize) {
@@ -104,13 +120,20 @@ export class GroupsConfiguration extends ArrangedConfiguration {
 
     /** Shows a group, from close enough to see what it contains. */
     private open(group: Group) {
-        const zoom = group.children.length ? MIN_SUBGROUP_HEIGHT / MIN_GROUP_HEIGHT : (1.3 * MIN_CLICKABLE_HEIGHT) / this.settings.nodeSize;
+        const zoom = this.openingZoom(group);
         if (this.zoomFor(group) > zoom) this.showBox(group);
         else this.camera.moveTo(group.x, group.y, zoom * 1.01);
     }
 
+    /** Zoom from which a group shows what it contains. */
+    private openingZoom({ children }: Group) {
+        if (!children.length) return (1.3 * MIN_CLICKABLE_HEIGHT) / this.settings.nodeSize;
+        const heights = children.map((child) => child.height).sort((a, b) => a - b);
+        return MIN_SUBGROUP_HEIGHT / heights[heights.length >> 1];
+    }
+
     private isClosed(group: Group) {
-        return this.areNodesHidden && (!group.children.length || MIN_GROUP_HEIGHT * this.camera.pixelScale() < MIN_SUBGROUP_HEIGHT);
+        return this.areNodesHidden && (!group.children.length || this.camera.pixelScale() < this.openingZoom(group));
     }
 
     protected arrange() {

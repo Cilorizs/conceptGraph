@@ -8,15 +8,24 @@ export type GroupNode = {
     children: GroupNode[];
 };
 
-/** A group with more nodes is divided. */
-const MAX_UNDIVIDED = 30;
+export type GroupOptions = {
+    /** A group with more nodes is divided. */
+    maxMembers: number;
+    /** How many groups can be inside each other. */
+    maxDepth: number;
+};
+
+/** More groups side by side are gathered into larger ones. */
+const MAX_SIBLINGS = 7;
 /** A smaller group is not worth a frame: it joins the one it is the most linked to. */
-const MIN_MEMBERS = 5;
-const MAX_DEPTH = 4;
+const minMembersFor = (maxMembers: number) => Math.min(5, Math.max(2, Math.ceil(maxMembers / 4)));
+
+/** A group before it has a name. */
+type Part = { members: number[]; children: Part[]; isIsolated?: boolean };
 
 /** Divides the graph into groups of closely linked nodes, and these into subgroups. */
-export function buildGroupTree(levels: number[], ends: ArrayLike<number>): GroupNode[] {
-    const count = levels.length;
+export function buildGroupTree(levels: number[], ends: ArrayLike<number>, { maxMembers, maxDepth }: GroupOptions): GroupNode[] {
+    const count = levels.length, minMembers = minMembersFor(maxMembers);
     const neighbors = buildAdjacency(count, ends);
     // The most general node stands for the group.
     const importance = (index: number) => levels[index] * 1000 + neighbors[index].length;
@@ -32,9 +41,9 @@ export function buildGroupTree(levels: number[], ends: ArrayLike<number>): Group
         parts.forEach((part, p) => part.forEach((index) => (partOf[index] = p)));
 
         const isolated: number[] = [];
-        for (const small of parts.filter((part) => part.length < MIN_MEMBERS).sort((a, b) => a.length - b.length)) {
+        for (const small of parts.filter((part) => part.length < minMembers).sort((a, b) => a.length - b.length)) {
             const p = partOf[small[0]];
-            if (parts[p].length >= MIN_MEMBERS) continue; // others joined it
+            if (parts[p].length >= minMembers) continue; // others joined it
             const links = new Map<number, number>();
             for (const index of parts[p]) for (const other of neighbors[index])
                 if (local.has(other) && partOf[other] !== p && partOf[other] >= 0) links.set(partOf[other], (links.get(partOf[other]) ?? 0) + 1);
@@ -47,20 +56,39 @@ export function buildGroupTree(levels: number[], ends: ArrayLike<number>): Group
         return { parts: parts.filter((part) => part.length), isolated };
     };
 
-    const build = (members: number[], depth: number, usedNames: Set<number>): GroupNode => {
-        // A subgroup does not repeat the name of the group around it.
-        const candidates = members.filter((index) => !usedNames.has(index));
-        const hub = (candidates.length ? candidates : members).reduce((best, index) => (importance(index) > importance(best) ? index : best));
-        return { hub, members, children: depth < MAX_DEPTH && members.length > MAX_UNDIVIDED ? split(members, depth + 1, new Set([...usedNames, hub])) : [] };
+    /** Gathers the parts that are closely linked, until there are few enough to be seen at once. */
+    const gather = (parts: Part[]): Part[] => {
+        while (parts.length > MAX_SIBLINGS) {
+            parts.forEach((part, p) => part.members.forEach((index) => (partOf[index] = p)));
+            const partEnds: number[] = [];
+            for (const { members } of parts) for (const index of members) for (const other of neighbors[index])
+                if (index < other && partOf[other] >= 0 && partOf[index] !== partOf[other]) partEnds.push(partOf[index], partOf[other]);
+            for (const { members } of parts) for (const index of members) partOf[index] = -1;
+            const themes = findCommunities(parts.length, partEnds);
+            if (themes.length < 2 || themes.length === parts.length) break;
+            parts = themes.map((theme) => theme.length === 1 ? parts[theme[0]]
+                : { members: theme.flatMap((p) => parts[p].members), children: theme.map((p) => parts[p]) });
+        }
+        return parts;
     };
 
-    const split = (members: number[], depth: number, usedNames: Set<number>): GroupNode[] => {
+    const split = (members: number[], isWhole = false): Part[] => {
         const { parts, isolated } = divide(members);
-        if (parts.length + (isolated.length ? 1 : 0) < 2 && depth > 1) return [];
-        const groups = parts.map((part) => build(part, depth, usedNames));
-        if (isolated.length) groups.push({ hub: -1, members: isolated, children: [] });
+        if (parts.length + (isolated.length ? 1 : 0) < 2 && !isWhole) return [];
+        const groups = gather(parts.map((part) => ({ members: part, children: part.length > maxMembers ? split(part) : [] })));
+        if (isolated.length) groups.push({ members: isolated, children: [], isIsolated: true });
         return groups;
     };
 
-    return split([...levels.keys()], 1, new Set());
+    /** Gives a name to the groups, down to the deepest allowed. */
+    const name = ({ members, children, isIsolated }: Part, depth: number, usedNames: Set<number>): GroupNode => {
+        if (isIsolated) return { hub: -1, members, children: [] };
+        // A subgroup does not repeat the name of the group around it.
+        const candidates = members.filter((index) => !usedNames.has(index));
+        const hub = (candidates.length ? candidates : members).reduce((best, index) => (importance(index) > importance(best) ? index : best));
+        const names = new Set([...usedNames, hub]);
+        return { hub, members, children: depth < maxDepth ? children.map((child) => name(child, depth + 1, names)) : [] };
+    };
+
+    return split([...levels.keys()], true).map((part) => name(part, 1, new Set()));
 }

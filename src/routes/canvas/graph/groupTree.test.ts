@@ -17,10 +17,11 @@ for (let g = 0; g < 8; g++)
         if (!part && g) link(first, first - 40);
     }
 levels.push(3); // linked to nothing
+const options = { maxMembers: 12, maxDepth: 6 };
 const flatten = (groups: GroupNode[]): GroupNode[] => groups.flatMap((group) => [group, ...flatten(group.children)]);
 
 test('the subgroups share the nodes of their group, under another name', () => {
-    const tree = buildGroupTree(levels, ends);
+    const tree = buildGroupTree(levels, ends, options);
     expect(tree.flatMap((group) => group.members).sort((a, b) => a - b)).toEqual([...levels.keys()]);
     const all = flatten(tree);
     expect(all.some((group) => group.children.length > 1)).toBe(true);
@@ -30,11 +31,11 @@ test('the subgroups share the nodes of their group, under another name', () => {
         expect(children.map((child) => child.hub)).not.toContain(hub);
     }
     expect(tree.at(-1)).toEqual({ hub: -1, members: [levels.length - 1], children: [] });
-    expect(buildGroupTree([], [])).toEqual([]);
+    expect(buildGroupTree([], [], options)).toEqual([]);
 });
 
 test('every group is inside its parent, under the title, and overlaps no other', () => {
-    const layout = new GroupLayout(levels.length, ends, levels);
+    const layout = new GroupLayout(levels.length, ends, levels, options);
     const positions = new Float32Array(3 * levels.length);
     layout.overview(levels.map(() => ({ width: 120, height: 20 })), positions);
     const sides = ({ x, y, width, height }: Group) => ({ left: x - width / 2, right: x + width / 2, top: y - height / 2, bottom: y + height / 2 });
@@ -55,4 +56,15 @@ test('every group is inside its parent, under the title, and overlaps no other',
         expect(layout.groups[layout.groupOf[i]].children).toEqual([]);
         expect(positions[3 * i] > box.left && positions[3 * i] < box.right && positions[3 * i + 1] > box.top && positions[3 * i + 1] < box.bottom).toBe(true);
     });
+});
+
+test('gathers many groups into fewer, and follows the size and the depth asked', () => {
+    const depthOf = (groups: GroupNode[]): number => groups.length ? 1 + Math.max(...groups.map((group) => depthOf(group.children))) : 0;
+    const tree = buildGroupTree(levels, ends, options);
+    // The eight groups of the ring, and the node alone.
+    expect(tree.length).toBeLessThan(8);
+    expect(depthOf(tree)).toBe(3);
+    expect(Math.max(...flatten(tree).filter((group) => !group.children.length).map((group) => group.members.length))).toBeLessThanOrEqual(12);
+    expect(depthOf(buildGroupTree(levels, ends, { ...options, maxDepth: 2 }))).toBe(2);
+    expect(depthOf(buildGroupTree(levels, ends, { maxMembers: 60, maxDepth: 6 }))).toBe(2);
 });

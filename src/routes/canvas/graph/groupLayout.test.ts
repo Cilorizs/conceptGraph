@@ -19,7 +19,7 @@ test('groups the nodes that are linked together', () => {
 });
 
 test('lays out every group without overlap, named after its highest node', () => {
-    const layout = new GroupLayout(7, ends, levels);
+    const layout = new GroupLayout(7, ends, levels, { maxMembers: 30, maxDepth: 4 });
     const positions = new Float32Array(21).fill(NaN);
     layout.overview(sizes, positions);
     expect(layout.groups.map((group) => group.hub)).toContain(5);
@@ -28,7 +28,7 @@ test('lays out every group without overlap, named after its highest node', () =>
 });
 
 test('focuses on a node: it stays in place, with its neighborhood around it', () => {
-    const layout = new GroupLayout(7, ends, levels);
+    const layout = new GroupLayout(7, ends, levels, { maxMembers: 30, maxDepth: 4 });
     const positions = new Float32Array(21);
     layout.overview(sizes, positions);
     const before = positions.slice(6, 8);
@@ -39,7 +39,7 @@ test('focuses on a node: it stays in place, with its neighborhood around it', ()
 });
 
 test('shows fewer levels of neighbors when they do not fit, but always the direct ones', () => {
-    const layout = new GroupLayout(7, ends, levels);
+    const layout = new GroupLayout(7, ends, levels, { maxMembers: 30, maxDepth: 4 });
     const positions = new Float32Array(21);
     layout.overview(sizes, positions);
     expect([...layout.focus(0, sizes, positions, () => false).shown].sort()).toEqual([0, 1, 2]);

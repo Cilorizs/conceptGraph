@@ -2,7 +2,7 @@ import type { Box, Group } from './groupLayout';
 
 const MIN_FONT_SIZE = 10;
 /** The deeper the group, the lighter. */
-const CLOSED_COLORS = ['#2d3036', '#3b4049', '#4a505b'];
+const CLOSED_COLORS = ['#2d3036', '#3b4049', '#4a505b', '#59606d', '#68707f'];
 
 /** Frames and titles of the groups and of their subgroups. The titles keep a readable size at any zoom. */
 export class GroupLayer {
