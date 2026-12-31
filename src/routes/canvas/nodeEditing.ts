@@ -27,6 +27,8 @@ export function updateEditedNodeData(data : string){
     conceptGraph.updateNode(node);
 }
 
+export const MAX_LEVEL = 12;
+
 function updateNodeLvl(node : Node, lvl : number){
     node.lvl = lvl;
     pendingModifStorer.modifyNode(node)
@@ -36,4 +38,12 @@ function updateNodeLvl(node : Node, lvl : number){
 export function updateSelectedNodesLvl(lvl : number){
     for(const node of global.selectedNode.sources)
         updateNodeLvl(node, lvl);
+}
+
+/** Moves each selected node up or down from its own level, unlike `updateSelectedNodesLvl` which gives them all the same. */
+export function shiftSelectedNodesLvl(step : number){
+    for(const node of global.selectedNode.sources){
+        const lvl = node.lvl ?? 1, shifted = Math.min(MAX_LEVEL, Math.max(0, lvl + step));
+        if(shifted !== lvl) updateNodeLvl(node, shifted);
+    }
 }

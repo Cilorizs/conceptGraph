@@ -17,7 +17,7 @@
 </label>
 
 <style>
-    .row { display: grid; grid-template-columns: 84px minmax(0, 1fr) 42px; align-items: center; gap: 6px; min-height: 24px; }
+    .row { display: grid; grid-template-columns: var(--slider-label, 84px) minmax(0, 1fr) var(--slider-value, 42px); align-items: center; gap: 6px; min-height: 24px; }
     .disabled { opacity: 0.5; }
     input { width: 100%; accent-color: var(--ui-accent); }
     output { text-align: right; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
