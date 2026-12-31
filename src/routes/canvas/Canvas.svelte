@@ -101,8 +101,7 @@ function showExternalMedia() {
     <p class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-center" style="color: var(--graph-ink)">Base vide : importez un fichier .db, ou appuyez sur + pour ajouter un nœud.</p>
     {/if}
     {#if global.isMediaBlocked}
-    <!-- The graph must not take the click. -->
-    <div class="media ui-surface" role="status" onpointerdown={(event) => event.stopPropagation()}>
+    <div class="media ui-surface" role="status">
         <span>Cette base veut charger des médias d'autres sites, qui sauraient que vous l'ouvrez.</span>
         <button class="ui-btn" onclick={showExternalMedia}>Charger</button>
         <button class="ui-btn" onclick={() => global.isMediaBlocked = false}>Ignorer</button>

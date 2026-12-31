@@ -569,7 +569,9 @@ export class ConceptGraph implements GraphHost {
         };
 
         root.addEventListener('pointerdown', (event) => {
-            if (!this.controlsEnabled || event.button !== 0 || (event.target as HTMLElement).closest('audio')) return;
+            if (!this.controlsEnabled || event.button !== 0) return;
+            // The graph would take their click. A handler of Svelte on them could not prevent it: it is only called after this one.
+            if ((event.target as HTMLElement).closest('audio, .media')) return;
             const [x, y] = local(event);
             const canSelect = event.shiftKey && !this.active.hasDepth && this.active.arePickable;
             pointer = { id: event.pointerId, x, y, node: this.pick(x, y), version: this.version, moved: false, rectangleFrom: canSelect ? [x, y] : null };
