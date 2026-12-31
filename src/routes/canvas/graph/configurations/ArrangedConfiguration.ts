@@ -4,8 +4,6 @@ import type { CardSize } from '../cardMetrics';
 import type { Box, Size } from '../groupLayout';
 import { Configuration } from './Configuration';
 
-/** Height of a line of text in a node, before scaling: 1.5 x 100px, plus the padding and a border. */
-const LINE_HEIGHT = 180;
 const LINK_WIDTH = 1.5;
 const MAX_ZOOM = 1.8;
 
@@ -33,8 +31,6 @@ export abstract class ArrangedConfiguration extends Configuration {
         this.arrange();
     }
 
-    /** The text keeps its size, and the card grows with the number of lines. */
-    cardHeight(level: number, size: CardSize) { return (super.cardHeight(level, size) * size.height) / LINE_HEIGHT; }
     linkWidth() { return LINK_WIDTH; }
 
     /** Whether the estimated size of a card was too wrong to keep the layout. */

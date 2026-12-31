@@ -12,6 +12,13 @@ export type CardStyle = {
 };
 export type CardSize = { width: number; height: number };
 
+/** Height of a card with one line of text, before scaling: 1.5 x 100px, plus the padding and a border. */
+export const LINE_CARD_HEIGHT = 180;
+/** Size of the text of a card, before scaling. */
+export const TEXT_SIZE = 100;
+/** The text is reduced for a long word to fit, but not below this share of its size: the word is then cut. */
+export const MIN_TEXT_SHARE = 0.5;
+
 /** World width of a link. It grows with the lowest level of its two nodes, as fast as the nodes do. */
 export function linkWidth(sourceLvl: number, targetLvl: number) {
     return 10 * Math.pow(1.6, Math.min(sourceLvl, targetLvl) - 5);
@@ -23,25 +30,40 @@ export function parseColor(color: string): [number, number, number, number] {
     return [r / 255, g / 255, b / 255, a];
 }
 
+/** Lines and width of a text whose words go to the next line when they do not fit. */
+function wrap(text: string, width: number, measureText: (text: string) => number) {
+    const space = measureText(' ');
+    let lines = 1, used = 0, longest = 0;
+    for (const word of text.split(/\s+/)) {
+        const length = measureText(word);
+        if (used && used + space + length > width) {
+            lines++;
+            used = length;
+        } else used += (used ? space : 0) + length;
+        longest = Math.max(longest, used);
+    }
+    // As in CSS, a text on several lines takes all the width.
+    return { lines, width: lines > 1 ? width : Math.min(width, longest) };
+}
+
 /**
  * Approximates the size of a node without building its HTML. The exact size replaces
  * it once the node has been displayed.
  */
 export function estimateCardSize(node: Pick<Node, 'type' | 'data'>, style: CardStyle, measureText: (text: string) => number): CardSize {
+    const { minWidth, maxWidth } = style;
     const frame = 2 * (style.padding + style.borderWidth);
-    const contentMax = style.maxWidth - frame;
-    if (node.type === 'img' || node.type === 'audio') return { width: 600, height: 300 };
+    if (node.type === 'img') return { width: maxWidth, height: maxWidth / 2 };
+    if (node.type === 'audio') return { width: maxWidth, height: style.lineHeight + frame };
 
     let text = node.data ?? '';
     // LaTeX commands are far longer than what they draw.
     if (node.type !== 'text') text = text.replace(/\\[a-zA-Z]+/g, 'x').replace(/[#*_`${}^\\]/g, '');
-    const lines = node.type === 'text' ? [text.replace(/\s+/g, ' ')] : text.split('\n').filter((line) => line.trim());
-
-    let width = 0, rows = 0;
-    for (const line of lines) {
-        const lineWidth = measureText(line);
-        width = Math.max(width, Math.min(contentMax, lineWidth));
-        rows += Math.max(1, Math.ceil(lineWidth / contentMax));
-    }
-    return { width: Math.max(style.minWidth, width + frame), height: Math.max(1, rows) * style.lineHeight + frame };
+    const paragraphs = node.type === 'text' ? [text] : text.split('\n').filter((line) => line.trim());
+    const wrapped = paragraphs.map((line) => wrap(line.trim(), maxWidth - frame, measureText));
+    const rows = wrapped.reduce((total, { lines }) => total + lines, 0);
+    return {
+        width: Math.max(minWidth, ...wrapped.map(({ width }) => width + frame)),
+        height: Math.max(1, rows) * style.lineHeight + frame
+    };
 }

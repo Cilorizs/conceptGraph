@@ -1,5 +1,5 @@
 import type * as Three from 'three';
-import { configurationIds, isConfigurationId, MAX_LABELS_KEY, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
+import { configurationIds, isConfigurationId, MAX_LABELS_KEY, MAX_WIDTH_KEY, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
 import type { Class, Link, Node } from '$lib/db/schema';
 import { onNodeClickEvent } from '../eventDispacher.ts';
 import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
@@ -58,6 +58,8 @@ export class ConceptGraph implements GraphHost {
     private scene!: GraphScene;
     private view!: GraphCamera;
     private text: CanvasRenderingContext2D | null = null;
+    /** Of the words already measured, by font. */
+    private textWidths = new Map<string, number>();
 
     private data!: GraphData;
     private links: Link[] = [];
@@ -143,7 +145,14 @@ export class ConceptGraph implements GraphHost {
     public setSetting(key: string, value: number) {
         this.active.settings[key] = value;
         if (key === MAX_LABELS_KEY) this.redraw = true; // changes nothing in the layout
-        else if (this.root) this.active.settingChanged(key);
+        else if (this.root) {
+            if (key === MAX_WIDTH_KEY) {
+                this.labels.setMaxWidth(value);
+                this.labels.invalidate(null);
+                this.sizes = [];
+            }
+            this.active.settingChanged(key);
+        }
         this.onSettingChange(this.active.id, key, value);
     }
 
@@ -259,10 +268,18 @@ export class ConceptGraph implements GraphHost {
 
     public sizeOf(index: number): CardSize {
         const style = this.labels.getStyle(this.drawer.getClassName(this.nodes[index]));
-        return this.sizes[index] ??= estimateCardSize(this.nodes[index], style, (text) => {
-            this.text!.font = style.font;
-            return this.text!.measureText(text).width;
-        });
+        return this.sizes[index] ??= estimateCardSize(this.nodes[index], style, (text) => this.measureText(text, style.font));
+    }
+
+    private measureText(text: string, font: string) {
+        const key = `${font} ${text}`;
+        let width = this.textWidths.get(key);
+        if (width === undefined) {
+            this.text!.font = font;
+            width = this.text!.measureText(text).width;
+            this.textWidths.set(key, width);
+        }
+        return width;
     }
 
     public move(atOnce = false) {
@@ -292,6 +309,7 @@ export class ConceptGraph implements GraphHost {
         this.view.enabled = this.controlsEnabled;
         this.resize();
         active.attach(this, this.overlay!);
+        this.labels.setMaxWidth(active.settings[MAX_WIDTH_KEY]);
         this.indexes.clear(); // start from the positions of this configuration
         this.update(this.data);
         this.move(true);
@@ -337,7 +355,7 @@ export class ConceptGraph implements GraphHost {
 
         this.project();
         let toggled = false;
-        const waiting = this.labels.update(this.nodes, this.projection, this.width, this.height, this.active.textDistance, this.active.settings[MAX_LABELS_KEY], (index, size) => {
+        const waiting = this.labels.update(this.nodes, this.sizes, this.projection, this.width, this.height, this.active.textDistance, this.active.settings[MAX_LABELS_KEY], (index, size) => {
             this.active.cardMeasured(this.sizes[index], size);
             this.sizes[index] = size;
             this.dirtyCards.add(index);

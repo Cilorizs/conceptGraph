@@ -1,9 +1,9 @@
 import type { Node } from '$lib/db/schema';
 import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
 import type { CardSize, CardStyle } from './cardMetrics';
-import { parseColor } from './cardMetrics';
+import { LINE_CARD_HEIGHT, MIN_TEXT_SHARE, parseColor, TEXT_SIZE } from './cardMetrics';
 
-/** Below this height in pixels, the text of a node is only noise. Above it, the closest nodes come first. */
+/** Below this height in pixels, a line of text is only noise. Above it, the closest nodes come first. */
 const MIN_READABLE_HEIGHT = 4;
 const BUILD_BUDGET_MS = 5;
 
@@ -38,6 +38,9 @@ export class LabelLayer {
             this.onResize();
         }, true);
     }
+
+    /** Everything already measured must then be invalidated. */
+    setMaxWidth(width: number) { this.element.style.setProperty('--node-max-width', `${width}px`); }
 
     isShown(index: number) { return this.shown.has(index); }
 
@@ -83,11 +86,11 @@ export class LabelLayer {
      * `onMeasured` receives the exact size of the nodes displayed for the first time,
      * `onToggled` the nodes whose HTML appears or disappears.
      */
-    update(nodes: Node[], p: Projection, viewWidth: number, viewHeight: number, maxDepth: number, maxLabels: number,
+    update(nodes: Node[], sizes: CardSize[], p: Projection, viewWidth: number, viewHeight: number, maxDepth: number, maxLabels: number,
         onMeasured: (index: number, size: CardSize) => void, onToggled: (index: number) => void): boolean {
         const readable: number[] = [];
         for (let i = 0; i < nodes.length; i++) {
-            if (p.height[i] < MIN_READABLE_HEIGHT || p.depth[i] <= 0 || p.depth[i] > maxDepth) continue;
+            if ((p.height[i] * LINE_CARD_HEIGHT) / sizes[i].height < MIN_READABLE_HEIGHT || p.depth[i] <= 0 || p.depth[i] > maxDepth) continue;
             if (Math.abs(p.x[i] - viewWidth / 2) > (viewWidth + p.width[i]) / 2) continue;
             if (Math.abs(p.y[i] - viewHeight / 2) > (viewHeight + p.height[i]) / 2) continue;
             readable.push(i);
@@ -118,9 +121,10 @@ export class LabelLayer {
             onToggled(index);
         }
 
+        const unmeasured = [...this.shown].filter(([, element]) => !this.naturalSizes.has(element));
+        this.fitText(unmeasured.map(([, element]) => element));
         // Every read happens before the writes below: the browser computes the layout once.
-        for (const [index, element] of this.shown) {
-            if (this.naturalSizes.has(element)) continue;
+        for (const [index, element] of unmeasured) {
             const size = { width: element.offsetWidth, height: Math.max(1, element.offsetHeight) };
             this.naturalSizes.set(element, size);
             onMeasured(index, size);
@@ -134,5 +138,27 @@ export class LabelLayer {
             element.style.transform = `translate(${p.x[index]}px, ${p.y[index]}px) translate(-50%, -50%) scale(${scale})`;
         });
         return waiting;
+    }
+
+    /** Reduces the text of the nodes where a word or a formula is wider than the card. */
+    private fitText(elements: HTMLElement[]) {
+        for (const { style } of elements) style.fontSize = style.overflowWrap = '';
+        let wide = elements.map((element) => ({ element, share: 1 }));
+        // Twice: the second time the longest words are cut, and only a formula may still be too wide.
+        for (const isLast of [false, true]) {
+            wide = wide.flatMap(({ element, share }) => {
+                const { clientWidth, scrollWidth } = element;
+                // The padding is not reduced with the text.
+                return scrollWidth > clientWidth ? [{ element, share: (share * 0.97 * clientWidth) / scrollWidth }] : [];
+            });
+            for (const item of wide) {
+                const { style } = item.element;
+                if (!isLast && item.share < MIN_TEXT_SHARE) {
+                    item.share = MIN_TEXT_SHARE;
+                    style.overflowWrap = 'anywhere';
+                }
+                style.fontSize = `${TEXT_SIZE * item.share}px`;
+            }
+        }
     }
 }

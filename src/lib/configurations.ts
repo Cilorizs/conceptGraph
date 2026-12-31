@@ -28,10 +28,13 @@ export type ConfigurationDefinition = {
 
 /** How many texts are displayed at once, at most. Every configuration has this setting. */
 export const MAX_LABELS_KEY = 'maxLabels';
+/** Width of a node from which its text goes to the next line, before scaling: the text is 100 high. Every configuration has it too. */
+export const MAX_WIDTH_KEY = 'maxWidth';
 
 const display = (nodeSize: number, levelMultiplier: number): SettingDefinition[] => [
     { key: 'nodeSize', label: 'Taille', section: 'Affichage', default: nodeSize, min: 4, max: 40 },
     { key: 'levelMultiplier', label: 'Par niveau', section: 'Affichage', default: levelMultiplier, min: 1, max: 2.5, step: 0.05, format: 'multiplier' },
+    { key: MAX_WIDTH_KEY, label: 'Largeur max', section: 'Affichage', default: 1000, min: 300, max: 3000, step: 50 },
     { key: MAX_LABELS_KEY, label: 'Textes max', section: 'Affichage', default: 300, min: 0, max: 1000, step: 50 }
 ];
 

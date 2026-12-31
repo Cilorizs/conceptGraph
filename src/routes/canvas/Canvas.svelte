@@ -51,19 +51,20 @@ function handleKeydown(event: KeyboardEvent) {
         left: 0;
         top: 0;
         contain: layout style;
+        /* As wide as its text, up to a limit that is the same for all the nodes of a level. */
         width: max-content;
-        min-width: 100px; 
-        min-height: 30px; 
-        max-width: 2500px;
+        min-width: 100px;
+        max-width: var(--node-max-width);
         font-size: 100px;
         font-weight: 500;
-        h1{font-size: 150px}
+        h1 { font-size: 1.5em; }
+        > audio { width: 900px; max-width: 100%; }
         flex-shrink: 0;
         background-color: rgb(255,255,255);
         user-select: none;
     }
 
-    .text {
+    .text, .md > p:only-child {
         text-align: center;
     }
 

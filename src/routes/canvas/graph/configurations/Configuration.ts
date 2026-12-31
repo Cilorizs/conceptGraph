@@ -2,7 +2,7 @@ import type * as Three from 'three';
 import { getDefinition, pickSettings, type ConfigurationDefinition, type ConfigurationId, type SavedConfiguration, type SavedPosition, type Settings } from '$lib/configurations';
 import type { Node } from '$lib/db/schema';
 import type { GraphCamera, Vec3 } from '../cameras';
-import { linkWidth, type CardSize } from '../cardMetrics';
+import { LINE_CARD_HEIGHT, linkWidth, type CardSize } from '../cardMetrics';
 
 /** What a configuration may use of the graph it is attached to. */
 export interface GraphHost {
@@ -72,9 +72,9 @@ export abstract class Configuration {
     /** Called after the camera or the nodes moved. */
     drawOverlay() {}
 
-    /** Height of a card in the world. */
-    cardHeight(level: number, _size: CardSize) {
-        return this.settings.nodeSize * Math.pow(this.settings.levelMultiplier, level);
+    /** Height of a card in the world. Its scale, hence its largest width, only depends on the level: the height follows the text. */
+    cardHeight(level: number, size: CardSize) {
+        return (this.settings.nodeSize * Math.pow(this.settings.levelMultiplier, level) * size.height) / LINE_CARD_HEIGHT;
     }
     linkWidth(sourceLevel: number, targetLevel: number) { return linkWidth(sourceLevel, targetLevel); }
     linkOpacity(_source: number, _target: number) { return 0.4; }

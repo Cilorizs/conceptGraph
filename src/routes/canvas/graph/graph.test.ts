@@ -15,10 +15,14 @@ test('parses computed colors', () => {
     expect(parseColor('rgba(0, 0, 0, 0.5)')).toEqual([0, 0, 0, 0.5]);
 });
 
-test('estimates the size of a card', () => {
-    expect(estimateCardSize({ type: 'text', data: '' }, style, measure)).toEqual({ width: 100, height: 180 });
-    expect(estimateCardSize({ type: 'text', data: 'a'.repeat(20) }, style, measure)).toEqual({ width: 230, height: 180 });
-    expect(estimateCardSize({ type: 'text', data: 'a'.repeat(120) }, style, measure)).toEqual({ width: 530, height: 480 });
+test('a card is as wide as its text, up to a limit from which its height follows', () => {
+    const estimate = (data: string, type: 'text' | 'md' = 'text') => estimateCardSize({ type, data }, style, measure);
+    expect(estimate('')).toEqual({ width: 100, height: 180 });
+    expect(estimate('a'.repeat(20))).toEqual({ width: 230, height: 180 });
+    // 50 characters fit in a line. A longer word is not cut: the text gets smaller.
+    expect(estimate('a'.repeat(60))).toEqual({ width: 530, height: 180 });
+    expect(estimate(Array(6).fill('a'.repeat(20)).join(' '))).toEqual({ width: 530, height: 480 });
+    expect(estimate('one\n\nthree', 'md')).toEqual({ width: 100, height: 330 });
 });
 
 test('frames the bulk of the graph, not its outliers', () => {

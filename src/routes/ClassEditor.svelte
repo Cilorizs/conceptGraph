@@ -116,5 +116,5 @@
         border-radius: 6px;
         background: repeating-linear-gradient(120deg, rgb(64, 64, 64) 0 22px, rgb(150, 150, 150) 22px 24px);
     }
-    .card { zoom: 0.35; padding: 10px; min-width: 100px; border-radius: 20px; font-size: 100px; font-weight: 500; line-height: 1.5; white-space: nowrap; }
+    .card { zoom: 0.35; padding: 10px; min-width: 100px; max-width: 1000px; border-radius: 20px; font-size: 100px; font-weight: 500; line-height: 1.5; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
