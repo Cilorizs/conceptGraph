@@ -34,7 +34,8 @@ jobs:
 
   publish:
     needs: build
-    if: github.ref == 'refs/heads/master'
+    # A free account only has GitHub Pages for public repositories.
+    if: github.ref == 'refs/heads/master' && !github.event.repository.private
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

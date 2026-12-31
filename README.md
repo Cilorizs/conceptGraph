@@ -41,7 +41,7 @@ bun run build    # version à publier
 
 Le site construit, dans `build`, n'est fait que de fichiers : n'importe quel serveur web peut l'envoyer. S'il n'est pas à la racine du domaine, donnez son dossier : `BASE_PATH=/concept bun run build`.
 
-Chaque envoi sur la branche `master` de GitHub publie le site sur GitHub Pages, si les types et les tests sont bons (`.github/workflows/site.yml`).
+Chaque envoi sur la branche `master` de GitHub publie le site sur GitHub Pages, si les types et les tests sont bons (`.github/workflows/site.yml`). Tant que le dépôt est privé, le site est vérifié mais pas publié.
 
 - `src/lib/db` : lecture, conversion et enregistrement de la base (sql.js).
 - `src/lib/configurations.ts` : les vues et leurs réglages.
