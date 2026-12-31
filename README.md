@@ -39,6 +39,10 @@ bun run check    # types
 bun run build    # version à publier
 ```
 
+Le site construit, dans `build`, n'est fait que de fichiers : n'importe quel serveur web peut l'envoyer. S'il n'est pas à la racine du domaine, donnez son dossier : `BASE_PATH=/concept bun run build`.
+
+Chaque envoi sur la branche `master` de GitHub publie le site sur GitHub Pages, si les types et les tests sont bons (`.github/workflows/site.yml`).
+
 - `src/lib/db` : lecture, conversion et enregistrement de la base (sql.js).
 - `src/lib/configurations.ts` : les vues et leurs réglages.
 - `src/routes/canvas/graph` : le dessin (three.js, avec du HTML pour les textes lisibles), les dispositions et la simulation.
@@ -53,3 +57,7 @@ Une base peut venir de n'importe qui : rien de ce qu'elle contient ne doit s'ex�
 - Le HTML des nœuds Markdown est nettoyé par DOMPurify, avec une liste de balises et d'attributs autorisés (`markdown.ts`).
 - Les images et les sons d'autres sites ne sont chargés qu'avec l'accord de l'utilisateur (`externalMedia.ts`).
 - Une politique CSP, dans `vite.config.ts`, n'autorise que les scripts de l'application.
+
+## Licence
+
+[MIT](LICENSE)

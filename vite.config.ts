@@ -1,4 +1,4 @@
-import adapter from '@sveltejs/adapter-auto';
+import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 import tailwindcss from '@tailwindcss/vite';
@@ -13,10 +13,10 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 
-			// adapter-auto only supports some environments, see https://svelte.dev/docs/kit/adapter-auto for a list.
-			// If your environment is not supported, or you settled on a specific environment, switch out the adapter.
-			// See https://svelte.dev/docs/kit/adapters for more information about adapters.
+			// Only files: any web server can send them.
 			adapter: adapter(),
+			// GitHub Pages puts the site in a folder with the name of the repository.
+			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}` },
 
 			// The second line of defence against what a database may contain: only the scripts of the application run.
 			csp: {
