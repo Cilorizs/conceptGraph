@@ -317,6 +317,16 @@ export class ConceptGraph implements GraphHost {
         this.redraw = true;
     }
 
+    /** Moves the camera to see the whole subgraph when one is shown, or else the whole graph. */
+    public showAll() {
+        if (!this.root) return;
+        const drawn = this.nodes.map((_, i) => i).filter((i) => !this.active.isHidden(i));
+        const subgraph = drawn.filter((i) => this.drawer.getOpacity(this.nodes[i].id) === 1);
+        // The nodes of the subgraph may all be deleted, or hidden by the configuration.
+        const indexes = subgraph.length ? subgraph : drawn;
+        if (indexes.length) this.active.fitNodes(this.view, indexes, indexes.length === drawn.length);
+    }
+
     public setBackLabel(label: string | null) { this.onBackChange(label); }
 
     private activate() {

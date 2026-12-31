@@ -214,7 +214,7 @@
         <button class="ui-btn" title="Annuler{toUndo ? ` : ${toUndo.label}` : ''} (Ctrl+Z)" aria-label="Annuler" disabled={!toUndo} onclick={undo}>↶</button>
         <button class="ui-btn" title="Rétablir{toRedo ? ` : ${toRedo.label}` : ''} (Ctrl+Maj+Z)" aria-label="Rétablir" disabled={!toRedo} onclick={redo}>↷</button>
     </div>
-    <button class="ui-btn" onclick={() => conceptGraph.fitView()}>Cadrer</button>
+    <button class="ui-btn" title="Voir tout le graphe, ou tout le sous-graphe affiché" onclick={() => conceptGraph.showAll()}>Cadrer</button>
     {#if global.backLabel}
         <button class="ui-btn ui-btn-primary" title="Échap" onclick={() => conceptGraph.back()}>{global.backLabel}</button>
     {/if}

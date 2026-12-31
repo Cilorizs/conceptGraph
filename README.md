@@ -24,6 +24,7 @@ Il n'y a ni compte ni serveur de données. La base est un fichier SQLite de l'ut
 | Relier ou délier les sources et les cibles | `L` |
 | Supprimer les nœuds sélectionnés | `Suppr`, ou `D` hors de la 3D |
 | Montrer le sous-graphe du nœud, tout remontrer | `O`, `P` |
+| Voir tout le graphe, ou tout le sous-graphe affiché | Bouton « Cadrer » |
 | Annuler, rétablir | `Ctrl+Z`, `Ctrl+Maj+Z` ou `Ctrl+Y` |
 | Tout désélectionner | `Échap`, ou clic dans le vide |
 | Revenir en arrière dans une vue | `Échap`, sans rien de sélectionné |

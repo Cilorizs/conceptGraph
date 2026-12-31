@@ -86,6 +86,10 @@ export abstract class Configuration {
     get arePickable() { return true; }
 
     fit(camera: GraphCamera, positions: Float32Array) { camera.fit(positions); }
+    /** Shows these nodes entirely. `isWhole`: they are all the nodes that are not hidden. */
+    fitNodes(camera: GraphCamera, indexes: number[], _isWhole: boolean) {
+        camera.fitNodes(this.graph.target, this.graph.cardSizes, indexes);
+    }
     goTo(camera: GraphCamera, index: number) {
         const { target, cardSizes } = this.graph;
         camera.focus([target[3 * index], target[3 * index + 1], target[3 * index + 2]], cardSizes[2 * index], cardSizes[2 * index + 1]);

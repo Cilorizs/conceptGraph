@@ -17,6 +17,8 @@ export interface GraphCamera {
     key(code: string, pressed: boolean): void;
     releaseKeys(): void;
     fit(positions: Float32Array): void;
+    /** Shows these nodes entirely. `sizes` holds width, height pairs. */
+    fitNodes(positions: Float32Array, sizes: Float32Array, indexes: number[]): void;
     /** Shows a node of the given world size, entirely. */
     focus(position: Vec3, width: number, height: number): void;
     /** Where a node without position should appear. */
@@ -39,6 +41,23 @@ export function bulkBounds(positions: Float32Array, dims: 2 | 3) {
     }
     return { center, radius };
 }
+
+/** The box around these nodes, with their cards. `sizes` holds width, height pairs. */
+export function boundsOf(positions: Float32Array, sizes: Float32Array, indexes: number[]) {
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (const i of indexes) {
+        const x = positions[3 * i], y = positions[3 * i + 1], halfWidth = sizes[2 * i] / 2, halfHeight = sizes[2 * i + 1] / 2;
+        left = Math.min(left, x - halfWidth);
+        right = Math.max(right, x + halfWidth);
+        top = Math.min(top, y - halfHeight);
+        bottom = Math.max(bottom, y + halfHeight);
+    }
+    return { x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top };
+}
+
+/** Share of the view filled by the nodes to show, which leaves a small margin. */
+const FIT_SHARE = 0.94;
+const MAX_FIT_ZOOM = 2;
 
 /** Largest share of the screen taken by the node the camera moves to. */
 const FOCUS_SHARE = 0.4;
@@ -113,6 +132,11 @@ export class PanZoomCamera implements GraphCamera {
         [this.x, this.y] = center;
         this.zoom = Math.min(1, Math.min(this.width, this.height) / (2.1 * radius));
         this.changed = true;
+    }
+
+    fitNodes(positions: Float32Array, sizes: Float32Array, indexes: number[]) {
+        const box = boundsOf(positions, sizes, indexes);
+        this.moveTo(box.x, box.y, Math.min(MAX_FIT_ZOOM, (FIT_SHARE * this.width) / box.width, (FIT_SHARE * this.height) / box.height));
     }
 
     focus([x, y]: Vec3, width: number, height: number) {
@@ -204,6 +228,22 @@ export class FlyCamera implements GraphCamera {
         this.camera.position.set(center[0], center[1], center[2] + distance);
         this.camera.up.set(0, 1, 0);
         this.camera.lookAt(...center);
+        this.changed = true;
+    }
+
+    fitNodes(positions: Float32Array, sizes: Float32Array, indexes: number[]) {
+        const { x, y } = boundsOf(positions, sizes, indexes);
+        const slopeY = FIT_SHARE * Math.tan((FOV * Math.PI) / 360), slopeX = slopeY * this.camera.aspect;
+        let distance = -Infinity;
+        for (const i of indexes) {
+            const z = positions[3 * i + 2];
+            // From where this card touches the edge of the view, but never too close to it.
+            distance = Math.max(distance, z + 1000,
+                z + (Math.abs(positions[3 * i] - x) + sizes[2 * i] / 2) / slopeX,
+                z + (Math.abs(positions[3 * i + 1] - y) + sizes[2 * i + 1] / 2) / slopeY);
+        }
+        this.camera.position.set(x, y, distance);
+        this.camera.quaternion.identity();
         this.changed = true;
     }
 

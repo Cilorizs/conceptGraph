@@ -1,4 +1,5 @@
 import type { CardSize } from '../cardMetrics';
+import type { GraphCamera } from '../cameras';
 import { GroupLayer } from '../GroupLayer';
 import { GroupLayout, MIN_GROUP_HEIGHT, type Box, type Group } from '../groupLayout';
 import { ArrangedConfiguration } from './ArrangedConfiguration';
@@ -61,6 +62,12 @@ export class GroupsConfiguration extends ArrangedConfiguration {
     }
 
     fit() { this.showBox(this.visibleBox()); }
+
+    /** The groups are larger than their nodes. */
+    fitNodes(camera: GraphCamera, indexes: number[], isWhole: boolean) {
+        if (isWhole) this.fit();
+        else super.fitNodes(camera, indexes, isWhole);
+    }
 
     goTo(_camera: unknown, index: number) {
         this.focusedId = this.graph.nodes[index].id;

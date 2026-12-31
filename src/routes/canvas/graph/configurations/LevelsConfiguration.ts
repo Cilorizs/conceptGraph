@@ -1,4 +1,5 @@
 import type { CardSize } from '../cardMetrics';
+import { boundsOf } from '../cameras';
 import { LevelLayer } from '../LevelLayer';
 import { LevelLayout } from '../levelLayout';
 import { ArrangedConfiguration } from './ArrangedConfiguration';
@@ -53,6 +54,11 @@ export class LevelsConfiguration extends ArrangedConfiguration {
     fit() {
         if (!this.layout) return;
         const { box } = this.layout;
+        this.showBox({ ...box, width: box.width * NAMES_MARGIN });
+    }
+
+    fitNodes(_camera: unknown, indexes: number[]) {
+        const box = boundsOf(this.graph.target, this.graph.cardSizes, indexes);
         this.showBox({ ...box, width: box.width * NAMES_MARGIN });
     }
 
