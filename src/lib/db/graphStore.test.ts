@@ -13,6 +13,10 @@ const modification = (changes: { [Key in keyof Modification]?: Partial<Modificat
     classes: { add: [], modify: [], remove: [], ...changes.classes }
 });
 
+const addClasses = (...names: string[]) => applyModification(db, modification({ classes: {
+    add: names, modify: names.map((name, i) => ({ ...DEFAULT_STYLE, name, formerName: name, position: i + 1 }))
+} }));
+
 beforeEach(() => {
     db = new SQL.Database();
     createTables(db);
@@ -23,7 +27,7 @@ test('a new database is valid, empty and ready for a first node', () => {
     checkDatabase(db);
     const graph = loadGraph(db);
     expect(graph).toMatchObject({ nodes: [], links: [], sqliteSequence: [{ seq: 0 }] });
-    expect(graph.classes.map(({ name }) => name)).toContain('default');
+    expect(graph.classes.map(({ name }) => name)).toEqual(['default']);
 });
 
 test('the changes survive an export, and can be applied twice', () => {
@@ -57,14 +61,14 @@ test('two classes can swap their names', () => {
 });
 
 test('a created class can take the name of a deleted or renamed one, and be saved twice', () => {
+    addClasses('main', 'q');
     const style = (borderWidth: number) => ({ ...DEFAULT_STYLE, borderWidth, position: 10 + borderWidth });
     const changes = modification({ classes: {
         remove: ['q'], add: ['new 1', 'new 2'],
         modify: [{ formerName: 'main', name: 'other', ...style(1) }, { formerName: 'new 1', name: 'main', ...style(2) }, { formerName: 'new 2', name: 'q', ...style(3) }]
     } });
-    const others = ['default', 'lv5', 'lv6', 'bigMain', 'up', 'lv7'];
     applyModification(db, changes);
-    const changed = () => loadGraph(db).classes.filter(({ name }) => !others.includes(name)).map(({ name, borderWidth }) => [name, borderWidth]);
+    const changed = () => loadGraph(db).classes.filter(({ name }) => name !== 'default').map(({ name, borderWidth }) => [name, borderWidth]);
     expect(changed()).toEqual([['other', 1], ['main', 2], ['q', 3]]);
     const recreated = modification({ classes: { remove: ['q'], add: ['new 2'], modify: [{ formerName: 'new 2', name: 'q', ...style(3) }] } });
     applyModification(db, recreated);
@@ -72,10 +76,11 @@ test('a created class can take the name of a deleted or renamed one, and be save
 });
 
 test('the classes keep the order chosen by the user', () => {
-    const [first, second, ...others] = loadGraph(db).classes;
+    addClasses('a', 'b');
+    const [first, second] = loadGraph(db).classes;
     const modify = [second, first].map((cls, position) => ({ ...cls, position, formerName: cls.name }));
     applyModification(db, modification({ classes: { modify } }));
-    expect(loadGraph(db).classes.map(({ name }) => name)).toEqual([second, first, ...others].map(({ name }) => name));
+    expect(loadGraph(db).classes.map(({ name }) => name)).toEqual(['a', 'default', 'b']);
 });
 
 test.each([

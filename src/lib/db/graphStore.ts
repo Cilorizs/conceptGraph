@@ -13,25 +13,13 @@ export type Modification = {
     classes: { add: string[]; modify: (Class & { formerName: string })[]; remove: string[] };
 };
 
-/** The classes of a new database. */
-const DEFAULT_CLASSES: Class[] = ([
-    { ...DEFAULT_STYLE, name: DEFAULT_CLASS, borderWidth: 5 },
-    { ...DEFAULT_STYLE, name: 'lv5', background: '#ffaf77ff', borderColor: '#ffa500', borderWidth: 5 },
-    { ...DEFAULT_STYLE, name: 'lv6', background: '#ffaaaaff', borderColor: '#ff0000', borderWidth: 10 },
-    { ...DEFAULT_STYLE, name: 'main', background: '#aaffffff', borderColor: '#008080', borderWidth: 13 },
-    { ...DEFAULT_STYLE, name: 'bigMain', background: '#aaaaffff', borderColor: '#0000ff', borderWidth: 16 },
-    { name: 'up', background: '#80ff80ff', color: '#001600', borderColor: '#40ff80', borderWidth: 9 },
-    { ...DEFAULT_STYLE, name: 'q', background: '#804000ff', color: '#ffffff' },
-    { ...DEFAULT_STYLE, name: 'lv7', background: '#ffccccff', borderColor: '#ff00ff', borderWidth: 5 }
-] satisfies Omit<Class, 'position'>[]).map((cls, position) => ({ ...cls, position }));
-
-/** Fills an empty file with the tables and the default classes. */
+/** Fills an empty file with the tables and the default class. */
 export function createTables(db: Database) {
     db.run(`CREATE TABLE Nodes (id integer PRIMARY KEY AUTOINCREMENT NOT NULL, type text NOT NULL, data text, lvl integer, class text)`);
     db.run(`CREATE TABLE Links (source integer NOT NULL, target integer NOT NULL, type text NOT NULL, data text)`);
     db.run(`CREATE TABLE Classes (name text NOT NULL, ${CLASS_COLUMNS})`);
     prepareDatabase(db);
-    drizzle(db).insert(classesTable).values(DEFAULT_CLASSES).run();
+    drizzle(db).insert(classesTable).values({ ...DEFAULT_STYLE, name: DEFAULT_CLASS, borderWidth: 5 }).run();
 }
 
 const NODE_TYPES: readonly string[] = nodesTable.type.enumValues;
