@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { toHexColor } from '$lib/configurations';
     import { changeSetting } from './canvas/undo';
     import { conceptGraph, global } from './global.svelte';
+    import ColorField from './ui/ColorField.svelte';
     import Section from './ui/Section.svelte';
     import Slider from './ui/Slider.svelte';
 
@@ -23,8 +25,12 @@
 {#each sections as [title, settings]}
 <Section {title}>
     {#each settings as setting}
+    {#if setting.isColor}
+    <ColorField label={setting.label} bind:value={() => toHexColor(values[setting.key]), (color) => changeSetting(setting.key, parseInt(color.slice(1), 16))}/>
+    {:else}
     <Slider label={setting.label} value={values[setting.key]} min={setting.min} max={setting.max} step={setting.step}
         logarithmic={setting.logarithmic} format={setting.format && formats[setting.format]} onchange={(value) => changeSetting(setting.key, value)}/>
+    {/if}
     {/each}
 </Section>
 {/each}

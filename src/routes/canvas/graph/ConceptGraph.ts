@@ -1,5 +1,5 @@
 import type * as Three from 'three';
-import { configurationIds, isConfigurationId, MAX_LABELS_KEY, MAX_WIDTH_KEY, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
+import { BACKGROUND_KEY, configurationIds, isConfigurationId, isLight, isShared, toHexColor, MAX_LABELS_KEY, MAX_WIDTH_KEY, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
 import type { Class, Link, Node } from '$lib/db/schema';
 import { onNodeClickEvent } from '../eventDispacher.ts';
 import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
@@ -72,6 +72,8 @@ export class ConceptGraph implements GraphHost {
     private highlightedLinks = new Set<Link>();
     /** When a subgraph is shown, the links that keep their opacity. */
     private subgraphLinks: Set<Link> | null = null;
+    private linkColor = [1, 1, 1];
+    private highlightColor = [1, 1, 0];
     private dirtyCards = new Set<number>();
     private linksDirty = false;
     private levelsDirty = false;
@@ -143,8 +145,10 @@ export class ConceptGraph implements GraphHost {
     }
 
     public setSetting(key: string, value: number) {
-        this.active.settings[key] = value;
-        if (key === MAX_LABELS_KEY) this.redraw = true; // changes nothing in the layout
+        const changed = isShared(key) ? [...this.configurations.values()] : [this.active];
+        for (const { settings } of changed) settings[key] = value;
+        if (key === BACKGROUND_KEY) this.applyBackground();
+        else if (key === MAX_LABELS_KEY) this.redraw = true; // changes nothing in the layout
         else if (this.root) {
             if (key === MAX_WIDTH_KEY) {
                 this.labels.setMaxWidth(value);
@@ -153,7 +157,21 @@ export class ConceptGraph implements GraphHost {
             }
             this.active.settingChanged(key);
         }
-        this.onSettingChange(this.active.id, key, value);
+        for (const { id } of changed) this.onSettingChange(id, key, value);
+    }
+
+    /** What is drawn on the background is white or black, to be seen on it. */
+    private applyBackground() {
+        const color = this.active.settings[BACKGROUND_KEY], light = isLight(color);
+        const { style } = document.documentElement;
+        style.setProperty('--graph-background', toHexColor(color));
+        style.setProperty('--graph-ink', light ? 'black' : 'white');
+        style.setProperty('--graph-halo', light ? 'white' : 'black');
+        if (!this.root) return;
+        this.scene.setBackground(color);
+        this.linkColor = light ? [0, 0, 0] : [1, 1, 1];
+        this.highlightColor = light ? [0.85, 0.4, 0] : [1, 1, 0];
+        this.linksDirty = true;
     }
 
     /** The settings of every configuration. */
@@ -304,6 +322,7 @@ export class ConceptGraph implements GraphHost {
         const { active } = this;
         this.scene = new GraphScene(this.THREE, active.hasDepth);
         this.scene.canvas.style.display = 'block';
+        this.applyBackground();
         this.root!.prepend(this.scene.canvas);
         this.view = active.createCamera(this.THREE);
         this.view.enabled = this.controlsEnabled;
@@ -431,7 +450,7 @@ export class ConceptGraph implements GraphHost {
             if (opacity && highlighted) opacity = 1;
             else if (this.subgraphLinks && !this.subgraphLinks.has(link)) opacity = Math.min(opacity, FADED_LINK_OPACITY);
             linkWidths[i] = this.active.linkWidth(this.levels[source], this.levels[target]) * (highlighted ? 2.5 : 1);
-            linkColors.set([1, 1, highlighted ? 0 : 1, opacity], 4 * i);
+            linkColors.set([...(highlighted ? this.highlightColor : this.linkColor), opacity], 4 * i);
         });
         this.scene.linksChanged();
     }

@@ -1,6 +1,6 @@
 import type { Class, Node } from "$lib/db/schema";
 import { conceptGraph, global, nodeHTMLElementDrawer, pendingModifStorer } from "../global.svelte";
-import type { ConfigurationId } from "$lib/configurations";
+import { configurationIds, isShared, type ConfigurationId } from "$lib/configurations";
 import { GraphHistory, linkKey, settingKey, type Entry, type Key, type Kind } from "../history.svelte";
 
 export const graphHistory = new GraphHistory();
@@ -25,11 +25,11 @@ function touch(kind : Kind, key : Key){
     queueMicrotask(commit);
 }
 
-/** Changes a setting of the active configuration. */
+/** Changes a setting of the active configuration, or of all of them when they share it. */
 export function changeSetting(key : string, value : number){
     conceptGraph.setSetting(key, value);
     global.settingRevision++;
-    touch("settings", settingKey(conceptGraph.active.id, key));
+    for(const id of isShared(key) ? configurationIds : [conceptGraph.active.id]) touch("settings", settingKey(id, key));
 }
 
 export function showConfiguration(id : ConfigurationId){
@@ -71,7 +71,7 @@ function revert(entry : Entry | undefined, side : "before" | "after"){
 function revertSettings({ settings } : Entry, side : "before" | "after"){
     for(const change of settings.values()){
         const { id, key, value } = change[side]!;
-        showConfiguration(id); // the user must see what is undone
+        if(!isShared(key)) showConfiguration(id); // the user must see what is undone
         conceptGraph.setSetting(key, value);
     }
     global.settingRevision++;

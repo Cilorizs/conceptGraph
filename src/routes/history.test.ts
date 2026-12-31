@@ -112,3 +112,10 @@ test('each setting is undone on its own, and by gesture', () => {
     history.undo();
     expect([...history.undo()!.settings.values()]).toEqual([{ before: { id: '2d', key: 'theta', value: 0.9 }, after: { id: '2d', key: 'theta', value: 2 } }]);
 });
+
+test('a setting shared by the views is one change, of no view', () => {
+    data.settings = data.settings.map((setting) => ({ ...setting, key: 'theta', value: 2 }));
+    for (const id of ['2d', '3d']) history.touch('settings', `${id} theta`);
+    history.commit(data);
+    expect(labels()).toEqual(['réglage « Approximation »']);
+});

@@ -132,10 +132,8 @@ export class GraphScene {
 
     constructor(private THREE: typeof Three, private depth: boolean) {
         this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-        this.renderer.setClearColor(0x404040);
         // The colors come from CSS and are written untouched.
         this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-        this.renderer.setClearColor(new THREE.Color().setRGB(64 / 255, 64 / 255, 64 / 255));
         this.renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio));
         this.canvas = this.renderer.domElement;
         this.scene = new THREE.Scene();
@@ -188,6 +186,11 @@ export class GraphScene {
 
     cardsChanged() { this.touch(this.cards, ['aSize', 'aFill', 'aBorder', 'aHalo', 'aOpacity']); }
     linksChanged() { this.touch(this.links, ['aWidth', 'aColor']); }
+
+    setBackground(color: number) {
+        // Written untouched, like the other colors.
+        this.renderer.setClearColor(new this.THREE.Color().setRGB((color >> 16) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255));
+    }
 
     resize(width: number, height: number) {
         this.renderer.setSize(width, height);

@@ -154,7 +154,7 @@ function describe({ nodes, links, classes, settings } : Changes){
     const [setting] = settings.values();
     if(setting){
         const { id, key } = setting.after!, { label, settings : definitions } = getDefinition(id);
-        return `réglage « ${definitions.find((definition) => definition.key === key)?.label ?? key} » de la vue ${label}`;
+        return `réglage « ${definitions.find((definition) => definition.key === key)?.label ?? key} »` + (settings.size > 1 ? '' : ` de la vue ${label}`);
     }
     const split = <Item>(changes : Map<Key, Change<Item>>) => {
         const all = [...changes.values()];

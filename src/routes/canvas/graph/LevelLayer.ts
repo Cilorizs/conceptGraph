@@ -12,10 +12,10 @@ export class LevelLayer {
     setBands(bands: LevelBand[]) {
         this.strips = bands.map((band) => {
             const strip = document.createElement('div'), name = document.createElement('div');
-            Object.assign(strip.style, { position: 'absolute', left: '0', right: '0', top: '0', background: 'rgba(255,255,255,0.05)' });
+            Object.assign(strip.style, { position: 'absolute', left: '0', right: '0', top: '0', background: 'color-mix(in srgb, var(--graph-ink) 5%, transparent)' });
             Object.assign(name.style, {
-                position: 'absolute', left: '8px', color: 'white', fontSize: '12px', lineHeight: '16px', fontWeight: '600',
-                textShadow: '0 0 4px black, 0 0 4px black'
+                position: 'absolute', left: '8px', color: 'var(--graph-ink)', fontSize: '12px', lineHeight: '16px', fontWeight: '600',
+                textShadow: '0 0 4px var(--graph-halo), 0 0 4px var(--graph-halo)'
             });
             name.textContent = `Niveau ${band.level}`;
             strip.append(name);

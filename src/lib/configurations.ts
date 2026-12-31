@@ -15,6 +15,10 @@ export type SettingDefinition = {
     step?: number;
     logarithmic?: boolean;
     format?: 'multiplier' | 'thousands' | 'precise' | 'degrees';
+    /** A color is a number too: 0xrrggbb. */
+    isColor?: boolean;
+    /** Has the same value in every configuration, which all save it. */
+    isShared?: boolean;
 };
 
 export type ConfigurationDefinition = {
@@ -31,11 +35,19 @@ export const MAX_LABELS_KEY = 'maxLabels';
 /** Width of a node from which its text goes to the next line, before scaling: the text is 100 high. Every configuration has it too. */
 export const MAX_WIDTH_KEY = 'maxWidth';
 
+/** Color behind the graph. */
+export const BACKGROUND_KEY = 'background';
+
+export const toHexColor = (value: number) => '#' + value.toString(16).padStart(6, '0');
+/** Whether a color is so light that what is drawn on it must be dark. */
+export const isLight = (value: number) => 0.299 * (value >> 16) + 0.587 * ((value >> 8) & 255) + 0.114 * (value & 255) > 140;
+
 const display = (nodeSize: number, levelMultiplier: number): SettingDefinition[] => [
     { key: 'nodeSize', label: 'Taille', section: 'Affichage', default: nodeSize, min: 4, max: 40 },
     { key: 'levelMultiplier', label: 'Par niveau', section: 'Affichage', default: levelMultiplier, min: 1, max: 2.5, step: 0.05, format: 'multiplier' },
     { key: MAX_WIDTH_KEY, label: 'Largeur max', section: 'Affichage', default: 1000, min: 300, max: 3000, step: 50 },
-    { key: MAX_LABELS_KEY, label: 'Textes max', section: 'Affichage', default: 300, min: 0, max: 1000, step: 50 }
+    { key: MAX_LABELS_KEY, label: 'Textes max', section: 'Affichage', default: 300, min: 0, max: 1000, step: 50 },
+    { key: BACKGROUND_KEY, label: 'Fond', section: 'Affichage', default: 0x404040, min: 0, max: 0xffffff, isColor: true, isShared: true }
 ];
 
 /** How the keyboard moves the camera, per second. Read by the camera at each frame. */
@@ -83,6 +95,8 @@ export type Settings = Record<string, number>;
 /** Id of the node, then one number per axis. */
 export type SavedPosition = number[];
 export type SavedConfiguration = { positions: SavedPosition[]; settings: Settings };
+
+export const isShared = (key: string) => configurationIds.some((id) => getDefinition(id).settings.some((setting) => setting.key === key && setting.isShared));
 
 /** The known settings with a valid value. */
 export function pickSettings(definition: ConfigurationDefinition, values: unknown): Settings {

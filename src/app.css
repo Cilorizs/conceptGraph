@@ -11,10 +11,14 @@
     --ui-muted: #a3a9b3;
     --ui-accent: #3b82f6;
     --ui-danger: #f87171;
+    /* Replaced by the color the user chooses, and those that can be seen on it. */
+    --graph-background: #404040;
+    --graph-ink: white;
+    --graph-halo: black;
 }
 
 body {
-    background: rgb(64, 64, 64);
+    background: var(--graph-background);
 }
 
 .ui-surface {

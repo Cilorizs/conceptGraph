@@ -25,11 +25,11 @@ export class GroupLayer {
         this.frames = groups.map((group) => {
             const frame = document.createElement('div'), title = document.createElement('div');
             Object.assign(frame.style, {
-                position: 'absolute', left: '0', top: '0', border: '1px solid rgba(255,255,255,0.25)', borderRadius: '8px',
-                background: 'rgba(255,255,255,0.03)', display: 'flex', justifyContent: 'center', overflow: 'hidden'
+                position: 'absolute', left: '0', top: '0', border: '1px solid color-mix(in srgb, var(--graph-ink) 25%, transparent)', borderRadius: '8px',
+                display: 'flex', justifyContent: 'center', overflow: 'hidden'
             });
             Object.assign(title.style, {
-                color: 'white', fontWeight: '600', textAlign: 'center', textShadow: '0 0 4px black, 0 0 4px black',
+                fontWeight: '600', textAlign: 'center',
                 maxWidth: '100%', maxHeight: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '0 4px'
             });
             title.textContent = getName(group);
@@ -59,7 +59,9 @@ export class GroupLayer {
             frame.style.height = `${height}px`;
             // Closed, the title stands for the group; open, it leaves room for what the group contains.
             frame.style.alignItems = closed ? 'center' : 'flex-start';
-            frame.style.background = closed ? CLOSED_COLORS[Math.min(group.depth, CLOSED_COLORS.length - 1)] : 'rgba(255,255,255,0.04)';
+            frame.style.background = closed ? CLOSED_COLORS[Math.min(group.depth, CLOSED_COLORS.length - 1)] : 'color-mix(in srgb, var(--graph-ink) 4%, transparent)';
+            title.style.color = closed ? 'white' : 'var(--graph-ink)';
+            title.style.textShadow = closed ? '0 0 4px black, 0 0 4px black' : '0 0 4px var(--graph-halo), 0 0 4px var(--graph-halo)';
             const header = (group.header * height) / group.height;
             const fontSize = closed ? Math.min(22, Math.max(MIN_FONT_SIZE, Math.min(height * 0.45, width / 9)))
                 : group.children.length ? Math.min(26, Math.max(MIN_FONT_SIZE, Math.min(header * 0.75, width / (0.6 * title.textContent!.length)))) : 14;
