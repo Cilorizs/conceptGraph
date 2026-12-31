@@ -15,6 +15,8 @@ type GraphData = { nodes: Node[]; links: Link[]; classes: Class[] };
 
 /** Where the browser remembers the last configuration used. */
 const LAST_CONFIGURATION_KEY = 'graphMode';
+/** Of the links outside the subgraph shown: many overlap, so they must be fainter than the nodes. */
+const FADED_LINK_OPACITY = 0.01;
 const CLICK_TOLERANCE = 4;
 /** Share of the remaining distance covered by each frame when the nodes move. */
 const SMOOTHING = 0.35;
@@ -64,7 +66,8 @@ export class ConceptGraph implements GraphHost {
     private version = 0;
 
     private highlightedLinks = new Set<Link>();
-    private subgraphLinks = new Set<Link>();
+    /** When a subgraph is shown, the links that keep their opacity. */
+    private subgraphLinks: Set<Link> | null = null;
     private dirtyCards = new Set<number>();
     private linksDirty = false;
     private levelsDirty = false;
@@ -209,8 +212,9 @@ export class ConceptGraph implements GraphHost {
         this.linksDirty = true;
     }
 
-    public hightlightSubgraphLinks(links: Link[]) {
-        this.subgraphLinks = new Set(links);
+    /** Fades every link but these ones, or none with null. */
+    public fadeLinksNotIn(links: Link[] | null) {
+        this.subgraphLinks = links && new Set(links);
         this.linksDirty = true;
     }
 
@@ -383,7 +387,8 @@ export class ConceptGraph implements GraphHost {
             const source = this.ends[2 * i], target = this.ends[2 * i + 1];
             const highlighted = this.highlightedLinks.has(link);
             let opacity = this.active.linkOpacity(source, target);
-            if (opacity && (highlighted || this.subgraphLinks.has(link))) opacity = 1;
+            if (opacity && highlighted) opacity = 1;
+            else if (this.subgraphLinks && !this.subgraphLinks.has(link)) opacity = Math.min(opacity, FADED_LINK_OPACITY);
             linkWidths[i] = this.active.linkWidth(this.levels[source], this.levels[target]) * (highlighted ? 2.5 : 1);
             linkColors.set([1, 1, highlighted ? 0 : 1, opacity], 4 * i);
         });
