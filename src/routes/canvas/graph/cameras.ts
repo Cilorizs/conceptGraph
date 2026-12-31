@@ -1,4 +1,5 @@
 import type * as Three from 'three';
+import type { Settings } from '$lib/configurations';
 
 export type Vec3 = [number, number, number];
 
@@ -136,7 +137,7 @@ export class PanZoomCamera implements GraphCamera {
     spawnPoint(): Vec3 { return [this.x, this.y, 0]; }
 }
 
-const FLY_SPEED = 2000, ROLL_SPEED = 0.8, FOV = 60;
+const FOV = 60;
 const MOVES: Record<string, Vec3> = {
     KeyW: [0, 0, -1], KeyS: [0, 0, 1], KeyA: [-1, 0, 0], KeyD: [1, 0, 0], KeyR: [0, 1, 0], KeyF: [0, -1, 0]
 };
@@ -152,7 +153,8 @@ export class FlyCamera implements GraphCamera {
     private speedScale = 1;
     private keys = new Set<string>();
 
-    constructor(private THREE: typeof Three) {
+    /** `settings` may change at any time: see `flight` in $lib/configurations. */
+    constructor(private THREE: typeof Three, private settings: Settings) {
         this.camera = new THREE.PerspectiveCamera(FOV, 1, 5, 5e6);
     }
 
@@ -167,12 +169,12 @@ export class FlyCamera implements GraphCamera {
 
     update(seconds: number) {
         if (this.enabled) {
-            const boost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 10 : 1;
-            const step = FLY_SPEED * boost * seconds;
+            const boost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? this.settings.flyBoost : 1;
+            const step = this.settings.flySpeed * boost * seconds, angle = (this.settings.turnSpeed * Math.PI / 180) * seconds;
             for (const code of this.keys) {
                 const move = MOVES[code], turn = TURNS[code];
                 if (move) this.translate(move[0] * step, move[1] * step, move[2] * step);
-                if (turn) this.rotate(turn[0] * ROLL_SPEED * seconds, turn[1] * ROLL_SPEED * seconds, turn[2] * ROLL_SPEED * seconds);
+                if (turn) this.rotate(turn[0] * angle, turn[1] * angle, turn[2] * angle);
             }
         }
         if (!this.changed) return false;

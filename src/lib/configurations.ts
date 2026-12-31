@@ -14,7 +14,7 @@ export type SettingDefinition = {
     max: number;
     step?: number;
     logarithmic?: boolean;
-    format?: 'multiplier' | 'thousands' | 'precise';
+    format?: 'multiplier' | 'thousands' | 'precise' | 'degrees';
 };
 
 export type ConfigurationDefinition = {
@@ -35,6 +35,14 @@ const display = (nodeSize: number, levelMultiplier: number): SettingDefinition[]
     { key: MAX_LABELS_KEY, label: 'Textes max', section: 'Affichage', default: 300, min: 0, max: 1000, step: 50 }
 ];
 
+/** How the keyboard moves the camera, per second. Read by the camera at each frame. */
+const flight: SettingDefinition[] = [
+    { key: 'flySpeed', label: 'Vitesse', section: 'Navigation', default: 2000, min: 100, max: 100000, logarithmic: true },
+    { key: 'flyBoost', label: 'Avec Maj', section: 'Navigation', default: 10, min: 1, max: 50, format: 'multiplier' },
+    { key: 'turnSpeed', label: 'Rotation', section: 'Navigation', default: 45, min: 5, max: 180, step: 5, format: 'degrees' }
+];
+export const flightKeys = flight.map(({ key }) => key);
+
 const forces: SettingDefinition[] = [
     { key: 'linkStrength', label: 'Liens', section: 'Forces', default: 1, min: 0.01, max: 100, logarithmic: true },
     { key: 'chargeStrength', label: 'Répulsion', section: 'Forces', default: 8, min: 0.01, max: 1000, logarithmic: true },
@@ -51,6 +59,7 @@ export const configurationDefinitions = {
             ...display(5, 1.6),
             { key: 'textDistance', label: "Texte jusqu'à", section: 'Affichage', default: 20000, min: 1000, max: 1000000, logarithmic: true, format: 'thousands' },
             { key: 'visibleDistance', label: "Visible jusqu'à", section: 'Affichage', default: 1000000, min: 0, max: 1000000, step: 1000, format: 'thousands' },
+            ...flight,
             ...forces
         ]
     },
