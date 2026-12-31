@@ -81,7 +81,6 @@ export function clearSelection(){
     for(const node of targets)
         removeFromTarget(node);
     conceptGraph.hightlightLinks([]);
-    global.lastNodeIdClicked = undefined; // the next click selects the node again, instead of editing it
     return true;
 }
 
@@ -95,5 +94,4 @@ export function selectSources(nodes : Node[], isExtending : boolean){
         nodeHTMLElementDrawer.highlightSourceNode(node);
     }
     conceptGraph.hightlightLinks([]); // those of so many nodes would hide the graph
-    global.lastNodeIdClicked = undefined;
 }

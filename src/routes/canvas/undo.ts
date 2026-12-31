@@ -110,7 +110,6 @@ function revertNodes({ nodes } : Entry, side : "before" | "after"){
             nodeHTMLElementDrawer.removeHTMLElement(id as number);
             pendingModifStorer.removeNode(id as number);
         }
-        if(isRemoved(global.lastNodeIdClicked ?? -1)) global.lastNodeIdClicked = undefined;
     }
 
     const byId = new Map<number, Node>(global.data.nodes.map((node) => [node.id, node]));

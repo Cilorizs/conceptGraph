@@ -17,7 +17,7 @@ export const shortcuts : [string, [string, string][]][] = [
         ["Tout désélectionner", "Échap, ou clic dans le vide"],
     ]],
     ["Modification", [
-        ["Modifier le nœud sélectionné", "Entrée, ou clic à nouveau"],
+        ["Modifier le nœud sélectionné", "Double-clic, ou Entrée"],
         ["Ajouter un nœud, relié aux sources", "+"],
         ["Relier ou délier les sources et les cibles", "L"],
         ["Supprimer les sources", "Suppr, ou D hors de la 3D"],

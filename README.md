@@ -20,7 +20,7 @@ Il n'y a ni compte ni serveur de données. La base est un fichier SQLite de l'ut
 | Sélectionner un nœud (source) | Clic ; Ctrl+clic pour en ajouter |
 | Sélectionner une cible | Maj+clic ; Ctrl+Maj+clic pour en ajouter |
 | Sélectionner dans un rectangle, sauf en 3D | Maj+glisser ; Ctrl+Maj+glisser pour ajouter |
-| Modifier un nœud | `Entrée`, ou clic sur le dernier nœud cliqué |
+| Modifier un nœud | Double-clic, ou `Entrée` |
 | Ajouter un nœud, relié aux sources | `+` |
 | Relier ou délier les sources et les cibles | `L` |
 | Supprimer les nœuds sélectionnés | `Suppr`, ou `D` hors de la 3D |

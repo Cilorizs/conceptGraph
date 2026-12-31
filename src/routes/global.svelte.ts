@@ -12,7 +12,6 @@ export type Data = Omit<Awaited<ReturnType<typeof loadDatabase>>, "links"> & { l
 
 export const global = $state({
     data : undefined as unknown as Data, // set by the page before anything else
-    lastNodeIdClicked : undefined as number | undefined,
     showEditor : false,
     showHelp : false,
     selectedNode : { sources : new SvelteSet<Node>(), targets : new SvelteSet<Node>() },

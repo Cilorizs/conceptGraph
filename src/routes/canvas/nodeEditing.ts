@@ -12,7 +12,6 @@ export function startEditing(node : Node, type = node.type){
 
 export function stopEditing(){
     global.showEditor = false; 
-    global.lastNodeIdClicked = undefined;
     global.editedNode = undefined;
     conceptGraph.toggleSimulation(global.isSimulationToggled);
     conceptGraph.toggleControls(true);

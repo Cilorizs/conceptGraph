@@ -1,7 +1,7 @@
 import type * as Three from 'three';
 import { BACKGROUND_KEY, configurationIds, isConfigurationId, isLight, isShared, toHexColor, MAX_LABELS_KEY, MAX_WIDTH_KEY, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
 import type { Class, GraphLink, Node } from '$lib/db/schema';
-import { onNodeClickEvent } from '../eventDispacher.ts';
+import { onNodeClickEvent, onNodeDoubleClickEvent } from '../eventDispacher.ts';
 import { clearSelection, selectSources } from '../nodeSelection.ts';
 import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
 import type { GraphCamera, Vec3 } from './cameras';
@@ -19,6 +19,9 @@ const LAST_CONFIGURATION_KEY = 'graphMode';
 /** Of the links outside the subgraph shown: many overlap, so they must be fainter than the nodes. */
 const FADED_LINK_OPACITY = 0.01;
 const CLICK_TOLERANCE = 4;
+/** Longest time in milliseconds, and distance in pixels, between the two clicks of a double click. */
+const DOUBLE_CLICK_DELAY = 400;
+const DOUBLE_CLICK_TOLERANCE = 8;
 /** Share of the remaining distance covered by each frame when the nodes move. */
 const SMOOTHING = 0.35;
 const SMOOTHING_FRAMES = 20;
@@ -83,6 +86,8 @@ export class ConceptGraph implements GraphHost {
     private simulating = true;
     private controlsEnabled = true;
     private dragged: { index: number; position: Vec3 } | null = null;
+    /** The last click on a node, that another one can turn into a double click. */
+    private lastClick: { nodeId: number; time: number; x: number; y: number } | null = null;
     private frameRequest = 0;
     private lastFrame = 0;
     private cleanup = new AbortController();
@@ -519,6 +524,14 @@ export class ConceptGraph implements GraphHost {
     private click(index: number, event: PointerEvent, x: number, y: number) {
         // With these keys, the user is building a selection: a missed node must not lose it.
         const isExtending = event.ctrlKey || event.shiftKey;
+        const last = this.lastClick;
+        this.lastClick = null;
+        if (last && !isExtending && event.timeStamp - last.time < DOUBLE_CLICK_DELAY && Math.hypot(x - last.x, y - last.y) < DOUBLE_CLICK_TOLERANCE) {
+            // The first click may have moved the view: what is under the pointer now does not matter.
+            const clicked = this.indexes.get(last.nodeId);
+            if (clicked !== undefined) return onNodeDoubleClickEvent(this.nodes[clicked]);
+        }
+        if (index >= 0 && !isExtending) this.lastClick = { nodeId: this.nodes[index].id, time: event.timeStamp, x, y };
         const moved = !isExtending && this.active.click(index, x, y);
         if (index >= 0) onNodeClickEvent(this.nodes[index], event, moved);
         else if (!isExtending && !moved) clearSelection();
