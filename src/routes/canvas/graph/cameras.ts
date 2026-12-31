@@ -123,6 +123,9 @@ export class PanZoomCamera implements GraphCamera {
         this.animation = { from: [this.x, this.y, this.zoom], to: [x, y, zoom], elapsed: 0 };
     }
 
+    /** The middle of the view, or what it will be once the camera has moved. */
+    get destination(): [number, number] { return this.animation ? [this.animation.to[0], this.animation.to[1]] : [this.x, this.y]; }
+
     toScreen(box: { x: number; y: number; width: number; height: number }) {
         return {
             x: this.width / 2 + (box.x - this.x) * this.zoom, y: this.height / 2 + (box.y - this.y) * this.zoom,

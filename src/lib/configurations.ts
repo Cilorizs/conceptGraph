@@ -50,6 +50,7 @@ export const configurationDefinitions = {
             ...forces
         ]
     },
+    levels: { label: 'Niveaux', table: 'Levels', axes: [], settings: size(16, 1.12) },
     groups: { label: 'Groupes', table: 'Groups', axes: [], settings: size(16, 1.12) },
     tree: {
         label: 'Arbre', table: 'Tree', axes: [],

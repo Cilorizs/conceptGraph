@@ -43,6 +43,7 @@ export const view3DPositions = sqliteTable("View3D_Positions", {
     z: real().notNull()
 });
 export const view3DSettings = settings("View3D_Settings");
+export const levelsSettings = settings("Levels_Settings");
 export const groupsSettings = settings("Groups_Settings");
 export const treeSettings = settings("Tree_Settings");
 
