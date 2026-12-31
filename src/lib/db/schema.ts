@@ -24,7 +24,9 @@ export const classesTable = sqliteTable("Classes", {
     color: text().notNull(),
     borderColor: text("border_color").notNull(),
     /** In pixels, for a text of 100 pixels. */
-    borderWidth: real("border_width").notNull()
+    borderWidth: real("border_width").notNull(),
+    /** Where the class is in the list, from the lowest. */
+    position: integer().notNull().default(0)
 });
 
 // Tables of the configurations: see $lib/configurations. None has an auto-increment, because the ids

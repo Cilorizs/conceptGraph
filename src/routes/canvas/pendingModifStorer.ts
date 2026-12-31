@@ -15,8 +15,9 @@ export class PendingModifStorer {
     classes : {
         add : SvelteSet<String>,
         remove : SvelteSet<String>,
-        modify : SvelteMap<String, Class>,
+        modify : SvelteMap<string, Class>,
     }
+    private createdClasses = 0;
 
 
     constructor() {
@@ -74,22 +75,38 @@ export class PendingModifStorer {
             this.classes.add.add(className);
     }
 
-    public removeClass(className : string){
-        if(!this.classes.add.delete(className))
-            this.classes.remove.add(className);
+    /** Adds a class whose name may be the former one of another class: it gets its name after it. */
+    public createClass(classe : Class){
+        const key = `new class ${++this.createdClasses}`;
+        this.addClass(key);
+        this.modifyClass(key, classe);
+    }
 
-        this.classes.modify.delete(className);
+    public removeClass(className : string){
+        const key = this.getClassKey(className);
+        if(!this.classes.add.delete(key))
+            this.classes.remove.add(key);
+
+        this.classes.modify.delete(key);
+    }
+
+    /** A class already renamed is still known by its first name in the database. */
+    private getClassKey(name : string) : string {
+        return [...this.classes.modify].find(([_, pending]) => pending.name === name)?.[0] ?? name;
     }
 
     public modifyClass(formerName : string, classe : Class){
-        // A class already renamed is still known by its first name in the database.
-        const renamed = [...this.classes.modify].find(([_, pending]) => pending.name === formerName);
-        this.classes.modify.set(renamed ? renamed[0] : formerName, {
+        this.setClass(this.getClassKey(formerName), classe);
+    }
+
+    private setClass(key : string, classe : Class){
+        this.classes.modify.set(key, {
             name : classe.name,
             background : classe.background,
             color : classe.color,
             borderColor : classe.borderColor,
             borderWidth : classe.borderWidth,
+            position : classe.position,
         });
     }
 
@@ -126,9 +143,11 @@ export class PendingModifStorer {
         for(const link of links.modify) this.modifyLink(link);
         for(const link of links.remove) this.removeLink(...ends(link));
 
-        for(const name of classes.add) this.addClass(name);
-        for(const { formerName, ...cls } of classes.modify) this.modifyClass(formerName, cls);
         for(const name of classes.remove) this.removeClass(name);
+        for(const name of classes.add) this.addClass(name);
+        // All the names are read before any changes: one may be the new name of another.
+        const keys = classes.modify.map(({ formerName } : any) => this.getClassKey(formerName));
+        classes.modify.forEach(({ formerName, ...cls } : any, i : number) => this.setClass(keys[i], cls));
     }
 
     public clear(){

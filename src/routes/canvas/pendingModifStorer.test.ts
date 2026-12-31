@@ -2,7 +2,7 @@ import {expect, test} from "vitest";
 import {PendingModifStorer } from "./pendingModifStorer"
 
 /** A style that only its background tells from the others. */
-const styled = (background : string) => ({background, color : "#000000", borderColor : "#ff0000", borderWidth : 5});
+const styled = (background : string) => ({background, color : "#000000", borderColor : "#ff0000", borderWidth : 5, position : 0});
 
 test('no pending modif', () => {
     let p = new PendingModifStorer();
@@ -426,7 +426,7 @@ test('restore puts unsaved changes back, before the newer ones', () => {
 
 test('Class - swap names', () => {
     let p = new PendingModifStorer();
-    const A = {background : "#ffffffff", color : "#000000", borderColor : "#ff0000", borderWidth : 5}, B = {...A, borderWidth : 9};
+    const A = {background : "#ffffffff", color : "#000000", borderColor : "#ff0000", borderWidth : 5, position : 0}, B = {...A, borderWidth : 9};
 
     p.modifyClass("a", {name : "temporary", ...A});
     p.modifyClass("b", {name : "a", ...B});
@@ -436,4 +436,32 @@ test('Class - swap names', () => {
         {formerName : "a", name : "b", ...A},
         {formerName : "b", name : "a", ...B},
     ]);
+});
+
+test('Class - a deleted class is known by its first name, a created one leaves nothing', () => {
+    let p = new PendingModifStorer();
+
+    p.modifyClass("a", {name : "b", ...styled("#ffffffff")});
+    p.createClass({name : "a", ...styled("#ffffffff")});
+    p.modifyClass("a", {name : "c", ...styled("#ffffffff")});
+    p.removeClass("c");
+    p.removeClass("b");
+
+    expect((p.getPendingModification() as any).classes).toEqual({ add : [], remove : ["a"], modify : [] });
+});
+
+test('Class - restore keeps the unsaved names apart from the newer ones', () => {
+    let p = new PendingModifStorer();
+    const [A, B] = [styled("#aaaaaaff"), styled("#bbbbbbff")];
+
+    p.modifyClass("a", {name : "b", ...A});
+    p.createClass({name : "a", ...B});
+    const unsaved = p.take();
+    p.modifyClass("a", {name : "temporary", ...B});
+    p.modifyClass("b", {name : "a", ...A});
+    p.modifyClass("temporary", {name : "b", ...B});
+    p.restore(unsaved);
+
+    const { add, modify } = (p.getPendingModification() as any).classes;
+    expect(modify).toEqual([{formerName : "a", name : "a", ...A}, {formerName : add[0], name : "b", ...B}]);
 });

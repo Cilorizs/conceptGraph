@@ -1,9 +1,9 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/sql-js';
 import type { Database } from 'sql.js';
-import { DEFAULT_STYLE } from './classStyle';
+import { DEFAULT_CLASS, DEFAULT_STYLE } from './classStyle';
 import { deleteOrphanPositions, loadConfigurations } from './configurationStore';
-import { prepareDatabase, query, STYLE_COLUMNS } from './migrate';
+import { prepareDatabase, query, CLASS_COLUMNS } from './migrate';
 import { classesTable, linksTable, nodesTable, type Class, type Link, type Node } from './schema';
 
 /** What `PendingModifStorer` returns. The added links are written "source,target". */
@@ -13,9 +13,9 @@ export type Modification = {
     classes: { add: string[]; modify: (Class & { formerName: string })[]; remove: string[] };
 };
 
-// The interface can edit the classes but not create them: a new database starts with these.
-const DEFAULT_CLASSES: Class[] = [
-    { ...DEFAULT_STYLE, name: 'default', borderWidth: 5 },
+/** The classes of a new database. */
+const DEFAULT_CLASSES: Class[] = ([
+    { ...DEFAULT_STYLE, name: DEFAULT_CLASS, borderWidth: 5 },
     { ...DEFAULT_STYLE, name: 'lv5', background: '#ffaf77ff', borderColor: '#ffa500', borderWidth: 5 },
     { ...DEFAULT_STYLE, name: 'lv6', background: '#ffaaaaff', borderColor: '#ff0000', borderWidth: 10 },
     { ...DEFAULT_STYLE, name: 'main', background: '#aaffffff', borderColor: '#008080', borderWidth: 13 },
@@ -23,13 +23,13 @@ const DEFAULT_CLASSES: Class[] = [
     { name: 'up', background: '#80ff80ff', color: '#001600', borderColor: '#40ff80', borderWidth: 9 },
     { ...DEFAULT_STYLE, name: 'q', background: '#804000ff', color: '#ffffff' },
     { ...DEFAULT_STYLE, name: 'lv7', background: '#ffccccff', borderColor: '#ff00ff', borderWidth: 5 }
-];
+] satisfies Omit<Class, 'position'>[]).map((cls, position) => ({ ...cls, position }));
 
 /** Fills an empty file with the tables and the default classes. */
 export function createTables(db: Database) {
     db.run(`CREATE TABLE Nodes (id integer PRIMARY KEY AUTOINCREMENT NOT NULL, type text NOT NULL, data text, lvl integer, class text)`);
     db.run(`CREATE TABLE Links (source integer NOT NULL, target integer NOT NULL, type text NOT NULL, data text)`);
-    db.run(`CREATE TABLE Classes (name text NOT NULL, ${STYLE_COLUMNS})`);
+    db.run(`CREATE TABLE Classes (name text NOT NULL, ${CLASS_COLUMNS})`);
     prepareDatabase(db);
     drizzle(db).insert(classesTable).values(DEFAULT_CLASSES).run();
 }
@@ -41,7 +41,7 @@ export function loadGraph(db: Database) {
     return {
         nodes: orm.select().from(nodesTable).all(),
         links: orm.select().from(linksTable).all(),
-        classes: orm.select().from(classesTable).all(),
+        classes: orm.select().from(classesTable).orderBy(classesTable.position, sql`rowid`).all(),
         sqliteSequence: [{ seq: Number(sequence?.seq ?? 0) }],
         configurations: loadConfigurations(db)
     };
@@ -54,7 +54,7 @@ export function applyModification(db: Database, { nodes, links, classes }: Modif
     const ends = (link: string) => link.split(',').map(Number) as [number, number];
 
     for (const id of nodes.add)
-        orm.insert(nodesTable).values({ id, type: 'text', data: '', lvl: 4, class: 'default' }).onConflictDoNothing().run();
+        orm.insert(nodesTable).values({ id, type: 'text', data: '', lvl: 4, class: DEFAULT_CLASS }).onConflictDoNothing().run();
     for (const node of nodes.modify) orm.update(nodesTable).set(node).where(eq(nodesTable.id, node.id)).run();
     for (const id of nodes.remove) orm.delete(nodesTable).where(eq(nodesTable.id, id)).run();
     if (nodes.remove.length) deleteOrphanPositions(db);
@@ -67,17 +67,22 @@ export function applyModification(db: Database, { nodes, links, classes }: Modif
     for (const link of links.modify) orm.update(linksTable).set(link).where(isLink(link.source, link.target)).run();
     for (const link of links.remove) orm.delete(linksTable).where(isLink(...ends(link))).run();
 
+    // First: another class may take the name of a deleted one.
+    for (const name of classes.remove) orm.delete(classesTable).where(eq(classesTable.name, name)).run();
     for (const name of classes.add) {
         orm.delete(classesTable).where(eq(classesTable.name, name)).run();
         orm.insert(classesTable).values({ name, ...DEFAULT_STYLE }).run();
     }
     // Through temporary names, so that two classes can swap theirs.
     const temporaryName = (index: number) => `renaming ${index}`;
-    classes.modify.forEach(({ formerName }, index) => {
+    const found = classes.modify.map(({ formerName }, index) => {
         orm.update(classesTable).set({ name: temporaryName(index) }).where(eq(classesTable.name, formerName)).run();
+        return db.getRowsModified() > 0;
     });
     classes.modify.forEach(({ formerName, ...cls }, index) => {
+        if (!found[index]) return;
+        // Already there if these changes were applied before, or if another tab created the same class.
+        orm.delete(classesTable).where(eq(classesTable.name, cls.name)).run();
         orm.update(classesTable).set(cls).where(eq(classesTable.name, temporaryName(index))).run();
     });
-    for (const name of classes.remove) orm.delete(classesTable).where(eq(classesTable.name, name)).run();
 }

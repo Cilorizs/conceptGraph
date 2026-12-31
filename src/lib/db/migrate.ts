@@ -71,13 +71,13 @@ function moveSettings(db: Database) {
     db.run(`DROP TABLE Settings`);
 }
 
-/** The columns of Classes that describe the style. */
-export const STYLE_COLUMNS = `background text NOT NULL DEFAULT '${DEFAULT_STYLE.background}', color text NOT NULL DEFAULT '${DEFAULT_STYLE.color}', border_color text NOT NULL DEFAULT '${DEFAULT_STYLE.borderColor}', border_width real NOT NULL DEFAULT ${DEFAULT_STYLE.borderWidth}`;
+/** The columns of Classes after its name. */
+export const CLASS_COLUMNS = `background text NOT NULL DEFAULT '${DEFAULT_STYLE.background}', color text NOT NULL DEFAULT '${DEFAULT_STYLE.color}', border_color text NOT NULL DEFAULT '${DEFAULT_STYLE.borderColor}', border_width real NOT NULL DEFAULT ${DEFAULT_STYLE.borderWidth}, position integer NOT NULL DEFAULT 0`;
 
 function convertClasses(db: Database) {
     const columns = query(db, `PRAGMA table_info("Classes")`).map((row) => row.name);
     if (!columns.length) return;
-    for (const definition of STYLE_COLUMNS.split(', '))
+    for (const definition of CLASS_COLUMNS.split(', '))
         if (!columns.includes(definition.split(' ')[0])) db.run(`ALTER TABLE Classes ADD COLUMN ${definition}`);
     if (!columns.includes('style')) return;
     for (const { rowid, style } of query(db, `SELECT rowid, style FROM Classes`)) {

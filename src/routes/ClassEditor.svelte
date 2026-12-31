@@ -1,15 +1,21 @@
 <script lang="ts">
     import { untrack } from 'svelte';
-    import { joinAlpha, splitAlpha, toCss } from '$lib/db/classStyle';
+    import { DEFAULT_CLASS, DEFAULT_STYLE, joinAlpha, splitAlpha, toCss } from '$lib/db/classStyle';
+    import type { Class, Node } from '$lib/db/schema';
     import { global, nodeHTMLElementDrawer, pendingModifStorer } from './global.svelte';
     import ColorField from './ui/ColorField.svelte';
     import Dialog from './ui/Dialog.svelte';
     import Slider from './ui/Slider.svelte';
 
-    let { index, onclose } : { index : number, onclose : () => void } = $props();
+    /** Without a class, creates one. */
+    let { edited, onclose } : { edited? : Class, onclose : () => void } = $props();
 
     // Nothing changes in the graph until the user validates.
-    const cls = untrack(() => global.data.classes[index]);
+    const cls = untrack(() => edited) ?? {
+        ...DEFAULT_STYLE, name : '', borderWidth : 5,
+        position : Math.max(-1, ...global.data.classes.map((other : Class) => other.position)) + 1
+    };
+    const isNew = untrack(() => !edited), isDefault = cls.name === DEFAULT_CLASS;
     const fill = splitAlpha(cls.background);
     let name = $state(cls.name);
     let backgroundColor = $state(fill.rgb);
@@ -19,28 +25,60 @@
     let borderWidth = $state(cls.borderWidth);
     let style = $derived({ background : joinAlpha(backgroundColor, opacity), color, borderColor, borderWidth });
 
+    let isSubmitted = $state(false);
+    let error = $derived.by(() => {
+        const wanted = name.trim();
+        if(!wanted) return 'Donnez un nom à la classe.';
+        if(global.data.classes.some((other : Class) => other.name === wanted && other.name !== cls.name)) return 'Une autre classe porte déjà ce nom.';
+    });
+
     function submit(){
+        isSubmitted = true;
+        if(error) return;
+
         const formerName = cls.name;
-        Object.assign(cls, style, { name });
-
-        if(formerName != cls.name){
-            for(let node of global.data.nodes){
-                if(node.class == formerName){
-                    node.class = cls.name;
-                    nodeHTMLElementDrawer.refresh(node);
-                    pendingModifStorer.modifyNode(node);
-                }
-            }
+        Object.assign(cls, style, { name : name.trim() });
+        if(isNew){
+            global.data.classes.push(cls);
+            pendingModifStorer.createClass(cls);
         }
-
+        else {
+            if(formerName !== cls.name) moveNodes(formerName, cls.name);
+            pendingModifStorer.modifyClass(formerName, cls);
+        }
         nodeHTMLElementDrawer.updateClassesStyle(global.data.classes);
-        pendingModifStorer.modifyClass(formerName, cls);
+        onclose();
+    }
+
+    function moveNodes(from : string, to : string){
+        for(const node of global.data.nodes){
+            if(node.class !== from) continue;
+            node.class = to;
+            nodeHTMLElementDrawer.refresh(node);
+            pendingModifStorer.modifyNode(node);
+        }
+    }
+
+    function remove(){
+        const count = global.data.nodes.filter((node : Node) => node.class === cls.name).length;
+        const nodes = count > 1 ? `Ses ${count} nœuds passeront` : 'Son nœud passera';
+        if(!confirm(`Supprimer la classe « ${cls.name} » ?` + (count ? ` ${nodes} à la classe « ${DEFAULT_CLASS} ».` : ' Aucun nœud ne l\'utilise.'))) return;
+
+        moveNodes(cls.name, DEFAULT_CLASS);
+        global.data.classes = global.data.classes.filter((other : Class) => other.name !== cls.name);
+        pendingModifStorer.removeClass(cls.name);
+        nodeHTMLElementDrawer.updateClassesStyle(global.data.classes);
         onclose();
     }
 </script>
 
-<Dialog title="Modifier la classe" compact onsubmit={submit} oncancel={onclose}>
-    <input bind:value={name} type="text" class="ui-field" aria-label="Nom de la classe"/>
+<Dialog title={isNew ? 'Nouvelle classe' : 'Modifier la classe'} compact onsubmit={submit} oncancel={onclose}>
+    <div class="name">
+        <input bind:value={name} type="text" class="ui-field" aria-label="Nom de la classe" placeholder="Nom de la classe" disabled={isDefault}
+            title={isDefault ? 'La classe des nouveaux nœuds garde son nom' : undefined}/>
+        {#if !isNew && !isDefault}<button type="button" class="ui-btn delete" onclick={remove}>Supprimer</button>{/if}
+    </div>
+    {#if error && isSubmitted}<p role="alert">{error}</p>{/if}
     <div class="preview">
         <!-- Same proportions as a node, whose text is 100 pixels high. -->
         <div class="card" style={toCss(style)}>{name || 'Aperçu'}</div>
@@ -62,6 +100,10 @@
 </Dialog>
 
 <style>
+    .name { display: flex; gap: 6px; }
+    .name > input { flex: 1; }
+    .name > input:disabled { opacity: 0.5; }
+    .delete, p { color: var(--ui-danger); }
     section { display: grid; gap: 6px; }
     h3 { font-weight: 600; }
     /* The background of the graph, with links behind the card to show its transparency. */

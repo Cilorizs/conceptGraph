@@ -1,9 +1,15 @@
 import type { Class } from './schema';
 
-export type ClassStyle = Omit<Class, 'name'>;
+export type ClassStyle = Omit<Class, 'name' | 'position'>;
 
 /** The style of a class that defines nothing: the one of a bare node. */
 export const DEFAULT_STYLE: ClassStyle = { background: '#ffffffff', color: '#000000', borderColor: '#000000', borderWidth: 0 };
+
+/** The class of the new nodes, and of those whose class is deleted. It keeps its name and cannot be deleted. */
+export const DEFAULT_CLASS = 'default';
+
+/** The CSS class of a class of nodes. Its name can be anything, even the one of a class of the page. */
+export const cssClassName = (name: string) => 'class-' + name.replace(/[^a-zA-Z0-9-]/g, (character) => `_${character.charCodeAt(0)}_`);
 
 export const toCss = ({ background, color, borderColor, borderWidth }: ClassStyle) =>
     `background-color: ${background}; color: ${color}; border: ${borderWidth > 0 ? `${borderWidth}px solid ${borderColor}` : 'none'};`;

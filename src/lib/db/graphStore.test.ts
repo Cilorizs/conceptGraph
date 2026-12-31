@@ -50,8 +50,30 @@ test('a deleted node leaves no position, and its id is not used again', () => {
 });
 
 test('two classes can swap their names', () => {
-    const A = { ...DEFAULT_STYLE, borderWidth: 5 }, B = { ...DEFAULT_STYLE, background: '#12345680' };
+    const A = { ...DEFAULT_STYLE, borderWidth: 5, position: 8 }, B = { ...DEFAULT_STYLE, background: '#12345680', position: 9 };
     applyModification(db, modification({ classes: { add: ['a', 'b'] } }));
     applyModification(db, modification({ classes: { modify: [{ formerName: 'a', name: 'b', ...A }, { formerName: 'b', name: 'a', ...B }] } }));
     expect(loadGraph(db).classes.slice(-2)).toEqual([{ name: 'b', ...A }, { name: 'a', ...B }]);
+});
+
+test('a created class can take the name of a deleted or renamed one, and be saved twice', () => {
+    const style = (borderWidth: number) => ({ ...DEFAULT_STYLE, borderWidth, position: 10 + borderWidth });
+    const changes = modification({ classes: {
+        remove: ['q'], add: ['new 1', 'new 2'],
+        modify: [{ formerName: 'main', name: 'other', ...style(1) }, { formerName: 'new 1', name: 'main', ...style(2) }, { formerName: 'new 2', name: 'q', ...style(3) }]
+    } });
+    const others = ['default', 'lv5', 'lv6', 'bigMain', 'up', 'lv7'];
+    applyModification(db, changes);
+    const changed = () => loadGraph(db).classes.filter(({ name }) => !others.includes(name)).map(({ name, borderWidth }) => [name, borderWidth]);
+    expect(changed()).toEqual([['other', 1], ['main', 2], ['q', 3]]);
+    const recreated = modification({ classes: { remove: ['q'], add: ['new 2'], modify: [{ formerName: 'new 2', name: 'q', ...style(3) }] } });
+    applyModification(db, recreated);
+    expect(changed()).toEqual([['other', 1], ['main', 2], ['q', 3]]);
+});
+
+test('the classes keep the order chosen by the user', () => {
+    const [first, second, ...others] = loadGraph(db).classes;
+    const modify = [second, first].map((cls, position) => ({ ...cls, position, formerName: cls.name }));
+    applyModification(db, modification({ classes: { modify } }));
+    expect(loadGraph(db).classes.map(({ name }) => name)).toEqual([second, first, ...others].map(({ name }) => name));
 });

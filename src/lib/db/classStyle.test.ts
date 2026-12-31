@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { DEFAULT_STYLE, joinAlpha, parseCss, parseHex, splitAlpha } from './classStyle';
+import { cssClassName, DEFAULT_STYLE, joinAlpha, parseCss, parseHex, splitAlpha } from './classStyle';
 
 test('reads the CSS that was written by hand', () => {
     expect(parseCss('')).toEqual(DEFAULT_STYLE);
@@ -18,4 +18,10 @@ test('the opacity goes to the last two digits and back', () => {
 
 test('reads the typed colors', () => {
     expect([' #ABC', '123456', '#12345', 'red'].map(parseHex)).toEqual(['#aabbcc', '#123456', undefined, undefined]);
+});
+
+test('two names never share a CSS class', () => {
+    const names = ['main', 'text', 'à revoir', 'a.b', 'a_b', 'a b', 'a_46_b', '1'];
+    expect(new Set(names.map(cssClassName)).size).toBe(names.length);
+    for (const name of names) expect(cssClassName(name)).toMatch(/^[a-z][\w-]*$/i);
 });

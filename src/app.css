@@ -42,7 +42,7 @@ body {
 .ui-btn:hover { background: var(--ui-hover); }
 .ui-btn[aria-pressed="true"], .ui-btn-primary { background: var(--ui-accent); border-color: var(--ui-accent); color: white; }
 .ui-btn-primary:hover { background: #2563eb; }
-.ui-btn:disabled { opacity: 0.5; cursor: default; }
+.ui-btn:disabled, .ui-btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }
 
 .ui-group { display: inline-flex; }
 .ui-group > .ui-btn { border-radius: 0; margin-left: -1px; }

@@ -1,3 +1,4 @@
+import { cssClassName } from '$lib/db/classStyle';
 import type { Class, Node } from '$lib/db/schema';
 import { addNodeElementData, addStyleElement, createNodeHtmlElement, makeCssFromClassArray } from './htmlElement.ts';
 
@@ -34,7 +35,7 @@ export class NodeHTMLElementDrawer {
     public hasElement(nodeId: number) { return this.elements.has(nodeId); }
 
     public getClassName(node: Node) {
-        return `node ${node.type} ${node.class ?? ''}`.trim();
+        return `node ${node.type} ${node.class ? cssClassName(node.class) : ''}`.trim();
     }
 
     public getOpacity(nodeId: number) {

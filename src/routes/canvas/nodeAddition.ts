@@ -1,3 +1,4 @@
+import { DEFAULT_CLASS } from "$lib/db/classStyle";
 import { conceptGraph, global, pendingModifStorer} from "../global.svelte";
 import { makeLinks } from "./links";
 import {startEditing} from "./nodeEditing";
@@ -5,7 +6,7 @@ import {clearSelectedSource, toggleSource} from "./nodeSelection";
 
 export function addNode(){
     let id = ++global.data.sqliteSequence[0].seq;
-    let node = {id : id, type : "text", data: "", lvl: 4, class: "default"};
+    let node = {id : id, type : "text", data: "", lvl: 4, class: DEFAULT_CLASS};
     let newLength = global.data.nodes.push(node);
     let nodeIndex = newLength - 1;
     pendingModifStorer.addNode(id);
