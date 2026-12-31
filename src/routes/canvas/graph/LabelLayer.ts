@@ -3,9 +3,8 @@ import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
 import type { CardSize, CardStyle } from './cardMetrics';
 import { parseColor } from './cardMetrics';
 
-/** Below this height in pixels, the text of a node is only noise. Above it, the priority decides. */
+/** Below this height in pixels, the text of a node is only noise. Above it, the closest nodes come first. */
 const MIN_READABLE_HEIGHT = 4;
-const MAX_LABELS = 100;
 const BUILD_BUDGET_MS = 5;
 
 /** Screen projection of the nodes; `depth` is the distance to the camera (1 in 2D). */
@@ -14,9 +13,10 @@ export type Projection = {
     width: Float32Array; height: Float32Array;
 };
 
-/** Highest levels first; at the same level, the largest on screen first. */
-export function sortByPriority(indexes: number[], levels: number[], heights: ArrayLike<number>) {
-    return indexes.sort((a, b) => levels[b] - levels[a] || heights[b] - heights[a]);
+/** The closest to the camera first, then to the middle of the view: in 2D, every node is at the same distance. */
+export function sortByProximity(indexes: number[], { x, y, depth }: Pick<Projection, 'x' | 'y' | 'depth'>, middleX: number, middleY: number) {
+    const fromMiddle = (index: number) => Math.hypot(x[index] - middleX, y[index] - middleY);
+    return indexes.sort((a, b) => depth[a] - depth[b] || fromMiddle(a) - fromMiddle(b));
 }
 
 /** Shows the real HTML of the nodes that are visible and large enough to be read. */
@@ -82,7 +82,7 @@ export class LabelLayer {
      * Returns true when readable nodes are still waiting for their HTML.
      * `onMeasured` receives the exact size of the nodes displayed for the first time.
      */
-    update(nodes: Node[], levels: number[], p: Projection, viewWidth: number, viewHeight: number, maxDepth: number,
+    update(nodes: Node[], p: Projection, viewWidth: number, viewHeight: number, maxDepth: number, maxLabels: number,
         onMeasured: (index: number, size: CardSize) => void): boolean {
         const readable: number[] = [];
         for (let i = 0; i < nodes.length; i++) {
@@ -92,7 +92,7 @@ export class LabelLayer {
             readable.push(i);
         }
         // Also the order in which the missing HTML is built.
-        const wanted = sortByPriority(readable, levels, p.height).slice(0, MAX_LABELS);
+        const wanted = sortByProximity(readable, p, viewWidth / 2, viewHeight / 2).slice(0, maxLabels);
 
         const kept = new Set(wanted);
         for (const [index, element] of this.shown) {

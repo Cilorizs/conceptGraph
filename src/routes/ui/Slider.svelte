@@ -6,7 +6,7 @@
     let { label, value, min, max, step = 1, disabled = false, logarithmic = false, format = String, onchange } : Props = $props();
 
     // On a logarithmic scale the input holds the exponent, and the value keeps two significant digits.
-    const toInput = (v : number) => logarithmic ? Math.log10(v) : v;
+    const toInput = (v : number) => logarithmic ? Math.log10(Math.max(v, min)) : v;
     const fromInput = (v : number) => logarithmic ? Number(Math.pow(10, v).toPrecision(2)) : v;
 </script>
 

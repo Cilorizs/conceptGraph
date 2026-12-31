@@ -2,7 +2,8 @@ import type { Class, Node } from '$lib/db/schema';
 import { addNodeElementData, addStyleElement, createNodeHtmlElement, makeCssFromClassArray } from './htmlElement.ts';
 
 export type Selection = 'source' | 'target';
-const MAX_CACHED_ELEMENTS = 600;
+/** More than the texts that can be displayed at once. */
+const MAX_CACHED_ELEMENTS = 1500;
 
 /**
  * Owns the HTML of the nodes. Elements are only built when a node becomes readable

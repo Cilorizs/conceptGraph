@@ -26,9 +26,13 @@ export type ConfigurationDefinition = {
     settings: readonly SettingDefinition[];
 };
 
-const size = (nodeSize: number, levelMultiplier: number): SettingDefinition[] => [
+/** How many texts are displayed at once, at most. Every configuration has this setting. */
+export const MAX_LABELS_KEY = 'maxLabels';
+
+const display = (nodeSize: number, levelMultiplier: number): SettingDefinition[] => [
     { key: 'nodeSize', label: 'Taille', section: 'Affichage', default: nodeSize, min: 4, max: 40 },
-    { key: 'levelMultiplier', label: 'Par niveau', section: 'Affichage', default: levelMultiplier, min: 1, max: 2.5, step: 0.05, format: 'multiplier' }
+    { key: 'levelMultiplier', label: 'Par niveau', section: 'Affichage', default: levelMultiplier, min: 1, max: 2.5, step: 0.05, format: 'multiplier' },
+    { key: MAX_LABELS_KEY, label: 'Textes max', section: 'Affichage', default: 300, min: 0, max: 1000, step: 50 }
 ];
 
 const forces: SettingDefinition[] = [
@@ -40,21 +44,21 @@ const forces: SettingDefinition[] = [
 ];
 
 export const configurationDefinitions = {
-    '2d': { label: '2D', table: 'View2D', axes: ['x', 'y'], settings: [...size(16, 1.6), ...forces] },
+    '2d': { label: '2D', table: 'View2D', axes: ['x', 'y'], settings: [...display(16, 1.6), ...forces] },
     '3d': {
         label: '3D', table: 'View3D', axes: ['x', 'y', 'z'],
         settings: [
-            ...size(5, 1.6),
-            { key: 'textDistance', label: "Texte jusqu'à", section: 'Affichage', default: 20000, min: 0, max: 50000, step: 1000, format: 'thousands' },
+            ...display(5, 1.6),
+            { key: 'textDistance', label: "Texte jusqu'à", section: 'Affichage', default: 20000, min: 1000, max: 1000000, logarithmic: true, format: 'thousands' },
             { key: 'visibleDistance', label: "Visible jusqu'à", section: 'Affichage', default: 1000000, min: 0, max: 1000000, step: 1000, format: 'thousands' },
             ...forces
         ]
     },
-    levels: { label: 'Niveaux', table: 'Levels', axes: [], settings: size(16, 1.12) },
-    groups: { label: 'Groupes', table: 'Groups', axes: [], settings: size(16, 1.12) },
+    levels: { label: 'Niveaux', table: 'Levels', axes: [], settings: display(16, 1.12) },
+    groups: { label: 'Groupes', table: 'Groups', axes: [], settings: display(16, 1.12) },
     tree: {
         label: 'Arbre', table: 'Tree', axes: [],
-        settings: [{ key: 'depth', label: 'Niveaux', section: 'Affichage', default: 2, min: 1, max: 4 }, ...size(16, 1.12)]
+        settings: [{ key: 'depth', label: 'Niveaux', section: 'Affichage', default: 2, min: 1, max: 4 }, ...display(16, 1.12)]
     }
 } as const satisfies Record<string, ConfigurationDefinition>;
 

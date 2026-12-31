@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { bulkBounds } from './cameras';
-import { sortByPriority } from './LabelLayer';
+import { sortByProximity } from './LabelLayer';
 import { placeNewNodes } from './placement';
 import { estimateCardSize, linkWidth, parseColor, type CardStyle } from './cardMetrics';
 
@@ -30,10 +30,9 @@ test('frames the bulk of the graph, not its outliers', () => {
     expect(radius).toBeLessThan(5100);
 });
 
-test('labels the highest levels first, then the largest', () => {
-    const levels = [3, 9, 5, 5];
-    const heights = [200, 20, 30, 60];
-    expect(sortByPriority([0, 1, 2, 3], levels, heights)).toEqual([1, 3, 2, 0]);
+test('labels the closest nodes first, then those in the middle of the view', () => {
+    const projection = { x: new Float32Array([0, 60, 50, 0]), y: new Float32Array([0, 50, 50, 0]), depth: new Float32Array([2, 2, 2, 1]) };
+    expect(sortByProximity([0, 1, 2, 3], projection, 50, 50)).toEqual([3, 2, 1, 0]);
 });
 
 test('the width of a link follows the lowest level of its nodes', () => {

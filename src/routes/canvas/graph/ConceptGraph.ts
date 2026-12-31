@@ -1,5 +1,5 @@
 import type * as Three from 'three';
-import { configurationIds, isConfigurationId, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
+import { configurationIds, isConfigurationId, MAX_LABELS_KEY, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
 import type { Class, Link, Node } from '$lib/db/schema';
 import { onNodeClickEvent } from '../eventDispacher.ts';
 import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
@@ -139,7 +139,8 @@ export class ConceptGraph implements GraphHost {
 
     public setSetting(key: string, value: number) {
         this.active.settings[key] = value;
-        if (this.root) this.active.settingChanged(key);
+        if (key === MAX_LABELS_KEY) this.redraw = true; // changes nothing in the layout
+        else if (this.root) this.active.settingChanged(key);
         this.onSettingChange(this.active.id, key, value);
     }
 
@@ -325,7 +326,7 @@ export class ConceptGraph implements GraphHost {
         if (!changed) return;
 
         this.project();
-        const waiting = this.labels.update(this.nodes, this.levels, this.projection, this.width, this.height, this.active.textDistance, (index, size) => {
+        const waiting = this.labels.update(this.nodes, this.projection, this.width, this.height, this.active.textDistance, this.active.settings[MAX_LABELS_KEY], (index, size) => {
             this.active.cardMeasured(this.sizes[index], size);
             this.sizes[index] = size;
             this.dirtyCards.add(index);
