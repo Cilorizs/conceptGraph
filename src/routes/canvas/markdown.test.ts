@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, test } from 'vitest';
-import { getExternalHost } from './externalMedia';
-import { renderFormula, renderMarkdown } from './markdown';
+import { checkMediaOf, allowExternalMedia, getExternalHost } from './externalMedia';
+import { findFormulaError, renderFormula, renderMarkdown } from './markdown';
 
 function render(text: string) {
     const element = document.createElement('div');
@@ -52,6 +52,24 @@ test('a link opens beside the page, which it cannot reach', () => {
 
 test('the size of a formula is bounded', () => {
     expect(renderFormula('\\rule{9999em}{9999em}', true)).not.toMatch(/9999em;/);
+});
+
+test('tells what is wrong in a formula', () => {
+    expect(findFormulaError('md', '$a$ then $\\fracc{1}{2}$')).toContain('\\fracc');
+    expect(findFormulaError('latex', '\\frac{1}{')).toContain('expected');
+    for (const [type, text] of [['md', 'no formula, `$\\fracc$`'], ['latex', '\\text{é}'], ['latex', ''], ['text', '$\\fracc$']] as const)
+        expect(findFormulaError(type, text)).toBeUndefined();
+});
+
+test('an address being typed sends no request, even once the media are allowed', () => {
+    const saved = 'https://other.example/a.png';
+    const load = (source: string) => (checkMediaOf(`![](${saved})`)(document.createElement('img'), source) as HTMLImageElement).src;
+    expect(load(saved)).toBeUndefined();
+    allowExternalMedia('database');
+    expect(load(saved)).toBe(saved);
+    expect(load('https://other.example/b.png')).toBeUndefined();
+    expect(load('https://other.example/a')).toBeUndefined();
+    expect(load('data:image/png;base64,AA')).toBe('data:image/png;base64,AA');
 });
 
 test('tells the media of other sites', () => {

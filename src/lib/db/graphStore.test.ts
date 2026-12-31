@@ -89,7 +89,6 @@ test.each([
     ['a view in place of a table', `DROP TABLE Links; CREATE VIEW Links AS SELECT 1 source, 2 target, '' type, '' data`, 'autre chose que des données'],
     ['a missing table', `DROP TABLE Links`, 'table Links'],
     ['links to nowhere', `INSERT INTO Links VALUES ('x', 1, 'text', '')`, 'extrémité'],
-    ['an endless text', `INSERT INTO Nodes (type, data) VALUES ('md', hex(zeroblob(60000)))`, 'trop long'],
     ['two nodes with the same id', `DROP TABLE Nodes; CREATE TABLE Nodes (id, type, data, lvl, class); INSERT INTO Nodes (id) VALUES (1), (1)`, 'double']
 ])('refuses a file with %s', (_, sql, reason) => {
     db.run(sql);

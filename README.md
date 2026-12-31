@@ -60,7 +60,7 @@ Chaque envoi sur la branche `master` de GitHub publie le site sur GitHub Pages, 
 
 Une base peut venir de n'importe qui : rien de ce qu'elle contient ne doit s'exécuter.
 
-- L'import refuse les fichiers de plus de 100 Mo, ceux qui contiennent des triggers ou des vues, et les données incohérentes (`checkDatabase`). Au chargement, les valeurs inattendues sont remplacées (`loadGraph`).
+- L'import refuse les fichiers qui contiennent des triggers ou des vues, et les données incohérentes (`checkDatabase`). Au chargement, les valeurs inattendues sont remplacées (`loadGraph`).
 - Le HTML des nœuds Markdown est nettoyé par DOMPurify, avec une liste de balises et d'attributs autorisés (`markdown.ts`).
 - Les images et les sons d'autres sites ne sont chargés qu'avec l'accord de l'utilisateur (`externalMedia.ts`).
 - Une politique CSP, dans `vite.config.ts`, n'autorise que les scripts de l'application.

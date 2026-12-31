@@ -1,6 +1,8 @@
 import DOMPurify from 'dompurify';
 import katex from 'katex';
 import { Marked, type TokenizerAndRendererExtension } from 'marked';
+import type { Node } from '$lib/db/schema';
+import { FileFolder } from './embeddedFiles';
 
 // The text of the nodes comes from a file that anyone may have written: none of it may run a script,
 // load anything by itself, or change the page around the node.
@@ -54,12 +56,34 @@ const ALLOWED_ATTR = ['align', 'alt', 'colspan', 'controls', 'data-formula', 'he
 /** The web, a mail, or a path without protocol. */
 const ALLOWED_URI_REGEXP = /^(?:https?:|mailto:|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i;
 
+/** Why the first wrong formula of a node cannot be drawn, in the words of KaTeX. */
+export function findFormulaError(type: Node['type'], text: string): string | undefined {
+    if (type !== 'md' && type !== 'latex') return;
+    formulas = [];
+    if (type === 'latex') formulas.push({ text, displayMode: true });
+    else markdown.parse(new FileFolder().fold(text));
+    for (const { text, displayMode } of formulas) {
+        try {
+            katex.renderToString(text.trim(), { displayMode, maxSize: 50, strict: 'ignore' });
+        } catch (error) {
+            return error instanceof katex.ParseError ? error.message.replace('KaTeX parse error: ', '') : String(error);
+        }
+    }
+}
+
 /** What a Markdown text draws, safe to insert in the page once its media are checked. */
 export function renderMarkdown(text: string): DocumentFragment {
     formulas = [];
-    const html = markdown.parse(text) as string;
+    const files = new FileFolder();
+    const html = markdown.parse(files.fold(text)) as string;
     const fragment = DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR, ALLOWED_URI_REGEXP, ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false, RETURN_DOM_FRAGMENT: true })!;
+    for (const media of fragment.querySelectorAll('img, audio')) {
+        const source = media.getAttribute('src');
+        if (source) media.setAttribute('src', files.unfold(source));
+    }
     for (const link of fragment.querySelectorAll('a')) {
+        const address = link.getAttribute('href') ?? '';
+        if (files.unfold(address) !== address) link.removeAttribute('href'); // only the media may hold a file
         link.target = '_blank'; // the page may hold changes that are not saved yet
         link.rel = 'noopener noreferrer';
     }

@@ -1,4 +1,5 @@
 import type { Node } from '$lib/db/schema';
+import { DATA_ADDRESS } from '../embeddedFiles';
 
 export type CardStyle = {
     fill: [number, number, number, number];
@@ -56,7 +57,7 @@ export function estimateCardSize(node: Pick<Node, 'type' | 'data'>, style: CardS
     if (node.type === 'img') return { width: maxWidth, height: maxWidth / 2 };
     if (node.type === 'audio') return { width: maxWidth, height: style.lineHeight + frame };
 
-    let text = node.data ?? '';
+    let text = (node.data ?? '').replace(DATA_ADDRESS, '');
     // LaTeX commands are far longer than what they draw.
     if (node.type !== 'text') text = text.replace(/\\[a-zA-Z]+/g, 'x').replace(/[#*_`${}^\\]/g, '');
     const paragraphs = node.type === 'text' ? [text] : text.split('\n').filter((line) => line.trim());

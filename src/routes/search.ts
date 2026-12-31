@@ -1,12 +1,11 @@
-/** Images and sounds held by the database: long, and full of words by chance. */
-const DATA_ADDRESS = /data:[\w.+-]+\/[^\s"')>]*/gi;
+import { DATA_ADDRESS } from './canvas/embeddedFiles';
 
 /** A text as it is compared: without case nor accents. */
 export function simplify(text : string){
     return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('œ', 'oe').replaceAll('æ', 'ae');
 }
 
-/** What the search reads in a node. */
+/** What the search reads in a node: not the images nor the sounds, long and full of words by chance. */
 export const toSearchable = (data : string | null) => simplify((data ?? '').replace(DATA_ADDRESS, ''));
 
 /** Returns whether a searchable text holds every word of the search, in any order. */

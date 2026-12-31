@@ -2,7 +2,7 @@ import { DEFAULT_CLASS } from "$lib/db/classStyle";
 import type { Node } from "$lib/db/schema";
 import { conceptGraph, global, pendingModifStorer} from "../global.svelte";
 import { makeLinks } from "./links";
-import {startEditing} from "./nodeEditing";
+import {editableTypes, startEditing} from "./nodeEditing";
 import {clearSelectedSource, selectSources, toggleSource} from "./nodeSelection";
 import { discardLast } from "./undo";
 
@@ -22,8 +22,9 @@ export function addNode(){
 
     clearSelectedSource();
     toggleSource(node);
-    // A new node takes the last type used.
-    startEditing(node, global.editedNodeType, () => cancelAddition(sources));
+    // A new node takes the last type used, unless it is one that can only be displayed.
+    const type = editableTypes.some(([known]) => known === global.editedNodeType) ? global.editedNodeType : "text";
+    startEditing(node, type, () => cancelAddition(sources));
 }
 
 /** Removes the node just added, and selects again the former sources. */

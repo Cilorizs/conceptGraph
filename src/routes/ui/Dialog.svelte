@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount, type Snippet } from 'svelte';
 
-    type Props = { title : string, compact? : boolean, /** Without it, there is only something to read. */ onsubmit? : () => void, oncancel : () => void, children : Snippet };
-    let { title, compact = false, onsubmit, oncancel, children } : Props = $props();
+    type Props = { title : string, compact? : boolean, wide? : boolean, /** Without it, there is only something to read. */ onsubmit? : () => void, oncancel : () => void, children : Snippet };
+    let { title, compact = false, wide = false, onsubmit, oncancel, children } : Props = $props();
 
     let dialog : HTMLDialogElement;
 
@@ -27,7 +27,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={dialog} class={["ui-surface", { compact }]} aria-label={title} onkeydown={handleKeydown}
+<dialog bind:this={dialog} class={["ui-surface", { compact, wide }]} aria-label={title} onkeydown={handleKeydown}
     oncancel={(event) => { event.preventDefault(); oncancel(); }} onclose={() => dialog?.showModal()}>
     <h2>{title}</h2>
     <div class="content">{@render children()}</div>
@@ -57,6 +57,7 @@
         overflow: hidden;
     }
     dialog.compact { width: min(420px, 90vw); height: fit-content; max-height: 90vh; }
+    dialog.wide { width: min(1200px, 94vw); height: min(640px, 90vh); }
     .compact .content { overflow-y: auto; }
     dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
     h2 { font-size: 15px; font-weight: 600; }

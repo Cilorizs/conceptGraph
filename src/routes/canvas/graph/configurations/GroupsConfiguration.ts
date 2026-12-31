@@ -1,3 +1,4 @@
+import { DATA_ADDRESS } from '../../embeddedFiles';
 import type { CardSize } from '../cardMetrics';
 import type { GraphCamera } from '../cameras';
 import { GroupLayer } from '../GroupLayer';
@@ -176,7 +177,10 @@ export class GroupsConfiguration extends ArrangedConfiguration {
 
     private nameOf(group: Group) {
         if (group.hub < 0) return 'Peu reliés';
-        const name = this.graph.nodes[group.hub].data?.replace(/[#*_`$]/g, '').split('\n').find((line) => line.trim())?.trim();
+        const { type, data } = this.graph.nodes[group.hub];
+        if (type === 'img') return 'Image';
+        if (type === 'audio') return 'Son';
+        const name = data?.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').replace(DATA_ADDRESS, '').replace(/[#*_`$]/g, '').split('\n').find((line) => line.trim())?.trim();
         return name || 'Sans nom';
     }
 }

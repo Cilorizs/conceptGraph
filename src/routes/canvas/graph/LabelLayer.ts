@@ -122,7 +122,7 @@ export class LabelLayer {
         }
 
         const unmeasured = [...this.shown].filter(([, element]) => !this.naturalSizes.has(element));
-        this.fitText(unmeasured.map(([, element]) => element));
+        fitText(unmeasured.map(([, element]) => element));
         // Every read happens before the writes below: the browser computes the layout once.
         for (const [index, element] of unmeasured) {
             const size = { width: element.offsetWidth, height: Math.max(1, element.offsetHeight) };
@@ -139,26 +139,26 @@ export class LabelLayer {
         });
         return waiting;
     }
+}
 
-    /** Reduces the text of the nodes where a word or a formula is wider than the card. */
-    private fitText(elements: HTMLElement[]) {
-        for (const { style } of elements) style.fontSize = style.overflowWrap = '';
-        let wide = elements.map((element) => ({ element, share: 1 }));
-        // Twice: the second time the longest words are cut, and only a formula may still be too wide.
-        for (const isLast of [false, true]) {
-            wide = wide.flatMap(({ element, share }) => {
-                const { clientWidth, scrollWidth } = element;
-                // The padding is not reduced with the text.
-                return scrollWidth > clientWidth ? [{ element, share: (share * 0.97 * clientWidth) / scrollWidth }] : [];
-            });
-            for (const item of wide) {
-                const { style } = item.element;
-                if (!isLast && item.share < MIN_TEXT_SHARE) {
-                    item.share = MIN_TEXT_SHARE;
-                    style.overflowWrap = 'anywhere';
-                }
-                style.fontSize = `${TEXT_SIZE * item.share}px`;
+/** Reduces the text of the nodes where a word or a formula is wider than the card. */
+export function fitText(elements: HTMLElement[]) {
+    for (const { style } of elements) style.fontSize = style.overflowWrap = '';
+    let wide = elements.map((element) => ({ element, share: 1 }));
+    // Twice: the second time the longest words are cut, and only a formula may still be too wide.
+    for (const isLast of [false, true]) {
+        wide = wide.flatMap(({ element, share }) => {
+            const { clientWidth, scrollWidth } = element;
+            // The padding is not reduced with the text.
+            return scrollWidth > clientWidth ? [{ element, share: (share * 0.97 * clientWidth) / scrollWidth }] : [];
+        });
+        for (const item of wide) {
+            const { style } = item.element;
+            if (!isLast && item.share < MIN_TEXT_SHARE) {
+                item.share = MIN_TEXT_SHARE;
+                style.overflowWrap = 'anywhere';
             }
+            style.fontSize = `${TEXT_SIZE * item.share}px`;
         }
     }
 }

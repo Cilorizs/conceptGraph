@@ -19,25 +19,42 @@ export function allowExternalMedia(databaseId: string) {
 
 /** The other site a media comes from, null when it comes from the page or from the database itself. */
 export function getExternalHost(source: string, page = location.href): string | null {
+    if (/^data:/i.test(source)) return null; // it may be too long to be parsed for nothing
     let url: URL;
     try {
         url = new URL(source, page);
     } catch {
         return 'adresse invalide';
     }
-    if (url.protocol === 'data:' || url.origin === new URL(page).origin) return null;
+    if (url.origin === new URL(page).origin) return null;
     return url.host || url.protocol;
 }
 
-/** The media, or a text in its place when it is blocked. */
-export function checkMedia(media: HTMLImageElement | HTMLAudioElement, source: string): HTMLElement {
+/** Returns the media, or a text in its place when it is blocked. */
+export type MediaCheck = (media: HTMLImageElement | HTMLAudioElement, source: string) => HTMLElement;
+
+export const checkMedia: MediaCheck = (media, source) => {
     const host = getExternalHost(source);
     if (host === null || allowed) {
         media.src = source;
         return media;
     }
+    onBlocked();
+    return createNotice(media, host);
+};
+
+/** For a text being edited: among the media of other sites, only loads those that the saved text already shows. */
+export const checkMediaOf = (savedText: string): MediaCheck => (media, source) => {
+    const host = getExternalHost(source);
+    if (host === null || (allowed && savedText.split(/[\s"'()<>]+/).includes(source))) {
+        media.src = source;
+        return media;
+    }
+    return createNotice(media, host);
+};
+
+function createNotice(media: HTMLElement, host: string) {
     const notice = document.createElement('span');
     notice.textContent = `${media instanceof HTMLImageElement ? 'Image' : 'Son'} externe : ${host}`;
-    onBlocked();
     return notice;
 }

@@ -16,9 +16,6 @@ const tableNames = (db: Database) => query(db, `SELECT name FROM sqlite_master W
 /** Says to the user why a file is refused. */
 export class InvalidDatabaseError extends Error {}
 
-/** Far above what a node can show. A longer text would freeze the page each time it is opened. */
-const MAX_TEXT_LENGTH = 100_000;
-
 /** Throws when the file is not a database of this application, or holds more than data. */
 export function checkDatabase(db: Database) {
     // A trigger would change what is saved, and a view or a virtual table can compute without end.
@@ -38,8 +35,6 @@ export function checkDatabase(db: Database) {
         throw new InvalidDatabaseError('des nœuds ont un identifiant invalide ou en double');
     if (isTrue(`EXISTS (SELECT 1 FROM Links WHERE typeof(source) <> 'integer' OR typeof(target) <> 'integer')`))
         throw new InvalidDatabaseError('des liens ont une extrémité invalide');
-    if (isTrue(`EXISTS (SELECT 1 FROM Nodes WHERE type NOT IN ('img', 'audio') AND length(data) > ${MAX_TEXT_LENGTH})`))
-        throw new InvalidDatabaseError('un nœud contient un texte trop long');
 }
 
 /**
