@@ -66,6 +66,19 @@ test('a gesture that ends where it began leaves nothing', () => {
     expect(history.done).toEqual([]);
 });
 
+test('a discarded entry can be neither undone nor redone', () => {
+    setLevel(2, 5000);
+    data.nodes.push(node(4, { data: '' }));
+    history.touch('nodes', 4);
+    history.commit(data, 9000);
+    expect(history.discard()!.nodes.has(4)).toBe(true);
+    data.nodes.pop();
+    history.touch('nodes', 4);
+    history.commit(data, 9100); // back to the known state
+    expect(labels()).toEqual(["niveau d'un nœud"]);
+    expect(history.undone).toEqual([]);
+});
+
 test('the first text of a node belongs to its creation', () => {
     data.nodes.push(node(4, { data: '' }));
     history.touch('nodes', 4);

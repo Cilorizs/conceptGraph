@@ -31,6 +31,7 @@ function handleKeydown(event: KeyboardEvent) {
         else undo();
         return;
     }
+    if (event.altKey && /^\p{L}$/u.test(key)) return; // a shortcut of the browser too, such as Alt+D
     if (event.key === 'Escape' && !clearSelection() && !hideSubgraph()) conceptGraph.back();
     // On a button or a slider, Enter is for it.
     if (event.key === 'Enter' && !(event.target as HTMLElement).closest?.('button, input, summary') && global.selectedNode.sources.size === 1) {
@@ -40,7 +41,7 @@ function handleKeydown(event: KeyboardEvent) {
     }
     if (event.key === '?') global.showHelp = true;
     if (key === 'c') conceptGraph.showAll();
-    if (key === 'l') makeLinks(global.selectedNode.sources, global.selectedNode.targets);
+    if (key === 'l' && !event.repeat) makeLinks(global.selectedNode.sources, global.selectedNode.targets);
     // D may move the camera.
     if (event.key === 'Delete' || (key === 'd' && !conceptGraph.active.usesLetterKeys)) deleteSelectedNodes();
     if (event.key === '+' || event.code === 'NumpadAdd' || (event.code === 'Equal' && event.shiftKey)) {

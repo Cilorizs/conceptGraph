@@ -10,8 +10,12 @@ function highlightLinksOf(nodeId : number | undefined){
     refreshHighlightedLinks();
 }
 
-/** To call after links were added or removed. */
+/** To call after links were added or removed, or once the highlighted node may no longer be a source. */
 export function refreshHighlightedLinks(){
+    if(highlightedId !== undefined){
+        const ids = [...global.selectedNode.sources].map(({ id }) => id);
+        if(!ids.includes(highlightedId)) highlightedId = ids.at(-1);
+    }
     conceptGraph.hightlightLinks(highlightedId === undefined ? [] : getAllLinksOfNode(global.data.links, highlightedId));
 }
 
@@ -68,6 +72,7 @@ function addToSource(node : Node){
 function removeFromSource(node : Node){
     global.selectedNode.sources.delete(node);
     nodeHTMLElementDrawer.nonHighlightSourceNode(node);
+    if(node.id === highlightedId) refreshHighlightedLinks();
 }
 
 function addToTarget(node : Node){

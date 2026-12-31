@@ -11,14 +11,18 @@
     import { ConceptGraph } from './canvas/graph/ConceptGraph';
     import { graphHistory, redo, showConfiguration, undo } from './canvas/undo';
     import { conceptGraph, global, pendingModifStorer } from './global.svelte';
+    import { createMatcher, toSearchable } from './search';
     import { isKeyTaken } from './shortcuts';
 
     let { panelOpen = $bindable() } : { panelOpen : boolean } = $props();
 
     let search = $state("");
+    let isSearching = $derived(search !== "");
+    /** The text of each node, prepared once for all the letters of a search. */
+    let searchable : string[] = $derived(isSearching ? global.data.nodes.map(({ data } : Node) => toSearchable(data)) : []);
     let found : Node[] = $derived.by(() => {
-        const text = search.toLowerCase();
-        return text ? global.data.nodes.filter((node : Node) => node.data?.toLowerCase().includes(text)) : [];
+        const matches = createMatcher(search), texts = searchable;
+        return global.data.nodes.filter((_ : Node, i : number) => i < texts.length && matches(texts[i]));
     });
     /** Place in `found` of the node shown. */
     let foundIndex = $state(0);

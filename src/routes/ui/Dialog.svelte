@@ -14,6 +14,11 @@
     function handleKeydown(event : KeyboardEvent){
         // The graph shortcuts listen on the window.
         event.stopPropagation();
+        // Left to the browser, a second Escape in a row would close the dialog without asking.
+        if(event.key === 'Escape' && !event.isComposing){
+            event.preventDefault();
+            if(!event.repeat) oncancel();
+        }
         if(event.key === 'Enter' && (event.ctrlKey || event.metaKey)){
             event.preventDefault();
             onsubmit?.();
@@ -23,7 +28,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <dialog bind:this={dialog} class={["ui-surface", { compact }]} aria-label={title} onkeydown={handleKeydown}
-    oncancel={(event) => { event.preventDefault(); oncancel(); }}>
+    oncancel={(event) => { event.preventDefault(); oncancel(); }} onclose={() => dialog?.showModal()}>
     <h2>{title}</h2>
     <div class="content">{@render children()}</div>
     <footer>

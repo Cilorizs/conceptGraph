@@ -23,10 +23,15 @@ export function getAllLinksOfNode(links : GraphLink[], sourceId : number){
     return getAllLinksIndexOfNode(links, sourceId).map(i => links[i]);
 }
 
+/** Adds the links missing between the sources and the targets or, if there are none, removes them all. */
 export function makeLinks(sourceNodes : Iterable<Node>, targetNodes : Iterable<Node>){
-    for(const sourceNode of sourceNodes)
-        for(const targetNode of targetNodes)
-            toggleLink(sourceNode, targetNode);
+    const targets = [...targetNodes];
+    const pairs = [...sourceNodes].flatMap((source) => targets.map((target) => [source, target] as const));
+    const missing = pairs.filter(([source, target]) => getLinkPosition(global.data.links, source.id, target.id) === -1);
+
+    for(const [source, target] of missing) addLink(source, target);
+    if(!missing.length)
+        for(const [source, target] of pairs) deleteLink(global.data.links, getLinkPosition(global.data.links, source.id, target.id));
 
     conceptGraph.update(global.data);
     showLinkChanges();
@@ -36,14 +41,6 @@ export function makeLinks(sourceNodes : Iterable<Node>, targetNodes : Iterable<N
 export function showLinkChanges(){
     refreshHighlightedLinks();
     refreshSubgraph();
-}
-
-function toggleLink(sourceNode : Node, targetNode : Node){
-    const linkId = getLinkPosition(global.data.links, sourceNode.id, targetNode.id);
-    if(linkId !== -1)
-        deleteLink(global.data.links, linkId)
-    else
-        addLink(sourceNode, targetNode);
 }
 
 function deleteLink(links : GraphLink[], linkId : number){

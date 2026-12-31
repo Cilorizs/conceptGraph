@@ -2,7 +2,12 @@ import { global, pendingModifStorer, conceptGraph } from "../global.svelte";
 import type { Node } from "$lib/db/schema.js";
 import { refreshSubgraph } from "./subgraph";
 
-export function startEditing(node : Node, type = node.type){
+/** Takes back the addition of the edited node, if it is new. */
+let cancelAddition : (() => void) | undefined;
+
+export function startEditing(node : Node, type = node.type, onCancelAddition? : () => void){
+    cancelAddition = onCancelAddition;
+    global.isEditedNodeNew = onCancelAddition !== undefined;
     global.showEditor = true;
     global.editedNodeType = type;
     global.editorData = node.data ?? "";
@@ -16,6 +21,11 @@ export function stopEditing(){
     global.editedNode = undefined;
     conceptGraph.toggleSimulation(global.isSimulationToggled);
     conceptGraph.toggleControls(true);
+}
+
+export function cancelEditing(){
+    stopEditing();
+    cancelAddition?.();
 }
 
 export function updateEditedNodeData(data : string){

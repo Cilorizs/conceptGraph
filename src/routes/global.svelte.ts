@@ -16,6 +16,8 @@ export const global = $state({
     showHelp : false,
     selectedNode : { sources : new SvelteSet<Node>(), targets : new SvelteSet<Node>() },
     editedNode : undefined as Node | undefined,
+    /** Whether the edited node was just added, and goes away if the editor is cancelled. */
+    isEditedNodeNew : false,
     editorData : "",
     editedNodeType : "text" as Node["type"],
     isSimulationToggled : true,

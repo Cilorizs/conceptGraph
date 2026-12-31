@@ -79,6 +79,13 @@ export class GraphHistory {
         return entry;
     }
 
+    /** Like `undo`, but the entry cannot be redone. */
+    discard(){
+        const entry = this.undo();
+        this.undone = this.undone.slice(0, -1);
+        return entry;
+    }
+
     redo(){
         const entry = this.undone.at(-1);
         if(!entry) return;

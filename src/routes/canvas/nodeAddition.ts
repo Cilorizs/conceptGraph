@@ -3,25 +3,32 @@ import type { Node } from "$lib/db/schema";
 import { conceptGraph, global, pendingModifStorer} from "../global.svelte";
 import { makeLinks } from "./links";
 import {startEditing} from "./nodeEditing";
-import {clearSelectedSource, toggleSource} from "./nodeSelection";
+import {clearSelectedSource, selectSources, toggleSource} from "./nodeSelection";
+import { discardLast } from "./undo";
 
 export function addNode(){
-    let id = ++global.data.sqliteSequence[0].seq;
-    let node : Node = {id : id, type : "text", data: "", lvl: 4, class: DEFAULT_CLASS};
-    let newLength = global.data.nodes.push(node);
-    let nodeIndex = newLength - 1;
+    const sources : Node[] = [...global.selectedNode.sources];
+    const id = ++global.data.sqliteSequence[0].seq;
+    const lvl = sources.length ? Math.max(0, (sources[0].lvl ?? 1) - 1) : 4;
+    const index = global.data.nodes.push({id, type : "text", data : "", lvl, class : DEFAULT_CLASS}) - 1;
+    const node = global.data.nodes[index]; // reactive, unlike what was pushed
     pendingModifStorer.addNode(id);
+    pendingModifStorer.modifyNode(node); // its level is not the one of the database
 
-    if(global.selectedNode.sources.size != 0){
-        let [firstSelected] = global.selectedNode.sources;
-        global.data.nodes[nodeIndex].lvl = Math.max(0, (firstSelected.lvl ?? 1) - 1);
-        makeLinks(global.selectedNode.sources, [global.data.nodes[nodeIndex]]);
-    }
+    if(sources.length)
+        makeLinks(sources, [node]);
     else
         conceptGraph.update(global.data);
 
     clearSelectedSource();
-    toggleSource(global.data.nodes[nodeIndex]);
+    toggleSource(node);
     // A new node takes the last type used.
-    startEditing(global.data.nodes[nodeIndex], global.editedNodeType);
+    startEditing(node, global.editedNodeType, () => cancelAddition(sources));
+}
+
+/** Removes the node just added, and selects again the former sources. */
+function cancelAddition(sources : Node[]){
+    discardLast();
+    if(sources.length === 1) toggleSource(sources[0]); // with its links
+    else selectSources(sources, true);
 }

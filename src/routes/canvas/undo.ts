@@ -48,6 +48,12 @@ export function undo(){
     revert(graphHistory.undo(), "before");
 }
 
+/** Undoes the last action as if it had never been made. */
+export function discardLast(){
+    commit();
+    revert(graphHistory.discard(), "before");
+}
+
 export function redo(){
     commit();
     revert(graphHistory.redo(), "after");
