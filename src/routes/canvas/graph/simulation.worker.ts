@@ -55,7 +55,7 @@ function setData(message: Extract<SimulationMessage, { type: 'data' }>) {
         links.push({ source: nodes[message.links[i]], target: nodes[message.links[i + 1]] });
 
     link = forceLink(links);
-    charge = forceManyBody().distanceMax(dims === 3 ? 5000 : Infinity);
+    charge = forceManyBody();
     simulation?.stop();
     simulation = forceSimulation(nodes, dims).stop().alphaMin(0).velocityDecay(dims === 3 ? 0.4 : 0.08);
     applyForces();
