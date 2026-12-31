@@ -1,5 +1,7 @@
 import type { GraphLink, Node } from "$lib/db/schema";
 import { conceptGraph, pendingModifStorer, global} from "../global.svelte";
+import { refreshHighlightedLinks } from "./nodeSelection";
+import { refreshSubgraph } from "./subgraph";
 
 export function getLinkPosition(links : GraphLink[], sourceId : number, targetId : number){
     return links.findIndex((el) => isLinkEqual(el, sourceId, targetId) || isLinkEqual(el, targetId, sourceId));
@@ -27,6 +29,13 @@ export function makeLinks(sourceNodes : Iterable<Node>, targetNodes : Iterable<N
             toggleLink(sourceNode, targetNode);
 
     conceptGraph.update(global.data);
+    showLinkChanges();
+}
+
+/** Brings the highlighted links and the subgraph shown up to date with the links. */
+export function showLinkChanges(){
+    refreshHighlightedLinks();
+    refreshSubgraph();
 }
 
 function toggleLink(sourceNode : Node, targetNode : Node){

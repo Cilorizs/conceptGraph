@@ -99,6 +99,11 @@ export function hideSubgraph(){
 export function setSubgraphMode(mode : SubgraphMode){
     global.subgraphMode = mode;
     localStorage.setItem(MODE_KEY, mode);
+    refreshSubgraph();
+}
+
+/** Computes again the subgraph already shown, if any. */
+export function refreshSubgraph(){
     if(!shownStart) return;
     const { id } = shownStart;
     const start = global.data.nodes.find((node : Node) => node.id === id);

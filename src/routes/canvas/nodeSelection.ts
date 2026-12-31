@@ -2,6 +2,19 @@ import type { Node } from "$lib/db/schema";
 import { global, conceptGraph, nodeHTMLElementDrawer } from "../global.svelte";
 import { getAllLinksOfNode } from "./links";
 
+/** Last source selected, whose links are highlighted. */
+let highlightedId : number | undefined;
+
+function highlightLinksOf(nodeId : number | undefined){
+    highlightedId = nodeId;
+    refreshHighlightedLinks();
+}
+
+/** To call after links were added or removed. */
+export function refreshHighlightedLinks(){
+    conceptGraph.hightlightLinks(highlightedId === undefined ? [] : getAllLinksOfNode(global.data.links, highlightedId));
+}
+
 export function selectNode(node : Node, event : PointerEvent){
     if(event.ctrlKey){
         if(event.shiftKey)
@@ -47,7 +60,7 @@ export function toggleSource(node : Node){
 
 function addToSource(node : Node){
     global.selectedNode.sources.add(node);
-    conceptGraph.hightlightLinks(getAllLinksOfNode(global.data.links, node.id))
+    highlightLinksOf(node.id);
     removeFromTarget(node);
     nodeHTMLElementDrawer.highlightSourceNode(node);
 }
@@ -80,7 +93,7 @@ export function clearSelection(){
     clearSelectedSource();
     for(const node of targets)
         removeFromTarget(node);
-    conceptGraph.hightlightLinks([]);
+    highlightLinksOf(undefined);
     return true;
 }
 
@@ -93,5 +106,5 @@ export function selectSources(nodes : Node[], isExtending : boolean){
         removeFromTarget(node);
         nodeHTMLElementDrawer.highlightSourceNode(node);
     }
-    conceptGraph.hightlightLinks([]); // those of so many nodes would hide the graph
+    highlightLinksOf(undefined); // those of so many nodes would hide the graph
 }
