@@ -38,8 +38,8 @@ export class ConceptGraph implements GraphHost {
     levels: number[] = [];
     ends = new Uint32Array(0);
     target = new Float32Array(0);
-    /** Called when there is something to leave with `back`, or no more. */
-    onBackChange: (available: boolean) => void = () => {};
+    /** Called with the name of what `back` does, or null when it does nothing. */
+    onBackChange: (label: string | null) => void = () => {};
 
     private configurations = new Map<ConfigurationId, Configuration>([[this.active.id, this.active]]);
     private THREE!: typeof Three;
@@ -226,6 +226,7 @@ export class ConceptGraph implements GraphHost {
 
     get width() { return this.root!.clientWidth; }
     get height() { return this.root!.clientHeight; }
+    get selectedId() { return this.drawer.getSelectedSource(); }
     get cardSizes() { return this.scene.sizes; }
 
     public indexOf(nodeId: number) { return this.indexes.get(nodeId); }
@@ -254,7 +255,7 @@ export class ConceptGraph implements GraphHost {
         this.redraw = true;
     }
 
-    public setBackAvailable(available: boolean) { this.onBackChange(available); }
+    public setBackLabel(label: string | null) { this.onBackChange(label); }
 
     private activate() {
         const { active } = this;

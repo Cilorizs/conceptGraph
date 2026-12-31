@@ -44,6 +44,7 @@ export const view3DPositions = sqliteTable("View3D_Positions", {
 });
 export const view3DSettings = settings("View3D_Settings");
 export const groupsSettings = settings("Groups_Settings");
+export const treeSettings = settings("Tree_Settings");
 
 export type Node = InferSelectModel<typeof nodesTable>;
 export type Link = InferSelectModel<typeof linksTable>;

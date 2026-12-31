@@ -39,7 +39,8 @@ test('moves the positions and the settings to the tables of each configuration',
     expect(await loadConfigurations(client)).toEqual({
         '2d': { positions: [[1, 1.5, 2.5], [2, 4, 5]], settings: { nodeSize: 20, levelMultiplier: 1.5, linkStrength: 3 } },
         '3d': { positions: [[1, 1.5, 2.5, 3.5]], settings: { nodeSize: 7, levelMultiplier: 2, textDistance: 1000, visibleDistance: 2000, linkStrength: 3 } },
-        groups: { positions: [], settings: {} }
+        groups: { positions: [], settings: {} },
+        tree: { positions: [], settings: {} }
     });
     expect(await rows('SELECT name FROM sqlite_sequence')).toEqual([{ name: 'Nodes' }]);
     expect(await prepareDatabase(client)).toBe(false);

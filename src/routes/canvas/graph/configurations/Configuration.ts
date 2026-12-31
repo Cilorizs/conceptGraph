@@ -14,6 +14,8 @@ export interface GraphHost {
     readonly target: Float32Array;
     /** Size of the cards in the world, as width, height pairs. */
     readonly cardSizes: Float32Array;
+    /** Last node selected by the user. */
+    readonly selectedId: number | undefined;
     readonly width: number;
     readonly height: number;
     sizeOf(index: number): CardSize;
@@ -23,8 +25,8 @@ export interface GraphHost {
     /** Draws every card and link again: their size, color or visibility changed. */
     restyle(): void;
     fitView(): void;
-    /** The configuration entered a state that `back` leaves, or left it. */
-    setBackAvailable(available: boolean): void;
+    /** Names what `back` does for the user, or null when there is nothing to leave. */
+    setBackLabel(label: string | null): void;
 }
 
 /**

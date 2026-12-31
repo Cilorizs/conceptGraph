@@ -19,7 +19,7 @@
 
     // The last configuration is only known in the browser.
     onMount(() => {
-        conceptGraph.onBackChange = (available) => { global.canGoBack = available; };
+        conceptGraph.onBackChange = (label) => { global.backLabel = label ?? ''; };
         const last = ConceptGraph.getLastConfiguration();
         if(last) show(last);
     });
@@ -71,8 +71,8 @@
         {/each}
     </div>
     <button class="ui-btn" onclick={() => conceptGraph.fitView()}>Cadrer</button>
-    {#if global.canGoBack}
-        <button class="ui-btn ui-btn-primary" title="Échap" onclick={() => conceptGraph.back()}>← Tous les groupes</button>
+    {#if global.backLabel}
+        <button class="ui-btn ui-btn-primary" title="Échap" onclick={() => conceptGraph.back()}>{global.backLabel}</button>
     {/if}
     <button class="ui-btn" disabled={!isSimulated} aria-pressed={global.isSimulationToggled && isSimulated} onclick={toggleSimulation}>Simulation</button>
     <input type="search" class="ui-field" placeholder="Rechercher…" aria-label="Rechercher un nœud" bind:value={search} oninput={searchAndMove}/>

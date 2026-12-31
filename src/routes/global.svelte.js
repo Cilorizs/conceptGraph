@@ -13,7 +13,7 @@ export let global = $state({
     editedNodeType : "text",
     isSimulationToggled : true,
     configuration : '2d',
-    canGoBack : false,
+    backLabel : '',
 })
 
 export let nodeHTMLElementDrawer = new NodeHTMLElementDrawer();

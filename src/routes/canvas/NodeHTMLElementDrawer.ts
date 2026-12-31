@@ -44,6 +44,9 @@ export class NodeHTMLElementDrawer {
         this.selection.delete(nodeId);
     }
 
+    /** The last source node selected. */
+    public getSelectedSource() { return [...this.selection].findLast(([, name]) => name === 'sourceSelected')?.[0]; }
+
     public highlightSourceNode(node: Node) { this.select(node, 'sourceSelected'); }
     public nonHighlightSourceNode(node: Node) { this.unselect(node, 'sourceSelected'); }
     public highlightTargetNode(node: Node) { this.select(node, 'targetSelected'); }

@@ -50,7 +50,11 @@ export const configurationDefinitions = {
             ...forces
         ]
     },
-    groups: { label: 'Groupes', table: 'Groups', axes: [], settings: size(16, 1.12) }
+    groups: { label: 'Groupes', table: 'Groups', axes: [], settings: size(16, 1.12) },
+    tree: {
+        label: 'Arbre', table: 'Tree', axes: [],
+        settings: [{ key: 'depth', label: 'Niveaux', section: 'Affichage', default: 2, min: 1, max: 4 }, ...size(16, 1.12)]
+    }
 } as const satisfies Record<string, ConfigurationDefinition>;
 
 export type ConfigurationId = keyof typeof configurationDefinitions;

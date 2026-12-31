@@ -1,15 +1,9 @@
-import type * as Three from 'three';
-import { PanZoomCamera } from '../cameras';
 import type { CardSize } from '../cardMetrics';
 import { GroupLayer } from '../GroupLayer';
 import { GroupLayout, type Box, type Group } from '../groupLayout';
-import { Configuration, type GraphHost } from './Configuration';
+import { ArrangedConfiguration } from './ArrangedConfiguration';
+import type { GraphHost } from './Configuration';
 
-/** Height of a line of text in a node, before scaling: 1.5 x 100px, plus the padding and a border. */
-const LINE_HEIGHT = 180;
-const LINK_WIDTH = 1.5;
-const MIN_FOCUS_ZOOM = 0.7;
-const MAX_FOCUS_ZOOM = 1.8;
 /** Below this height the cards cannot be aimed at: the title of the groups replaces them. */
 const MIN_CLICKABLE_HEIGHT = 6;
 
@@ -17,17 +11,13 @@ const MIN_CLICKABLE_HEIGHT = 6;
  * Groups of closely linked nodes. A click on a node rearranges its neighborhood around it.
  * The layout only depends on the links, so there is no position to save.
  */
-export class GroupsConfiguration extends Configuration {
-    private camera!: PanZoomCamera;
+export class GroupsConfiguration extends ArrangedConfiguration {
     private layer = undefined as GroupLayer | undefined;
     private layout!: GroupLayout;
-    private layoutDirty = false;
     /** Node in the middle of the view, with everything shown around it. */
     private focusedId?: number;
     private shown: Set<number> | null = null;
     private focusBox: Box = { x: 0, y: 0, width: 1, height: 1 };
-
-    createCamera(THREE: typeof Three) { return (this.camera = new PanZoomCamera(THREE)); }
 
     attach(graph: GraphHost, overlay: HTMLElement) {
         super.attach(graph, overlay);
@@ -39,7 +29,7 @@ export class GroupsConfiguration extends Configuration {
         this.layer?.element.remove();
         this.focusedId = undefined;
         this.shown = null;
-        this.graph.setBackAvailable(false);
+        this.graph.setBackLabel(null);
     }
 
     graphChanged() {
@@ -49,22 +39,11 @@ export class GroupsConfiguration extends Configuration {
         this.arrange();
     }
 
-    settingChanged() { this.layoutDirty = true; }
-    levelsChanged() { this.layoutDirty = true; }
-
     cardMeasured(before: CardSize, after: CardSize) {
         // The estimate was wrong: make room around the focused node.
-        if (this.shown && Math.abs(after.width / after.height - before.width / before.height) + Math.abs(after.height / before.height - 1) > 0.05)
-            this.layoutDirty = true;
+        if (this.shown && this.isMisjudged(before, after)) this.layoutDirty = true;
     }
 
-    beforeFrame() {
-        if (this.layoutDirty) this.arrange();
-    }
-
-    /** The text keeps its size, and the card grows with the number of lines. */
-    cardHeight(level: number, size: CardSize) { return (super.cardHeight(level, size) * size.height) / LINE_HEIGHT; }
-    linkWidth() { return LINK_WIDTH; }
     linkOpacity(source: number, target: number) {
         if (this.isHidden(source) || this.isHidden(target)) return 0;
         // The links between groups would cover everything.
@@ -84,11 +63,8 @@ export class GroupsConfiguration extends Configuration {
     goTo(_camera: unknown, index: number) {
         this.focusedId = this.graph.nodes[index].id;
         this.arrange();
-        // Never so far that the text cannot be read: the node then stays in the middle.
-        const { target } = this.graph;
-        if (this.zoomFor(this.focusBox) >= MIN_FOCUS_ZOOM) this.showBox(this.focusBox);
-        else this.camera.moveTo(target[3 * index], target[3 * index + 1], MIN_FOCUS_ZOOM);
-        this.graph.setBackAvailable(true);
+        this.showAround(index, this.focusBox);
+        this.graph.setBackLabel('← Tous les groupes');
     }
 
     click(index: number, x: number, y: number) {
@@ -111,23 +87,19 @@ export class GroupsConfiguration extends Configuration {
 
     private leaveFocus() {
         this.focusedId = undefined;
-        this.graph.setBackAvailable(false);
+        this.graph.setBackLabel(null);
     }
 
     /** From afar, only the titles of the groups are shown. */
     private get areGroupsClosed() { return !this.shown && this.settings.nodeSize * this.camera.pixelScale() < MIN_CLICKABLE_HEIGHT; }
 
-    private arrange() {
-        this.layoutDirty = false;
-        const { nodes, levels, target } = this.graph;
-        const sizes = nodes.map((_, i) => {
-            const size = this.graph.sizeOf(i), height = this.cardHeight(levels[i], size);
-            return { width: (height * size.width) / size.height, height };
-        });
+    protected arrange() {
+        const { target } = this.graph;
+        const sizes = this.worldSizes();
         const focused = this.focusedId === undefined ? undefined : this.graph.indexOf(this.focusedId);
         this.shown = null;
         if (focused !== undefined) {
-            const { shown, box } = this.layout.focus(focused, sizes, target, (box) => this.zoomFor(box) >= MIN_FOCUS_ZOOM);
+            const { shown, box } = this.layout.focus(focused, sizes, target, (box) => this.zoomFor(box) >= GroupsConfiguration.MIN_READABLE_ZOOM);
             this.shown = shown;
             this.focusBox = box;
         } else {
@@ -137,11 +109,6 @@ export class GroupsConfiguration extends Configuration {
         this.graph.move();
         this.graph.restyle();
     }
-
-    /** Zoom at which the box fills the view, with a small margin. */
-    private zoomFor(box: Box) { return 0.94 * Math.min(this.graph.width / box.width, this.graph.height / box.height); }
-
-    private showBox(box: Box) { this.camera.moveTo(box.x, box.y, Math.min(MAX_FOCUS_ZOOM, this.zoomFor(box))); }
 
     private visibleBox(): Box {
         if (this.shown) return this.focusBox;
