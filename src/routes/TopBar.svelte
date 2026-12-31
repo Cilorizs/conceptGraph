@@ -13,6 +13,12 @@
     let { panelOpen = $bindable() } : { panelOpen : boolean } = $props();
 
     let search = $state("");
+    let found : Node[] = $derived.by(() => {
+        const text = search.toLowerCase();
+        return text ? global.data.nodes.filter((node : Node) => node.data?.toLowerCase().includes(text)) : [];
+    });
+    /** Place in `found` of the node shown. */
+    let foundIndex = $state(0);
     let fileInput : HTMLInputElement;
     let status : "" | "saving" | "saved" | "failed" = $state("");
     let error = $state("");
@@ -63,11 +69,21 @@
         saveLayout();
     }
 
-    function searchAndMove(){
-        if(search.length <= 3) return;
-        const text = search.toLowerCase();
-        const found = global.data.nodes.find((node : Node) => node.data?.toLowerCase().includes(text));
-        if(found) conceptGraph.moveCameraToNode(found);
+    function showFound(index : number){
+        if(!found.length) return;
+        foundIndex = (index + found.length) % found.length;
+        conceptGraph.moveCameraToNode(found[foundIndex]);
+    }
+
+    const keepFocus = (event : MouseEvent) => event.preventDefault();
+
+    function handleSearchKey(event : KeyboardEvent){
+        if(event.key === 'Escape') (event.target as HTMLElement).blur(); // Tab may not leave the field
+        const step = event.key === 'ArrowDown' || event.key === 'Enter' || (event.key === 'Tab' && !event.shiftKey) ? 1
+            : event.key === 'ArrowUp' || (event.key === 'Tab' && event.shiftKey) ? -1 : 0;
+        if(!step || !found.length || (event.key === 'Tab' && found.length < 2)) return;
+        event.preventDefault();
+        showFound(foundIndex + step);
     }
 
     // One operation at a time: changes put back after a failure must not hide newer ones, already saved.
@@ -201,7 +217,17 @@
         <button class="ui-btn ui-btn-primary" title="Échap" onclick={() => conceptGraph.back()}>{global.backLabel}</button>
     {/if}
     <button class="ui-btn" disabled={!isSimulated} aria-pressed={global.isSimulationToggled && isSimulated} onclick={toggleSimulation}>Simulation</button>
-    <input type="search" class="ui-field" placeholder="Rechercher…" aria-label="Rechercher un nœud" bind:value={search} oninput={searchAndMove}/>
+    <div class="search">
+        <input type="search" class="ui-field" placeholder="Rechercher…" aria-label="Rechercher un nœud" bind:value={search} oninput={() => showFound(0)} onkeydown={handleSearchKey}/>
+        {#if search}
+        <!-- The field keeps the focus, for the keyboard to go on from there. -->
+        <div class="found" role="group" aria-label="Résultats">
+            <span role="status">{found.length ? Math.min(foundIndex, found.length - 1) + 1 : 0}/{found.length}</span>
+            <button tabindex="-1" onmousedown={keepFocus} title="Résultat précédent (↑ ou Maj+Tab)" aria-label="Résultat précédent" disabled={found.length < 2} onclick={() => showFound(foundIndex - 1)}>▲</button>
+            <button tabindex="-1" onmousedown={keepFocus} title="Résultat suivant (↓, Tab ou Entrée)" aria-label="Résultat suivant" disabled={found.length < 2} onclick={() => showFound(foundIndex + 1)}>▼</button>
+        </div>
+        {/if}
+    </div>
     <span class="status" class:failed={status === "failed"} role="status">
         {#if status === "saving"}Enregistrement…
         {:else if status === "failed"}{error}
@@ -214,7 +240,14 @@
 
 <style>
     header { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px; border-bottom: 1px solid var(--ui-line); }
-    input[type=search] { flex: 0 1 280px; height: 28px; }
+    .search { position: relative; flex: 0 1 320px; min-width: 0; }
+    .search input { width: 100%; height: 28px; padding-right: 100px; }
+    .search input::-webkit-search-cancel-button { display: none; }
+    .found { position: absolute; right: 4px; top: 0; height: 28px; display: flex; align-items: center; color: var(--ui-muted); }
+    .found span { margin-right: 4px; font-variant-numeric: tabular-nums; }
+    .found button { width: 20px; height: 20px; border-radius: 4px; font-size: 9px; cursor: pointer; }
+    .found button:hover { background: var(--ui-hover); color: var(--ui-text); }
+    .found button:disabled { opacity: 0.4; cursor: default; background: none; }
     .status { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-muted); }
     .failed { color: var(--ui-danger); }
 </style>
