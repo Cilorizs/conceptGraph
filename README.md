@@ -1,4 +1,6 @@
-# Concept
+# conceptGraph
+
+**[Ouvrir l'application](https://cilorizs.github.io/conceptGraph/)**
 
 Un éditeur de graphes de concepts, dans le navigateur : des nœuds de texte, de Markdown ou de LaTeX, rangés par niveaux et reliés entre eux. Un même graphe se voit en 2D, en 3D, par niveaux, par groupes ou en arbre.
 
@@ -39,7 +41,7 @@ bun run check    # types
 bun run build    # version à publier
 ```
 
-Le site construit, dans `build`, n'est fait que de fichiers : n'importe quel serveur web peut l'envoyer. S'il n'est pas à la racine du domaine, donnez son dossier : `BASE_PATH=/concept bun run build`.
+Le site construit, dans `build`, n'est fait que de fichiers : n'importe quel serveur web peut l'envoyer. S'il n'est pas à la racine du domaine, donnez son dossier : `BASE_PATH=/conceptGraph bun run build`.
 
 Chaque envoi sur la branche `master` de GitHub publie le site sur GitHub Pages, si les types et les tests sont bons (`.github/workflows/site.yml`). Tant que le dépôt est privé, le site est vérifié mais pas publié.
 

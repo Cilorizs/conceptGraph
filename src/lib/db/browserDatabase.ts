@@ -17,7 +17,7 @@ type StoredDatabase = {
 };
 
 const STORE = 'files', KEY = 'current';
-const NEW_FILE_NAME = 'concept.db';
+const NEW_FILE_NAME = 'conceptGraph.db';
 /** The whole file is held in memory, and written again at each save. */
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
 const SQLITE_HEADER = 'SQLite format 3\0';
@@ -27,6 +27,7 @@ const loadSqlJs = () => sqlJs ??= initSqlJs({ locateFile: () => wasmUrl });
 
 let connection: Promise<IDBDatabase> | undefined;
 const connect = () => connection ??= new Promise((resolve, reject) => {
+    // The former name of the application: another one would lose the databases already stored.
     const request = indexedDB.open('concept', 1);
     request.onupgradeneeded = () => request.result.createObjectStore(STORE);
     request.onsuccess = () => resolve(request.result);

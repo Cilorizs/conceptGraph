@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "concept",
+      "name": "conceptgraph",
       "dependencies": {
         "@tailwindcss/vite": "^4.3.5",
         "d3-force-3d": "3.0.9",
