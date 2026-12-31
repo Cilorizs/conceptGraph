@@ -1,14 +1,16 @@
 import type { CardSize } from '../cardMetrics';
 import { GroupLayer } from '../GroupLayer';
-import { GroupLayout, type Box, type Group } from '../groupLayout';
+import { GroupLayout, MIN_GROUP_HEIGHT, type Box, type Group } from '../groupLayout';
 import { ArrangedConfiguration } from './ArrangedConfiguration';
 import type { GraphHost } from './Configuration';
 
 /** Below this height the cards cannot be aimed at: the title of the groups replaces them. */
 const MIN_CLICKABLE_HEIGHT = 6;
+/** Height in pixels of the smallest group from which the subgroups can be read, and appear. */
+const MIN_SUBGROUP_HEIGHT = 14;
 
 /**
- * Groups of closely linked nodes. A click on a node rearranges its neighborhood around it.
+ * Groups of closely linked nodes, divided into subgroups that appear when zooming. A click on a node rearranges its neighborhood around it.
  * The layout only depends on the links, so there is no position to save.
  */
 export class GroupsConfiguration extends ArrangedConfiguration {
@@ -50,12 +52,12 @@ export class GroupsConfiguration extends ArrangedConfiguration {
         return !this.shown && this.layout.groupOf[source] !== this.layout.groupOf[target] ? 0.1 : 0.4;
     }
     isHidden(index: number) { return this.shown !== null && !this.shown.has(index); }
-    get textDistance() { return this.areGroupsClosed ? 0 : Infinity; }
-    get arePickable() { return !this.areGroupsClosed; }
+    get textDistance() { return this.areNodesHidden ? 0 : Infinity; }
+    get arePickable() { return !this.areNodesHidden; }
 
     drawOverlay() {
         const { width, height } = this.graph;
-        this.layer!.update(this.shown ? null : (box) => this.camera.toScreen(box), width, height, this.areGroupsClosed);
+        this.layer!.update(this.shown ? null : (box) => this.camera.toScreen(box), width, height, (group) => this.isClosed(group));
     }
 
     fit() { this.showBox(this.visibleBox()); }
@@ -68,9 +70,9 @@ export class GroupsConfiguration extends ArrangedConfiguration {
     }
 
     click(index: number, x: number, y: number) {
-        if (this.areGroupsClosed) {
+        if (this.areNodesHidden) {
             const group = this.groupAt(x, y);
-            if (group) this.showBox(group);
+            if (group) this.open(group);
             return true;
         }
         if (index < 0 || this.graph.nodes[index].id === this.focusedId) return false;
@@ -91,7 +93,18 @@ export class GroupsConfiguration extends ArrangedConfiguration {
     }
 
     /** From afar, only the titles of the groups are shown. */
-    private get areGroupsClosed() { return !this.shown && this.settings.nodeSize * this.camera.pixelScale() < MIN_CLICKABLE_HEIGHT; }
+    private get areNodesHidden() { return !this.shown && this.settings.nodeSize * this.camera.pixelScale() < MIN_CLICKABLE_HEIGHT; }
+
+    /** Shows a group, from close enough to see what it contains. */
+    private open(group: Group) {
+        const zoom = group.children.length ? MIN_SUBGROUP_HEIGHT / MIN_GROUP_HEIGHT : (1.3 * MIN_CLICKABLE_HEIGHT) / this.settings.nodeSize;
+        if (this.zoomFor(group) > zoom) this.showBox(group);
+        else this.camera.moveTo(group.x, group.y, zoom * 1.01);
+    }
+
+    private isClosed(group: Group) {
+        return this.areNodesHidden && (!group.children.length || MIN_GROUP_HEIGHT * this.camera.pixelScale() < MIN_SUBGROUP_HEIGHT);
+    }
 
     protected arrange() {
         const { target } = this.graph;
@@ -119,15 +132,20 @@ export class GroupsConfiguration extends ArrangedConfiguration {
         return { x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top };
     }
 
+    /** The smallest group displayed at a point of the view. */
     private groupAt(x: number, y: number) {
-        return this.layout.groups.find((group) => {
+        const contains = (group: Group) => {
             const box = this.camera.toScreen(group);
             return Math.abs(box.x - x) < box.width / 2 && Math.abs(box.y - y) < box.height / 2;
-        });
+        };
+        let found: Group | undefined;
+        for (const group of this.layout.groups)
+            if (group.parent === (found ?? null) && (!found || !this.isClosed(found)) && contains(group)) found = group;
+        return found;
     }
 
     private nameOf(group: Group) {
-        if (!this.layout.isLinked(group.hub)) return 'Sans lien';
+        if (group.hub < 0) return 'Peu reliés';
         const name = this.graph.nodes[group.hub].data?.replace(/[#*_`$]/g, '').split('\n').find((line) => line.trim())?.trim();
         return name || 'Sans nom';
     }

@@ -1,8 +1,21 @@
-import { buildAdjacency, findCommunities } from './communities';
+import { buildAdjacency } from './communities';
+import { buildGroupTree, type GroupNode } from './groupTree';
+import { packBoxes, widenBoxes } from './packBoxes';
 
 export type Size = { width: number; height: number };
 export type Box = { x: number; y: number; width: number; height: number }; // x, y: center
-export type Group = Box & { hub: number; members: number[] };
+export type Group = Box & {
+    /** Node that gives its name to the group, or -1. */
+    hub: number;
+    members: number[];
+    parent: Group | null;
+    /** The subgroups, placed under the title, or nothing: the group then shows its nodes. */
+    children: Group[];
+    /** 0 for the groups that are in no other. */
+    depth: number;
+    /** Height kept free for the title, above the subgroups. */
+    header: number;
+};
 
 const COLUMN_GAP = 70;
 const ROW_GAP = 8;
@@ -10,8 +23,10 @@ const GROUP_PADDING = 40;
 const GROUP_GAP = 40;
 /** Leaves room for a title when all the groups are on screen. */
 const MIN_GROUP_WIDTH = 1500;
-const MIN_GROUP_HEIGHT = 420;
-const GROUP_RESOLUTION = 8;
+export const MIN_GROUP_HEIGHT = 420;
+/** Share of the height of a group taken by its title. */
+const HEADER_SHARE = 0.13;
+const MIN_HEADER = 380;
 /** How many nodes a focused view shows at most, beyond the direct neighbors. */
 const MAX_FOCUSED = 45;
 
@@ -96,38 +111,49 @@ function buildTree(root: number, neighbors: number[][], accept: (index: number, 
 }
 
 export class GroupLayout {
-    readonly groups: Group[];
+    /** Every group, each before its subgroups. */
+    readonly groups: Group[] = [];
+    /** The smallest group around each node, as an index in `groups`. */
     readonly groupOf: Int32Array;
+    private roots: Group[];
+    private importance: (index: number) => number;
     private neighbors: number[][];
 
     constructor(count: number, private ends: ArrayLike<number>, levels: number[]) {
         this.neighbors = buildAdjacency(count, ends);
-        const communities = findCommunities(count, ends, GROUP_RESOLUTION);
-        const alone = communities.filter((members) => members.length === 1).flat();
-        const groups = communities.filter((members) => members.length > 1);
-        if (alone.length) groups.push(alone);
-        // The most general node gives its name to the group.
-        const importance = (index: number) => levels[index] * 1000 + this.neighbors[index].length;
-        this.groups = groups.map((members) => ({
-            members, x: 0, y: 0, width: 0, height: 0,
-            hub: members.reduce((best, index) => (importance(index) > importance(best) ? index : best))
-        }));
         this.groupOf = new Int32Array(count);
-        this.groups.forEach((group, g) => group.members.forEach((index) => (this.groupOf[index] = g)));
+        const add = ({ hub, members, children }: GroupNode, parent: Group | null): Group => {
+            const group: Group = { hub, members, parent, children: [], depth: parent ? parent.depth + 1 : 0, header: 0, x: 0, y: 0, width: 0, height: 0 };
+            // The subgroups come after, and replace it.
+            for (const index of members) this.groupOf[index] = this.groups.length;
+            this.groups.push(group);
+            group.children = children.map((child) => add(child, group));
+            return group;
+        };
+        this.importance = (index) => levels[index] * 1000 + this.neighbors[index].length;
+        this.roots = buildGroupTree(levels, ends).map((root) => add(root, null));
     }
-
-    isLinked(index: number) { return this.neighbors[index].length > 0; }
 
     /** Writes the position of every node, group by group, as x, y, z triplets. */
     overview(sizes: Size[], positions: Float32Array) {
         const local = new Float32Array(positions.length / 3 * 2);
-        this.groups.forEach((group, g) => this.layoutGroup(group, g, sizes, local));
-        this.packGroups();
-        for (const group of this.groups)
+        // From the smallest groups to those that contain them, then each one where its parent is.
+        for (const group of [...this.groups].reverse()) {
+            if (group.children.length) this.layoutChildren(group);
+            else this.layoutNodes(group, sizes, local);
+        }
+        packBoxes(this.roots, this.linksBetween(this.roots), GROUP_GAP * 2);
+        for (const group of this.groups) {
+            for (const child of group.children) {
+                child.x += group.x;
+                child.y += group.y;
+            }
+            if (group.children.length) continue;
             for (const index of group.members) {
                 positions[3 * index] = group.x + local[2 * index];
                 positions[3 * index + 1] = group.y + local[2 * index + 1];
             }
+        }
     }
 
     /**
@@ -173,10 +199,21 @@ export class GroupLayout {
         };
     }
 
-    private layoutGroup(group: Group, g: number, sizes: Size[], local: Float32Array) {
+    /** Places the subgroups relatively to the middle of their group. */
+    private layoutChildren(group: Group) {
+        const { width, height } = packBoxes(group.children, this.linksBetween(group.children), GROUP_GAP);
+        widenBoxes(group.children, width, GROUP_GAP);
+        group.width = width + 2 * GROUP_PADDING;
+        group.header = Math.max(MIN_HEADER, ((height + 2 * GROUP_PADDING) * HEADER_SHARE) / (1 - HEADER_SHARE));
+        group.height = height + 2 * GROUP_PADDING + group.header;
+        for (const child of group.children) child.y += group.header / 2;
+    }
+
+    private layoutNodes(group: Group, sizes: Size[], local: Float32Array) {
+        const g = this.groups.indexOf(group);
         const waiting = new Set(group.members);
         let left = Infinity, right = -Infinity, offset = 0;
-        const roots = [group.hub, ...group.members];
+        const roots = [...group.members].sort((a, b) => this.importance(b) - this.importance(a));
         for (const root of roots) {
             if (!waiting.has(root)) continue;
             const { tree, seen } = buildTree(root, this.neighbors, (i) => this.groupOf[i] === g);
@@ -202,50 +239,16 @@ export class GroupLayout {
         group.height = Math.max(MIN_GROUP_HEIGHT, height + 2 * GROUP_PADDING);
     }
 
-    /** Puts each group at the closest free place to the groups it is linked to. */
-    private packGroups() {
-        const links = this.groups.map(() => new Map<number, number>());
+    /** Number of links between groups that have the same parent. */
+    private linksBetween(groups: Group[]) {
+        const placeOf = new Map(groups.flatMap((group, g) => group.members.map((index) => [index, g])));
+        const links = groups.map(() => new Map<number, number>());
         for (let i = 0; i < this.ends.length; i += 2) {
-            const a = this.groupOf[this.ends[i]], b = this.groupOf[this.ends[i + 1]];
-            if (a === b) continue;
+            const a = placeOf.get(this.ends[i]), b = placeOf.get(this.ends[i + 1]);
+            if (a === undefined || b === undefined || a === b) continue;
             links[a].set(b, (links[a].get(b) ?? 0) + 1);
             links[b].set(a, (links[b].get(a) ?? 0) + 1);
         }
-        const placed: number[] = [];
-        const waiting = new Set(this.groups.keys());
-        const free = (group: Group, x: number, y: number) => placed.every((p) => {
-            const other = this.groups[p];
-            return Math.abs(other.x - x) >= (other.width + group.width) / 2 + GROUP_GAP ||
-                Math.abs(other.y - y) >= (other.height + group.height) / 2 + GROUP_GAP;
-        });
-        while (waiting.size) {
-            // Next: the group most linked to what is already placed, then the largest.
-            let next = -1, bestScore = -1;
-            for (const g of waiting) {
-                let linked = 0;
-                for (const [other, weight] of links[g]) if (!waiting.has(other)) linked += weight;
-                const score = linked * 1e4 + this.groups[g].members.length;
-                if (score > bestScore) [next, bestScore] = [g, score];
-            }
-            waiting.delete(next);
-            const group = this.groups[next];
-            let x = 0, y = 0, weight = 0;
-            for (const [other, w] of links[next]) {
-                if (waiting.has(other)) continue;
-                x += this.groups[other].x * w;
-                y += this.groups[other].y * w;
-                weight += w;
-            }
-            if (weight) [x, y] = [x / weight, y / weight];
-            // Spiral, wider than high like a screen.
-            for (let step = 0; ; step++) {
-                const radius = 25 * Math.sqrt(step), angle = step * 2.399963;
-                const px = x + radius * Math.cos(angle) * 2.2, py = y + radius * Math.sin(angle);
-                if (!free(group, px, py)) continue;
-                [group.x, group.y] = [px, py];
-                break;
-            }
-            placed.push(next);
-        }
+        return links;
     }
 }

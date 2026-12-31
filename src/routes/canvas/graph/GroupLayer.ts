@@ -1,12 +1,23 @@
 import type { Box, Group } from './groupLayout';
 
-/** Frames and titles of the groups. The titles keep a readable size at any zoom. */
+const MIN_FONT_SIZE = 10;
+/** The deeper the group, the lighter. */
+const CLOSED_COLORS = ['#2d3036', '#3b4049', '#4a505b'];
+
+/** Frames and titles of the groups and of their subgroups. The titles keep a readable size at any zoom. */
 export class GroupLayer {
     readonly element = document.createElement('div');
     private frames: { group: Group; frame: HTMLElement; title: HTMLElement }[] = [];
 
+    /** Names the open groups around the middle of the view whose title is out of it. */
+    private path = document.createElement('div');
+
     constructor() {
         Object.assign(this.element.style, { position: 'absolute', inset: '0', overflow: 'hidden', pointerEvents: 'none' });
+        Object.assign(this.path.style, {
+            position: 'absolute', left: '8px', top: '8px', maxWidth: 'calc(100% - 16px)', padding: '3px 10px', borderRadius: '6px', background: '#1f2125',
+            color: 'white', fontSize: '13px', fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+        });
     }
 
     setGroups(groups: Group[], getName: (group: Group) => string) {
@@ -26,28 +37,43 @@ export class GroupLayer {
             this.element.append(frame);
             return { group, frame, title };
         });
+        this.element.append(this.path);
     }
 
-    /** `toScreen` gives the pixels of a world box; null hides the groups. */
-    update(toScreen: ((box: Box) => Box) | null, viewWidth: number, viewHeight: number, closed: boolean) {
+    /** `toScreen` gives the pixels of a world box; null hides the groups. A closed group hides what it contains. */
+    update(toScreen: ((box: Box) => Box) | null, viewWidth: number, viewHeight: number, isClosed: (group: Group) => boolean) {
         this.element.style.display = toScreen ? 'block' : 'none';
         if (!toScreen) return;
+        const hidden = new Set<Group>();
+        const path: string[] = [];
         for (const { group, frame, title } of this.frames) {
             const { x, y, width, height } = toScreen(group);
-            const visible = Math.abs(x - viewWidth / 2) < (viewWidth + width) / 2 && Math.abs(y - viewHeight / 2) < (viewHeight + height) / 2;
+            const isInside = group.parent !== null && hidden.has(group.parent);
+            const visible = !isInside && Math.abs(x - viewWidth / 2) < (viewWidth + width) / 2 && Math.abs(y - viewHeight / 2) < (viewHeight + height) / 2;
+            const closed = isClosed(group);
+            if (closed || isInside) hidden.add(group);
             frame.style.display = visible ? 'flex' : 'none';
             if (!visible) continue;
             frame.style.transform = `translate(${x - width / 2}px, ${y - height / 2}px)`;
             frame.style.width = `${width}px`;
             frame.style.height = `${height}px`;
-            // Closed, the title stands for the group; open, it leaves room for the cards.
+            // Closed, the title stands for the group; open, it leaves room for what the group contains.
             frame.style.alignItems = closed ? 'center' : 'flex-start';
-            frame.style.background = closed ? '#2d3036' : 'rgba(255,255,255,0.03)';
-            const fontSize = closed ? Math.min(22, Math.max(10, Math.min(height * 0.45, width / 9))) : 14;
+            frame.style.background = closed ? CLOSED_COLORS[Math.min(group.depth, CLOSED_COLORS.length - 1)] : 'rgba(255,255,255,0.04)';
+            const header = (group.header * height) / group.height;
+            const fontSize = closed ? Math.min(22, Math.max(MIN_FONT_SIZE, Math.min(height * 0.45, width / 9)))
+                : group.children.length ? Math.min(26, Math.max(MIN_FONT_SIZE, Math.min(header * 0.75, width / (0.6 * title.textContent!.length)))) : 14;
             title.style.fontSize = `${fontSize}px`;
             title.style.lineHeight = '1.15';
             // Long titles use a second line when there is room for it.
             title.style.whiteSpace = closed && height > fontSize * 2.4 ? 'normal' : 'nowrap';
+            // The title follows the visible part of an open group.
+            const offset = closed ? 0 : (Math.max(0, x - width / 2) + Math.min(viewWidth, x + width / 2)) / 2 - x;
+            title.style.transform = `translateX(${offset}px)`;
+            const isAround = Math.abs(x - viewWidth / 2) < width / 2 && Math.abs(y - viewHeight / 2) < height / 2;
+            if (!closed && isAround && y - height / 2 < -fontSize / 2) path.push(title.textContent!);
         }
+        this.path.style.display = path.length ? 'block' : 'none';
+        this.path.textContent = path.join(' › ');
     }
 }
