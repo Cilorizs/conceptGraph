@@ -43,7 +43,8 @@ function deleteLink(links : [Link], linkId : number){
 
 function addLink(links : [Link], sourceNode : Node, targetNode : Node){
     pendingModifStorer.addLink(sourceNode.id, targetNode.id)
-    global.data.links.push({source : sourceNode, target: targetNode, type: "", data: ""});
+    // As created in the database.
+    global.data.links.push({source : sourceNode, target: targetNode, type: "text", data: ""});
 }
 
 function isLinkEqual(link : Link, sourceId : number, targetId : number) : boolean {

@@ -111,7 +111,11 @@ export abstract class Configuration {
         const { axes } = this.definition;
         if (!axes.length) return [];
         const { nodes, target } = this.graph;
-        this.positions = new Map(nodes.map((node, i) => [node.id, axes.map((axis) => target[3 * i + 'xyz'.indexOf(axis)])]));
-        return [...this.positions].map(([node, position]) => [node, ...position]);
+        // Those of the deleted nodes are kept, for them to come back at the same place.
+        return nodes.map((node, i) => {
+            const position = axes.map((axis) => target[3 * i + 'xyz'.indexOf(axis)]);
+            this.positions.set(node.id, position);
+            return [node.id, ...position];
+        });
     }
 }

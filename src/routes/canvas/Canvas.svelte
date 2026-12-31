@@ -7,6 +7,7 @@ import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
 import {global, conceptGraph } from '../global.svelte.js';
 import {hideSubgraph, showSubgraph} from './subgraph.ts';
+import {redo, undo} from './undo.ts';
 
 let graphContainer : HTMLDivElement;
 
@@ -20,6 +21,13 @@ function handleKeydown(event: KeyboardEvent) {
     if (isTextField(event.target)) return;
 
     const key = event.key.toLowerCase();
+    if (event.ctrlKey || event.metaKey) {
+        if (key !== 'z' && key !== 'y') return; // a shortcut of the browser
+        event.preventDefault();
+        if (key === 'y' || event.shiftKey) redo();
+        else undo();
+        return;
+    }
     if (event.key === 'Escape') conceptGraph.back();
     if (key === 'l') makeLinks(global.selectedNode.sources, global.selectedNode.targets);
     // D may move the camera.

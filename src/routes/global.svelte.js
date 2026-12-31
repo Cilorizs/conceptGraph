@@ -16,6 +16,8 @@ export let global = $state({
     isSimulationToggled : true,
     configuration : '2d',
     backLabel : '',
+    /** Changes with the settings of the configurations, which are not reactive. */
+    settingRevision : 0,
     subgraphMode : 'below',
 })
 

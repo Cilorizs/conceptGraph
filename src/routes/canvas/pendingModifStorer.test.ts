@@ -465,3 +465,19 @@ test('Class - restore keeps the unsaved names apart from the newer ones', () => 
     const { add, modify } = (p.getPendingModification() as any).classes;
     expect(modify).toEqual([{formerName : "a", name : "a", ...A}, {formerName : add[0], name : "b", ...B}]);
 });
+
+test('undoing a deletion before or after it is saved', () => {
+    let p = new PendingModifStorer();
+    const changed : any[] = [];
+    p.onChange = (kind, key) => changed.push([kind, key]);
+    const node = { id : 5, type : "text", data : "back", lvl : 1, class : "default" } as const;
+
+    p.removeNode(5);
+    const unsaved = p.take();
+    p.addNode(5);
+    p.modifyNode(node);
+    expect(p.getPendingModification()).toMatchObject({ nodes : { add : [5], remove : [], modify : [node] } });
+    p.restore(unsaved);
+    expect(p.getPendingModification()).toMatchObject({ nodes : { add : [], remove : [], modify : [node] } });
+    expect(changed).toEqual([["nodes", 5], ["nodes", 5], ["nodes", 5]]); // not told again by restore
+});

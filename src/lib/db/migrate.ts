@@ -79,6 +79,8 @@ function convertClasses(db: Database) {
     if (!columns.length) return;
     for (const definition of CLASS_COLUMNS.split(', '))
         if (!columns.includes(definition.split(' ')[0])) db.run(`ALTER TABLE Classes ADD COLUMN ${definition}`);
+    // Never ordered: a class added later, or one that comes back, must find its place among the others.
+    db.run(`UPDATE Classes SET position = (SELECT count(*) FROM Classes other WHERE other.rowid < Classes.rowid) WHERE (SELECT max(position) FROM Classes) = 0`);
     if (!columns.includes('style')) return;
     for (const { rowid, style } of query(db, `SELECT rowid, style FROM Classes`)) {
         const { background, color, borderColor, borderWidth } = parseCss(String(style ?? ''));

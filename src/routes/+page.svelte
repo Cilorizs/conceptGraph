@@ -1,5 +1,6 @@
 <script lang="ts">
     import { conceptGraph, global } from "./global.svelte.js";
+    import { startHistory } from "./canvas/undo.js";
     import Canvas from "./canvas/Canvas.svelte";
     import Editor from "./Editor.svelte";
     import Sidebar from "./Sidebar.svelte";
@@ -8,6 +9,7 @@
     let { data } = $props();
     global.data = data;
     conceptGraph.loadConfigurations(data.configurations);
+    startHistory();
 
     let panelOpen = $state(true);
 </script>

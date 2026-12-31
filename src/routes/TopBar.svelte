@@ -8,6 +8,7 @@
     import { applyModification, type Modification } from '$lib/db/graphStore';
     import type { Node } from '$lib/db/schema';
     import { ConceptGraph } from './canvas/graph/ConceptGraph';
+    import { graphHistory, redo, showConfiguration, undo } from './canvas/undo';
     import { conceptGraph, global, pendingModifStorer } from './global.svelte';
 
     let { panelOpen = $bindable() } : { panelOpen : boolean } = $props();
@@ -19,6 +20,7 @@
     });
     /** Place in `found` of the node shown. */
     let foundIndex = $state(0);
+    let toUndo = $derived(graphHistory.done.at(-1)), toRedo = $derived(graphHistory.undone.at(-1));
     let fileInput : HTMLInputElement;
     let status : "" | "saving" | "saved" | "failed" = $state("");
     let error = $state("");
@@ -43,20 +45,15 @@
     // The last configuration is only known in the browser.
     onMount(() => {
         conceptGraph.onBackChange = (label) => { global.backLabel = label ?? ''; };
+        conceptGraph.onConfigurationLeave = saveLayout;
         const last = ConceptGraph.getLastConfiguration();
-        if(last) show(last);
+        if(last) showConfiguration(last);
         if(localStorage.getItem(SIMULATION_KEY) === 'off') setSimulation(false);
 
         conceptGraph.onSettingChange = (id, key, value) => { unsavedSettings.set(`${id} ${key}`, { id, key, value }); };
         const timer = setInterval(saveLayout, LAYOUT_SAVE_INTERVAL);
         return () => clearInterval(timer);
     });
-
-    function show(id : ConfigurationId){
-        saveLayout();
-        conceptGraph.setConfiguration(id);
-        global.configuration = id;
-    }
 
     function setSimulation(isOn : boolean){
         global.isSimulationToggled = isOn;
@@ -209,8 +206,12 @@
     <button class="ui-btn" title="Afficher ou masquer le panneau" aria-label="Panneau" aria-pressed={panelOpen} onclick={() => panelOpen = !panelOpen}>☰</button>
     <div class="ui-group">
         {#each configurationIds as id}
-        <button class="ui-btn" aria-pressed={global.configuration === id} onclick={() => show(id)}>{getDefinition(id).label}</button>
+        <button class="ui-btn" aria-pressed={global.configuration === id} onclick={() => showConfiguration(id)}>{getDefinition(id).label}</button>
         {/each}
+    </div>
+    <div class="ui-group">
+        <button class="ui-btn" title="Annuler{toUndo ? ` : ${toUndo.label}` : ''} (Ctrl+Z)" aria-label="Annuler" disabled={!toUndo} onclick={undo}>↶</button>
+        <button class="ui-btn" title="Rétablir{toRedo ? ` : ${toRedo.label}` : ''} (Ctrl+Maj+Z)" aria-label="Rétablir" disabled={!toRedo} onclick={redo}>↷</button>
     </div>
     <button class="ui-btn" onclick={() => conceptGraph.fitView()}>Cadrer</button>
     {#if global.backLabel}

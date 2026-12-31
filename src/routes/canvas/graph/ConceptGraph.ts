@@ -47,6 +47,8 @@ export class ConceptGraph implements GraphHost {
     /** Called with the name of what `back` does, or null when it does nothing. */
     onBackChange: (label: string | null) => void = () => {};
     onSettingChange: (id: ConfigurationId, key: string, value: number) => void = () => {};
+    /** Called before another configuration takes the place of the active one. */
+    onConfigurationLeave: () => void = () => {};
 
     private configurations = new Map<ConfigurationId, Configuration>([[this.active.id, this.active]]);
     private THREE!: typeof Three;
@@ -131,6 +133,7 @@ export class ConceptGraph implements GraphHost {
 
     public setConfiguration(id: ConfigurationId) {
         if (id === this.active.id) return;
+        this.onConfigurationLeave();
         localStorage.setItem(LAST_CONFIGURATION_KEY, id);
         if (this.root) this.deactivate();
         this.active = this.configurations.get(id)!;
@@ -144,6 +147,11 @@ export class ConceptGraph implements GraphHost {
         this.onSettingChange(this.active.id, key, value);
     }
 
+    /** The settings of every configuration. */
+    public getSettings() {
+        return [...this.configurations.values()].flatMap(({ id, settings }) => Object.entries(settings).map(([key, value]) => ({ id, key, value })));
+    }
+
     /** The layout of the active configuration, as saved in the database. */
     public getPositions() { return this.root ? this.active.storePositions() : []; }
 
@@ -151,6 +159,8 @@ export class ConceptGraph implements GraphHost {
     public update(data: GraphData) {
         if (!this.root) return;
         this.data = data;
+        // A deleted node may come back: its place is remembered. Empty when the configuration just changed.
+        if (this.indexes.size) this.active.storePositions();
         const oldIndexes = this.indexes, oldPositions = this.positions, oldSizes = this.sizes;
         this.nodes = [...data.nodes];
         this.indexes = new Map(this.nodes.map((node, i) => [node.id, i]));

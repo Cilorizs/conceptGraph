@@ -49,8 +49,8 @@ test('replaces the CSS of the classes by one column for each property', () => {
     prepareDatabase(db);
     expect(rows('SELECT * FROM Classes')).toEqual([
         { name: 'a', background: '#ffaf77ff', color: '#000000', border_color: '#ffa500', border_width: 5, position: 0 },
-        { name: 'b', background: '#6121756b', color: '#ffffff', border_color: '#000000', border_width: 0, position: 0 },
-        { name: 'c', background: '#ffffffff', color: '#000000', border_color: '#000000', border_width: 0, position: 0 }
+        { name: 'b', background: '#6121756b', color: '#ffffff', border_color: '#000000', border_width: 0, position: 1 },
+        { name: 'c', background: '#ffffffff', color: '#000000', border_color: '#000000', border_width: 0, position: 2 }
     ]);
 });
 

@@ -18,6 +18,9 @@ export class PendingModifStorer {
         modify : SvelteMap<string, Class>,
     }
     private createdClasses = 0;
+    private isReplaying = false;
+    /** Called after each change of the user, with the id of the node, the ends of the link or the name of the class. */
+    onChange : (kind : "nodes" | "links" | "classes", key : number | string) => void = () => {};
 
 
     constructor() {
@@ -26,9 +29,15 @@ export class PendingModifStorer {
         this.classes = { add : new SvelteSet(), remove : new SvelteSet(), modify : new SvelteMap()};
     }
 
-    // nodeId are unique, no need to care about reading an existing node
+    private changed(kind : "nodes" | "links" | "classes", key : number | string){
+        if(!this.isReplaying) this.onChange(kind, key);
+    }
+
+    /** The id is either new, or the one of a node whose deletion is undone: `modifyNode` must then follow. */
     public addNode(nodeId : number){
-        this.nodes.add.add(nodeId);
+        if(!this.nodes.remove.delete(nodeId))
+            this.nodes.add.add(nodeId);
+        this.changed("nodes", nodeId);
     }
 
     public removeNode(nodeId : number){
@@ -36,6 +45,7 @@ export class PendingModifStorer {
             this.nodes.remove.add(nodeId);
 
         this.nodes.modify.delete(nodeId);
+        this.changed("nodes", nodeId);
     }
 
     public modifyNode(node : Node){
@@ -46,12 +56,14 @@ export class PendingModifStorer {
             lvl : node.lvl,
             class : node.class,
         });
+        this.changed("nodes", node.id);
     }
 
     // nodes id need to be serialized to be used as Set key
     public addLink(sourceNodeId : number, targetNodeId : number){
         if(!this.links.remove.delete(`${sourceNodeId},${targetNodeId}`))
             this.links.add.add(`${sourceNodeId},${targetNodeId}`);
+        this.changed("links", `${sourceNodeId},${targetNodeId}`);
     }
 
     public removeLink(sourceNodeId : number, targetNodeId : number){
@@ -59,6 +71,7 @@ export class PendingModifStorer {
             this.links.remove.add(`${sourceNodeId},${targetNodeId}`);
 
         this.links.modify.delete(`${sourceNodeId},${targetNodeId}`);
+        this.changed("links", `${sourceNodeId},${targetNodeId}`);
     }
 
     public modifyLink(link : Link){
@@ -68,6 +81,7 @@ export class PendingModifStorer {
             type : link.type,
             data : link.data,
         });
+        this.changed("links", `${link.source},${link.target}`);
     }
 
     public addClass(className : string){
@@ -88,6 +102,7 @@ export class PendingModifStorer {
             this.classes.remove.add(key);
 
         this.classes.modify.delete(key);
+        this.changed("classes", className);
     }
 
     /** A class already renamed is still known by its first name in the database. */
@@ -97,6 +112,8 @@ export class PendingModifStorer {
 
     public modifyClass(formerName : string, classe : Class){
         this.setClass(this.getClassKey(formerName), classe);
+        this.changed("classes", formerName);
+        this.changed("classes", classe.name);
     }
 
     private setClass(key : string, classe : Class){
@@ -128,8 +145,10 @@ export class PendingModifStorer {
     /** Puts back changes that were not saved, before those made in the meantime. */
     public restore(unsaved : ReturnType<PendingModifStorer["getPendingModification"]>){
         const newer = this.take();
+        this.isReplaying = true;
         this.replay(unsaved);
         this.replay(newer);
+        this.isReplaying = false;
     }
 
     private replay({ nodes, links, classes } : any){
