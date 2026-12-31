@@ -1,0 +1,115 @@
+import type * as Three from 'three';
+import { getDefinition, pickSettings, type ConfigurationDefinition, type ConfigurationId, type SavedConfiguration, type SavedPosition, type Settings } from '$lib/configurations';
+import type { Node } from '$lib/server/db/schema';
+import type { GraphCamera, Vec3 } from '../cameras';
+import { linkWidth, type CardSize } from '../cardMetrics';
+
+/** What a configuration may use of the graph it is attached to. */
+export interface GraphHost {
+    readonly nodes: Node[];
+    readonly levels: number[];
+    /** Indexes of the two nodes of each link. */
+    readonly ends: Uint32Array;
+    /** Where the nodes go, as x, y, z triplets. Call `move` after writing to it. */
+    readonly target: Float32Array;
+    /** Size of the cards in the world, as width, height pairs. */
+    readonly cardSizes: Float32Array;
+    readonly width: number;
+    readonly height: number;
+    sizeOf(index: number): CardSize;
+    indexOf(nodeId: number): number | undefined;
+    /** Brings the nodes to their target, progressively unless `atOnce`. */
+    move(atOnce?: boolean): void;
+    /** Draws every card and link again: their size, color or visibility changed. */
+    restyle(): void;
+    fitView(): void;
+    /** The configuration entered a state that `back` leaves, or left it. */
+    setBackAvailable(available: boolean): void;
+}
+
+/**
+ * A way to lay out, draw and explore the graph, with its own positions and settings.
+ * The default behavior is a flat drawing of the saved positions.
+ */
+export abstract class Configuration {
+    readonly definition: ConfigurationDefinition;
+    readonly settings: Settings;
+    /** Whether the third axis is used. */
+    readonly hasDepth: boolean = false;
+    /** Whether the nodes move by themselves, which the user can stop. */
+    readonly isSimulated: boolean = false;
+    /** Whether the letters of the keyboard move the camera. */
+    readonly usesLetterKeys: boolean = false;
+    protected graph!: GraphHost;
+    private positions: Map<number, number[]>;
+
+    constructor(readonly id: ConfigurationId, saved?: SavedConfiguration) {
+        this.definition = getDefinition(id);
+        const defaults = Object.fromEntries(this.definition.settings.map((setting) => [setting.key, setting.default]));
+        this.settings = { ...defaults, ...pickSettings(this.definition, saved?.settings) };
+        this.positions = new Map(saved?.positions.map(([node, ...position]) => [node, position]));
+    }
+
+    abstract createCamera(THREE: typeof Three): GraphCamera;
+
+    /** Starts to drive the graph. `overlay` receives HTML displayed between the cards and their text. */
+    attach(graph: GraphHost, _overlay: HTMLElement) { this.graph = graph; }
+    detach() {}
+
+    /** Nodes or links were added or removed, or this configuration was just attached. */
+    graphChanged() {}
+    levelsChanged() {}
+    settingChanged(_key: string) { this.graph.restyle(); }
+    setRunning(_running: boolean) {}
+    nodeDragged(_index: number, _position: Vec3) {}
+    nodeReleased(_index: number) {}
+    /** The exact size of a card replaced its estimate. */
+    cardMeasured(_before: CardSize, _after: CardSize) {}
+    /** Called for each frame, before drawing. */
+    beforeFrame() {}
+    /** Called after the camera or the nodes moved. */
+    drawOverlay() {}
+
+    /** Height of a card in the world. */
+    cardHeight(level: number, _size: CardSize) {
+        return this.settings.nodeSize * Math.pow(this.settings.levelMultiplier, level);
+    }
+    linkWidth(sourceLevel: number, targetLevel: number) { return linkWidth(sourceLevel, targetLevel); }
+    linkOpacity(_source: number, _target: number) { return 0.4; }
+    isHidden(_index: number) { return false; }
+    /** Distances to the camera beyond which the text, then the whole card, disappear. */
+    get textDistance() { return Infinity; }
+    get visibleDistance() { return Infinity; }
+    /** Whether the nodes can be pointed at. */
+    get arePickable() { return true; }
+
+    fit(camera: GraphCamera, positions: Float32Array) { camera.fit(positions); }
+    goTo(camera: GraphCamera, index: number) {
+        const { target, cardSizes } = this.graph;
+        camera.focus([target[3 * index], target[3 * index + 1], target[3 * index + 2]], cardSizes[2 * index], cardSizes[2 * index + 1]);
+    }
+    /**
+     * A click at a point of the view, on a node or not (-1).
+     * Returns true when the configuration answered it by moving to what was clicked.
+     */
+    click(_index: number, _x: number, _y: number) { return false; }
+    back() {}
+
+    /** Saved position of a node, completed with zeros. */
+    getPosition(nodeId: number): Vec3 | undefined {
+        const position = this.positions.get(nodeId);
+        if (!position) return undefined;
+        const result: Vec3 = [0, 0, 0];
+        this.definition.axes.forEach((axis, i) => (result['xyz'.indexOf(axis)] = position[i]));
+        return result;
+    }
+
+    /** Keeps the layout for the next time, and returns it as saved in the database. */
+    storePositions(): SavedPosition[] {
+        const { axes } = this.definition;
+        if (!axes.length) return [];
+        const { nodes, target } = this.graph;
+        this.positions = new Map(nodes.map((node, i) => [node.id, axes.map((axis) => target[3 * i + 'xyz'.indexOf(axis)])]));
+        return [...this.positions].map(([node, position]) => [node, ...position]);
+    }
+}

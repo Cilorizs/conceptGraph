@@ -1,33 +1,24 @@
 import type * as Three from 'three';
+import { configurationIds, isConfigurationId, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
 import type { Class, Link, Node } from '$lib/server/db/schema';
 import { onNodeClickEvent } from '../eventDispacher.ts';
 import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
-import { FlyCamera, PanZoomCamera, type GraphCamera, type Vec3 } from './cameras';
-import { estimateCardSize, linkWidth, type CardSize } from './cardMetrics';
-import { defaultSimulationParams, type SimulationParams } from './forces';
+import type { GraphCamera, Vec3 } from './cameras';
+import { estimateCardSize, type CardSize } from './cardMetrics';
+import { createConfiguration } from './configurations';
+import type { Configuration, GraphHost } from './configurations/Configuration';
 import { GraphScene } from './GraphScene';
-import { GroupLayer } from './GroupLayer';
-import { GroupLayout, type Box, type Group, type Size } from './groupLayout';
 import { LabelLayer, type Projection } from './LabelLayer';
-import { mergeSettings } from './settings';
-import type { SimulationFrame, SimulationMessage } from './simulation.worker';
+import { placeNewNodes } from './placement';
 
-export type GraphMode = '2d' | '3d' | 'groups';
 type GraphData = { nodes: Node[]; links: Link[]; classes: Class[] };
 
-export const MODE_KEY = 'graphMode';
+/** Where the browser remembers the last configuration used. */
+const LAST_CONFIGURATION_KEY = 'graphMode';
 const CLICK_TOLERANCE = 4;
-/** Share of the remaining distance covered by each frame between two simulation steps. */
+/** Share of the remaining distance covered by each frame when the nodes move. */
 const SMOOTHING = 0.35;
 const SMOOTHING_FRAMES = 20;
-/** Height of a line of text in a node, before scaling: 1.5 x 100px, plus the padding and a border. */
-const LINE_HEIGHT = 180;
-/** World width of every link in the group view, where all the cards have similar sizes. */
-const GROUP_LINK_WIDTH = 1.5;
-const MIN_FOCUS_ZOOM = 0.7;
-const MAX_FOCUS_ZOOM = 1.8;
-/** Below this height the cards of the group view cannot be aimed at: a click zooms on the group. */
-const MIN_CLICKABLE_HEIGHT = 6;
 
 export function isTextField(target: EventTarget | null) {
     if (!(target instanceof HTMLElement)) return false;
@@ -37,51 +28,35 @@ export function isTextField(target: EventTarget | null) {
 }
 
 /**
- * The graph, in 2D, in 3D or by groups. All modes read the same nodes. 2D leaves z untouched,
- * and the group view has a layout of its own, which never replaces the saved positions.
- * The layout runs in a worker, the GPU draws every card and link, and HTML is only
- * used for the nodes that can be read.
+ * Draws the nodes and links, and answers the user. How they are laid out and explored belongs to
+ * the active configuration. The GPU draws every card and link, and HTML is only used for the
+ * nodes that can be read.
  */
-export class ConceptGraph {
-    mode: GraphMode = '2d';
-    simpleDistance = 20000;
-    hiddenDistance = 1_000_000;
-    private scaling = {
-        '2d': { baseSize: 16, levelMultiplier: 1.6 },
-        '3d': { baseSize: 5, levelMultiplier: 1.6 },
-        groups: { baseSize: 16, levelMultiplier: 1.12 }
-    };
-    private params: SimulationParams = { ...defaultSimulationParams };
+export class ConceptGraph implements GraphHost {
+    active: Configuration = createConfiguration('2d');
+    nodes: Node[] = [];
+    levels: number[] = [];
+    ends = new Uint32Array(0);
+    target = new Float32Array(0);
+    /** Called when there is something to leave with `back`, or no more. */
+    onBackChange: (available: boolean) => void = () => {};
 
+    private configurations = new Map<ConfigurationId, Configuration>([[this.active.id, this.active]]);
     private THREE!: typeof Three;
     private root?: HTMLElement;
-    private worker?: Worker;
+    private overlay = undefined as HTMLElement | undefined;
     private labels!: LabelLayer;
     private scene!: GraphScene;
     private view!: GraphCamera;
     private text: CanvasRenderingContext2D | null = null;
 
     private data!: GraphData;
-    private nodes: Node[] = [];
     private links: Link[] = [];
-    private ends = new Uint32Array(0);
     private indexes = new Map<number, number>();
-    private levels: number[] = [];
     private sizes: CardSize[] = [];
     private positions = new Float32Array(0);
-    private target = new Float32Array(0);
     private projection!: Projection;
     private version = 0;
-
-    private groupLayer = undefined as GroupLayer | undefined;
-    private layout?: GroupLayout;
-    /** Node in the middle of the group view, with everything shown around it. */
-    private focusedId?: number;
-    private shown: Set<number> | null = null;
-    private layoutDirty = false;
-    private focusBox: Box = { x: 0, y: 0, width: 1, height: 1 };
-    /** Called when the group view focuses on a node, or goes back to the overview. */
-    onFocusChange: (focused: boolean) => void = () => {};
 
     private highlightedLinks = new Set<Link>();
     private subgraphLinks = new Set<Link>();
@@ -90,8 +65,6 @@ export class ConceptGraph {
     private levelsDirty = false;
     private redraw = false;
     private smoothingFrames = 0;
-    /** The first step recenters the layout around the origin: jump to it, then frame it. */
-    private awaitingFirstStep = false;
     private simulating = true;
     private controlsEnabled = true;
     private dragged: { index: number; position: Vec3 } | null = null;
@@ -101,18 +74,11 @@ export class ConceptGraph {
 
     constructor(private drawer: NodeHTMLElementDrawer) {}
 
-    /** Everything the sliders control, as saved in the database. */
-    public getSettings() {
-        const { scaling, params, simpleDistance, hiddenDistance } = this;
-        return structuredClone({ scaling, params, simpleDistance, hiddenDistance });
+    /** Loads what the database holds for each configuration. To call before draw(). */
+    public loadConfigurations(saved: Record<ConfigurationId, SavedConfiguration>) {
+        this.configurations = new Map(configurationIds.map((id) => [id, createConfiguration(id, saved[id])]));
+        this.active = this.configurations.get(this.active.id)!;
     }
-
-    /** To call before draw(). */
-    public applySettings(saved: unknown) { Object.assign(this, mergeSettings(this.getSettings(), saved)); }
-
-    get simulationParams(): Readonly<SimulationParams> { return this.params; }
-    get nodeBaseSize() { return this.scaling[this.mode].baseSize; }
-    get nodeLevelMultiplier() { return this.scaling[this.mode].levelMultiplier; }
 
     public async draw(container: HTMLElement, data: GraphData) {
         this.THREE = await import('three');
@@ -123,17 +89,11 @@ export class ConceptGraph {
         this.drawer.onChange = (nodeId) => this.styleChanged(nodeId);
         this.drawer.updateClassesStyle(data.classes);
 
-        const worker = this.worker = new Worker(new URL('./simulation.worker.ts', import.meta.url), { type: 'module' });
-        worker.onmessage = ({ data: frame }: MessageEvent<SimulationFrame>) => this.receive(frame);
-        this.send({ type: 'params', params: this.params });
-
-        this.groupLayer = new GroupLayer();
-        container.append(this.groupLayer.element, this.labels.element);
+        this.overlay = document.createElement('div');
+        container.append(this.overlay, this.labels.element);
         this.listen(container);
-        this.createView();
-        this.update(data);
-        this.fitView();
-        this.sendRunning();
+        this.data = data;
+        this.activate();
         this.frameRequest = requestAnimationFrame(this.frame);
     }
 
@@ -141,33 +101,36 @@ export class ConceptGraph {
         if (!this.root) return;
         cancelAnimationFrame(this.frameRequest);
         this.cleanup.abort();
-        this.worker?.terminate();
-        this.labels.clear();
+        this.deactivate();
         this.labels.element.remove();
-        this.groupLayer?.element.remove();
-        this.scene.dispose();
+        this.overlay?.remove();
         this.drawer.onChange = () => {};
         this.root = undefined;
     }
 
-    public setMode(mode: GraphMode) {
-        if (mode === this.mode) return;
-        if (this.root) this.syncPositions();
-        this.mode = mode;
-        this.focusedId = undefined;
-        this.shown = null;
-        this.onFocusChange(false);
-        localStorage.setItem(MODE_KEY, mode);
-        if (!this.root) return; // still loading: draw() will use the new mode
-        this.scene.dispose();
-        this.createView();
-        this.indexes.clear(); // start again from the positions of the nodes
-        this.update(this.data);
-        this.positions.set(this.target);
-        this.scene.setPositions(this.positions);
-        this.sendRunning();
-        this.fitView();
+    /** The last configuration used in this browser. */
+    public static getLastConfiguration(): ConfigurationId | undefined {
+        const id = localStorage.getItem(LAST_CONFIGURATION_KEY);
+        return isConfigurationId(id) ? id : undefined;
     }
+
+    public isSimulated(id: ConfigurationId) { return this.configurations.get(id)?.isSimulated ?? false; }
+
+    public setConfiguration(id: ConfigurationId) {
+        if (id === this.active.id) return;
+        localStorage.setItem(LAST_CONFIGURATION_KEY, id);
+        if (this.root) this.deactivate();
+        this.active = this.configurations.get(id)!;
+        if (this.root) this.activate(); // otherwise still loading: draw() will use it
+    }
+
+    public setSetting(key: string, value: number) {
+        this.active.settings[key] = value;
+        if (this.root) this.active.settingChanged(key);
+    }
+
+    /** The layout of the active configuration, as saved in the database. */
+    public getPositions() { return this.root ? this.active.storePositions() : []; }
 
     /** Must be called when nodes or links were added or removed. */
     public update(data: GraphData) {
@@ -175,12 +138,11 @@ export class ConceptGraph {
         this.data = data;
         const oldIndexes = this.indexes, oldPositions = this.positions, oldSizes = this.sizes;
         this.nodes = [...data.nodes];
-        this.links = [...data.links];
         this.indexes = new Map(this.nodes.map((node, i) => [node.id, i]));
         this.levels = this.nodes.map((node) => node.lvl ?? 1);
 
         // The database stores ids; the rest of the application follows references.
-        this.links = this.links.filter((link) => this.indexes.has(this.idOf(link.source)) && this.indexes.has(this.idOf(link.target)));
+        this.links = data.links.filter((link) => this.indexes.has(this.idOf(link.source)) && this.indexes.has(this.idOf(link.target)));
         this.ends = new Uint32Array(this.links.length * 2);
         this.links.forEach((link: any, i) => {
             const source = this.indexes.get(this.idOf(link.source))!, target = this.indexes.get(this.idOf(link.target))!;
@@ -193,70 +155,42 @@ export class ConceptGraph {
         const count = this.nodes.length;
         this.positions = new Float32Array(count * 3);
         this.sizes = [];
-        const spawn = this.view.spawnPoint();
-        this.nodes.forEach((node, i) => {
+        const known = this.nodes.map((node, i) => {
             const old = oldIndexes.get(node.id);
             if (old !== undefined) this.sizes[i] = oldSizes[old];
-            const known = old !== undefined ? oldPositions.subarray(3 * old, 3 * old + 3) : [node.x, node.y, node.z];
-            for (let axis = 0; axis < 3; axis++) this.positions[3 * i + axis] = known[axis] ?? spawn[axis];
+            const position = old !== undefined ? oldPositions.subarray(3 * old, 3 * old + 3) : this.active.getPosition(node.id);
+            if (position) this.positions.set(position, 3 * i);
+            return position !== undefined;
         });
+        placeNewNodes(this.positions, known, this.ends, this.view.spawnPoint());
         this.target = this.positions.slice();
         this.projection = {
             x: new Float32Array(count), y: new Float32Array(count), depth: new Float32Array(count),
             width: new Float32Array(count), height: new Float32Array(count)
         };
 
+        this.version++;
         this.labels.clear();
         this.dragged = null;
         this.scene.setGraph(count, this.ends);
         this.scene.setPositions(this.positions);
         this.styleChanged(null);
-        this.linksDirty = true;
+        this.restyle();
         this.levelsDirty = false;
-        this.version++;
-        this.layout = undefined;
-        if (this.mode === 'groups') {
-            this.layout = new GroupLayout(count, this.ends, this.levels);
-            this.groupLayer!.setGroups(this.layout.groups, (group) => this.nameOf(group));
-            this.arrange();
-            return;
-        }
-        this.send({
-            type: 'data', version: this.version, dims: this.mode === '3d' ? 3 : 2, ids: this.nodes.map((node) => node.id),
-            levels: this.levels, positions: this.positions, links: this.ends
-        });
+        this.active.graphChanged();
     }
 
     public updateNode(node: Node) { this.drawer.updateNode(node); }
 
-    public updateNodeSize(nodeId: number) {
+    /** To call after the level of a node changed. */
+    public updateNodeLevel(nodeId: number) {
         const index = this.indexes.get(nodeId);
         if (index === undefined) return;
         this.levels[index] = this.nodes[index].lvl ?? 1;
         this.dirtyCards.add(index);
         this.linksDirty = true;
-        this.layoutDirty = true;
-    }
-
-    /** Applied on the next frame, so that many nodes can change at once. */
-    public updateForce() { this.levelsDirty = true; }
-
-    public setNodeBaseSize(size: number) {
-        this.scaling[this.mode].baseSize = size;
-        this.allCardsDirty();
-        this.layoutDirty = true;
-    }
-
-    public setNodeLevelMultiplier(multiplier: number) {
-        this.scaling[this.mode].levelMultiplier = multiplier;
-        this.allCardsDirty();
-        this.layoutDirty = true;
-    }
-
-    public setLODDistances(simpleDistance: number, hiddenDistance: number) {
-        this.simpleDistance = simpleDistance;
-        this.hiddenDistance = hiddenDistance;
-        this.redraw = true;
+        // Given to the configuration on the next frame, so that many nodes can change at once.
+        this.levelsDirty = true;
     }
 
     public hightlightLinks(links: Link[]) {
@@ -271,7 +205,7 @@ export class ConceptGraph {
 
     public toggleSimulation(toggle: boolean) {
         this.simulating = toggle;
-        this.sendRunning();
+        this.updateRunning();
     }
 
     public toggleControls(toggle: boolean) {
@@ -281,45 +215,68 @@ export class ConceptGraph {
         if (!toggle) this.view.releaseKeys();
     }
 
-    public setLinkForce(linkStrength: number) { this.setParams({ linkStrength }); }
-    public setChargeForce(chargeStrength: number) { this.setParams({ chargeStrength }); }
-    public setTheta(theta: number) { this.setParams({ theta }); }
-    public setAlphaDecay(alphaDecay: number) { this.setParams({ alphaDecay }); }
-    public setChargeTicksSkipped(ticks: number) { this.setParams({ chargeTicksSkipped: Math.max(0, Math.trunc(ticks)) }); }
-
     public moveCameraToNode(node: Node) {
         const index = this.indexes.get(node.id);
-        if (index === undefined || !this.root) return;
-        if (this.mode === 'groups') return this.focusNode(index);
-        this.view.focus(this.positionOf(index), this.scene.sizes[2 * index], this.scene.sizes[2 * index + 1]);
+        if (index !== undefined && this.root) this.active.goTo(this.view, index);
+    }
+
+    public back() { if (this.root) this.active.back(); }
+
+    // What the configurations use, see GraphHost.
+
+    get width() { return this.root!.clientWidth; }
+    get height() { return this.root!.clientHeight; }
+    get cardSizes() { return this.scene.sizes; }
+
+    public indexOf(nodeId: number) { return this.indexes.get(nodeId); }
+
+    public sizeOf(index: number): CardSize {
+        const style = this.labels.getStyle(this.drawer.getClassName(this.nodes[index]));
+        return this.sizes[index] ??= estimateCardSize(this.nodes[index], style, (text) => {
+            this.text!.font = style.font;
+            return this.text!.measureText(text).width;
+        });
+    }
+
+    public move(atOnce = false) {
+        if (atOnce) this.positions.set(this.target);
+        this.smoothingFrames = SMOOTHING_FRAMES;
+    }
+
+    public restyle() {
+        for (let i = 0; i < this.nodes.length; i++) this.dirtyCards.add(i);
+        this.linksDirty = true;
     }
 
     public fitView() {
         if (!this.root) return;
-        if (this.layout) this.showBox(this.visibleBox());
-        else this.view.fit(this.positions);
+        this.active.fit(this.view, this.positions);
         this.redraw = true;
     }
 
-    /** Group view: leaves the focused node and shows every group again. */
-    public showOverview() {
-        if (this.focusedId === undefined) return;
-        this.focusedId = undefined;
-        this.arrange();
+    public setBackAvailable(available: boolean) { this.onBackChange(available); }
+
+    private activate() {
+        const { active } = this;
+        this.scene = new GraphScene(this.THREE, active.hasDepth);
+        this.scene.canvas.style.display = 'block';
+        this.root!.prepend(this.scene.canvas);
+        this.view = active.createCamera(this.THREE);
+        this.view.enabled = this.controlsEnabled;
+        this.resize();
+        active.attach(this, this.overlay!);
+        this.indexes.clear(); // start from the positions of this configuration
+        this.update(this.data);
+        this.move(true);
+        this.updateRunning();
         this.fitView();
-        this.onFocusChange(false);
     }
 
-    /** Copies the current layout into the nodes. Needed before reading node.x, y or z. */
-    public syncPositions() { for (const node of this.nodes) this.syncPosition(node); }
-
-    public syncPosition(node: Node) {
-        const index = this.indexes.get(node.id);
-        // The group view does not move the nodes of the other views.
-        if (index === undefined || this.mode === 'groups') return;
-        node.x = this.target[3 * index];
-        node.y = this.target[3 * index + 1];
-        if (this.mode === '3d' || node.z == null) node.z = this.target[3 * index + 2];
+    private deactivate() {
+        this.active.storePositions();
+        this.active.detach();
+        this.labels.clear();
+        this.scene.dispose();
     }
 
     private frame = (now: number) => {
@@ -329,12 +286,9 @@ export class ConceptGraph {
 
         if (this.levelsDirty) {
             this.levelsDirty = false;
-            this.send({ type: 'levels', levels: this.levels });
+            this.active.levelsChanged();
         }
-        if (this.layoutDirty) {
-            this.layoutDirty = false;
-            if (this.layout) this.arrange();
-        }
+        this.active.beforeFrame();
         let changed = this.view.update(seconds) || this.redraw;
         this.redraw = false;
         if (this.smoothingFrames > 0) {
@@ -355,59 +309,22 @@ export class ConceptGraph {
         if (!changed) return;
 
         this.project();
-        let maxDepth = this.mode === '3d' ? Math.min(this.simpleDistance, this.hiddenDistance) : Infinity;
-        if (this.areGroupsClosed()) maxDepth = 0; // their title replaces their content
-        const waiting = this.labels.update(this.nodes, this.levels, this.projection, this.width, this.height, maxDepth, (index, size) => {
-            const { width, height } = this.sizes[index];
-            // The estimated size was wrong: make room around the focused node.
-            if (this.shown && Math.abs(size.width / size.height - width / height) + Math.abs(size.height / height - 1) > 0.05) this.layoutDirty = true;
+        const waiting = this.labels.update(this.nodes, this.levels, this.projection, this.width, this.height, this.active.textDistance, (index, size) => {
+            this.active.cardMeasured(this.sizes[index], size);
             this.sizes[index] = size;
             this.dirtyCards.add(index);
         });
         if (waiting) this.redraw = true;
-        this.updateGroupLayer();
-        this.scene.render(this.view.camera, this.view.pixelScale(), this.mode === '3d' ? this.hiddenDistance : 1e30);
+        this.active.drawOverlay();
+        this.scene.render(this.view.camera, this.view.pixelScale(), Math.min(1e30, this.active.visibleDistance));
     };
-
-    private get width() { return this.root!.clientWidth; }
-    private get height() { return this.root!.clientHeight; }
-
-    private createView() {
-        this.scene = new GraphScene(this.THREE, this.mode === '3d');
-        this.scene.canvas.style.display = 'block';
-        this.root!.prepend(this.scene.canvas);
-        this.awaitingFirstStep = this.mode !== 'groups';
-        this.view = this.mode === '3d' ? new FlyCamera(this.THREE) : new PanZoomCamera(this.THREE);
-        this.view.enabled = this.controlsEnabled;
-        this.resize();
-    }
 
     private resize() {
         this.scene.resize(this.width, this.height);
         this.view.resize(this.width, this.height);
     }
 
-    private send(message: SimulationMessage, transfer: Transferable[] = []) { this.worker?.postMessage(message, transfer); }
-    private sendRunning() { this.send({ type: 'running', running: this.simulating && !document.hidden && this.mode !== 'groups' }); }
-
-    private setParams(params: Partial<SimulationParams>) {
-        Object.assign(this.params, params);
-        this.send({ type: 'params', params: this.params });
-    }
-
-    private receive({ version, positions }: SimulationFrame) {
-        // A frame computed before the last update describes other nodes.
-        if (version === this.version) {
-            this.target.set(positions);
-            this.smoothingFrames = SMOOTHING_FRAMES;
-            if (this.awaitingFirstStep) {
-                this.awaitingFirstStep = false;
-                this.positions.set(positions);
-                this.fitView();
-            }
-        }
-        this.send({ type: 'buffer', buffer: positions.buffer as ArrayBuffer }, [positions.buffer]);
-    }
+    private updateRunning() { if (this.root) this.active.setRunning(this.simulating && !document.hidden); }
 
     private smooth() {
         const last = --this.smoothingFrames === 0;
@@ -422,7 +339,7 @@ export class ConceptGraph {
     private styleChanged(nodeId: number | null) {
         if (nodeId === null) {
             this.labels.invalidate(null);
-            this.allCardsDirty();
+            this.restyle();
             return;
         }
         const index = this.indexes.get(nodeId);
@@ -432,106 +349,11 @@ export class ConceptGraph {
         this.dirtyCards.add(index);
     }
 
-    private allCardsDirty() { for (let i = 0; i < this.nodes.length; i++) this.dirtyCards.add(i); }
-
-    private worldHeight(index: number, size: CardSize) {
-        const line = this.nodeBaseSize * Math.pow(this.nodeLevelMultiplier, this.levels[index]);
-        // By groups, the text keeps its size and the card grows with the number of lines.
-        if (this.mode === 'groups') return (line * size.height) / LINE_HEIGHT;
-        return this.mode === '3d' ? line + 1 : line;
-    }
-
-    private sizeOf(index: number): CardSize {
-        const style = this.labels.getStyle(this.drawer.getClassName(this.nodes[index]));
-        return this.sizes[index] ??= estimateCardSize(this.nodes[index], style, (text) => {
-            this.text!.font = style.font;
-            return this.text!.measureText(text).width;
-        });
-    }
-
-    private isHidden(index: number) { return this.shown !== null && !this.shown.has(index); }
-
-    private nameOf(group: Group) {
-        if (!this.layout!.isLinked(group.hub)) return 'Sans lien';
-        const name = this.nodes[group.hub].data?.replace(/[#*_`$]/g, '').split('\n').find((line) => line.trim())?.trim();
-        return name || 'Sans nom';
-    }
-
-    /** Computes the layout of the group view. The nodes then move to their new place. */
-    private arrange() {
-        const sizes: Size[] = this.nodes.map((_, i) => {
-            const size = this.sizeOf(i), height = this.worldHeight(i, size);
-            return { width: (height * size.width) / size.height, height };
-        });
-        const focused = this.focusedId === undefined ? undefined : this.indexes.get(this.focusedId);
-        this.shown = null;
-        if (focused !== undefined) {
-            // The other nodes move around it.
-            const { shown, box } = this.layout!.focus(focused, sizes, this.target, (box) => this.zoomFor(box) >= MIN_FOCUS_ZOOM);
-            this.shown = shown;
-            this.focusBox = box;
-        } else {
-            this.layout!.overview(sizes, this.target);
-            if (this.focusedId !== undefined) {
-                this.focusedId = undefined; // the node was deleted
-                this.onFocusChange(false);
-            }
-        }
-        this.smoothingFrames = SMOOTHING_FRAMES;
-        this.allCardsDirty();
-        this.linksDirty = true;
-    }
-
-    private focusNode(index: number) {
-        this.focusedId = this.nodes[index].id;
-        this.arrange();
-        // Never so far that the text cannot be read: the node then stays in the middle.
-        const { focusBox: box } = this;
-        if (this.zoomFor(box) >= MIN_FOCUS_ZOOM) this.showBox(box);
-        else (this.view as PanZoomCamera).moveTo(this.target[3 * index], this.target[3 * index + 1], MIN_FOCUS_ZOOM);
-        this.onFocusChange(true);
-    }
-
-    /** Zoom at which the box fills the view, with a small margin. */
-    private zoomFor(box: Box) { return 0.94 * Math.min(this.width / box.width, this.height / box.height); }
-
-    private showBox(box: Box) {
-        (this.view as PanZoomCamera).moveTo(box.x, box.y, Math.min(MAX_FOCUS_ZOOM, this.zoomFor(box)));
-    }
-
-    private visibleBox(): Box {
-        if (this.shown) return this.focusBox;
-        const groups = this.layout!.groups;
-        const left = Math.min(...groups.map((g) => g.x - g.width / 2)), right = Math.max(...groups.map((g) => g.x + g.width / 2));
-        const top = Math.min(...groups.map((g) => g.y - g.height / 2)), bottom = Math.max(...groups.map((g) => g.y + g.height / 2));
-        if (!groups.length) return { x: 0, y: 0, width: 1, height: 1 };
-        return { x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top };
-    }
-
-    private updateGroupLayer() {
-        const view = this.view;
-        const toScreen = this.layout && !this.shown && view instanceof PanZoomCamera ? (box: Box) => view.toScreen(box) : null;
-        this.groupLayer!.update(toScreen, this.width, this.height, this.areGroupsClosed());
-    }
-
-    /** From afar, the group view only shows the titles of the groups. */
-    private areGroupsClosed() {
-        return this.layout !== undefined && !this.shown && this.nodeBaseSize * this.view.pixelScale() < MIN_CLICKABLE_HEIGHT;
-    }
-
-    private groupAt(x: number, y: number) {
-        const view = this.view as PanZoomCamera;
-        return this.layout?.groups.find((group) => {
-            const box = view.toScreen(group);
-            return Math.abs(box.x - x) < box.width / 2 && Math.abs(box.y - y) < box.height / 2;
-        });
-    }
-
     private writeCard(index: number) {
         const node = this.nodes[index];
         const style = this.labels.getStyle(this.drawer.getClassName(node));
         const size = this.sizeOf(index);
-        const height = this.isHidden(index) ? 0 : this.worldHeight(index, size);
+        const height = this.active.isHidden(index) ? 0 : this.active.cardHeight(this.levels[index], size);
         const { sizes, fills, borders } = this.scene;
         sizes[2 * index] = (height * size.width) / size.height;
         sizes[2 * index + 1] = height;
@@ -544,15 +366,12 @@ export class ConceptGraph {
     private writeLinks() {
         const { linkWidths, linkColors } = this.scene;
         this.links.forEach((link, i) => {
-            const highlighted = this.highlightedLinks.has(link);
             const source = this.ends[2 * i], target = this.ends[2 * i + 1];
-            const width = this.layout ? GROUP_LINK_WIDTH : linkWidth(this.levels[source], this.levels[target]);
-            let opacity = this.subgraphLinks.has(link) ? 1 : 0.4;
-            if (this.isHidden(source) || this.isHidden(target)) opacity = 0;
-            // The links between groups would cover everything.
-            else if (this.layout && !this.shown && this.layout.groupOf[source] !== this.layout.groupOf[target]) opacity = 0.1;
-            linkWidths[i] = width * (highlighted ? 2.5 : 1);
-            linkColors.set(highlighted && opacity ? [1, 1, 0, 1] : [1, 1, 1, opacity], 4 * i);
+            const highlighted = this.highlightedLinks.has(link);
+            let opacity = this.active.linkOpacity(source, target);
+            if (opacity && (highlighted || this.subgraphLinks.has(link))) opacity = 1;
+            linkWidths[i] = this.active.linkWidth(this.levels[source], this.levels[target]) * (highlighted ? 2.5 : 1);
+            linkColors.set([1, 1, highlighted ? 0 : 1, opacity], 4 * i);
         });
         this.scene.linksChanged();
     }
@@ -563,7 +382,7 @@ export class ConceptGraph {
         const { x, y, depth, width, height } = this.projection;
         const { positions } = this, { sizes } = this.scene;
         const halfWidth = this.width / 2, halfHeight = this.height / 2, scale = this.view.pixelScale();
-        const flat = this.mode !== '3d';
+        const flat = !this.active.hasDepth;
         for (let i = 0; i < x.length; i++) {
             const px = positions[3 * i], py = positions[3 * i + 1], pz = flat ? 0 : positions[3 * i + 2];
             const w = m[3] * px + m[7] * py + m[11] * pz + m[15];
@@ -578,10 +397,10 @@ export class ConceptGraph {
     private pick(x: number, y: number): number {
         const p = this.projection;
         let found = -1;
-        if (this.areGroupsClosed()) return found;
+        if (!this.active.arePickable) return found;
+        const maxDepth = this.active.visibleDistance;
         for (let i = 0; i < p.x.length; i++) {
-            const maxDepth = this.mode === '3d' ? this.hiddenDistance : Infinity;
-            if (p.depth[i] <= 0 || p.depth[i] > maxDepth || this.isHidden(i)) continue;
+            if (p.depth[i] <= 0 || p.depth[i] > maxDepth || this.active.isHidden(i)) continue;
             // Tiny nodes keep a clickable area of a few pixels.
             if (Math.abs(p.x[i] - x) > Math.max(4, p.width[i] / 2) || Math.abs(p.y[i] - y) > Math.max(4, p.height[i] / 2)) continue;
             // HTML is displayed above the cards.
@@ -599,25 +418,17 @@ export class ConceptGraph {
     private dragNode(index: number, dx: number, dy: number) {
         const m = this.view.camera.matrixWorld.elements;
         const world = this.projection.depth[index] / this.view.pixelScale();
-        const down = this.mode === '3d' ? -world : world;
+        const down = this.active.hasDepth ? -world : world;
         const position = this.dragged?.position ?? this.positionOf(index);
         for (let axis = 0; axis < 3; axis++) position[axis] += m[axis] * dx * world + m[4 + axis] * dy * down;
         this.dragged = { index, position };
         this.smoothingFrames = SMOOTHING_FRAMES;
-        if (this.mode !== 'groups') this.send({ type: 'drag', index, position });
+        this.active.nodeDragged(index, position);
     }
 
     private click(index: number, event: PointerEvent, x: number, y: number) {
-        if (this.areGroupsClosed()) {
-            const group = this.groupAt(x, y);
-            if (group) this.showBox(group);
-            return;
-        }
-        if (index < 0) return;
-        const node = this.nodes[index];
-        const refocus = this.layout !== undefined && !event.ctrlKey && !event.shiftKey && this.focusedId !== node.id;
-        if (refocus) this.focusNode(index);
-        onNodeClickEvent(node as any, event, refocus);
+        const moved = !event.ctrlKey && !event.shiftKey && this.active.click(index, x, y);
+        if (index >= 0) onNodeClickEvent(this.nodes[index] as any, event, moved);
     }
 
     private listen(root: HTMLElement) {
@@ -628,7 +439,7 @@ export class ConceptGraph {
             return [event.clientX - box.left, event.clientY - box.top] as const;
         };
         const release = () => {
-            if (this.dragged) this.send({ type: 'release', index: this.dragged.index });
+            if (this.dragged) this.active.nodeReleased(this.dragged.index);
             this.dragged = null;
             pointer = null;
         };
@@ -676,7 +487,7 @@ export class ConceptGraph {
         }, { signal });
         window.addEventListener('keyup', (event) => this.view.key(event.code, false), { signal });
         window.addEventListener('blur', () => this.view.releaseKeys(), { signal });
-        document.addEventListener('visibilitychange', () => this.sendRunning(), { signal });
+        document.addEventListener('visibilitychange', () => this.updateRunning(), { signal });
         const observer = new ResizeObserver(() => this.resize());
         observer.observe(root);
         signal.addEventListener('abort', () => observer.disconnect());

@@ -398,7 +398,7 @@ test('Class - modify remove same', () => {
 
 test('restore puts unsaved changes back, before the newer ones', () => {
     let p = new PendingModifStorer();
-    const node = (id : number, data : string) => ({ id, type : "text", data, lvl : 1, class : "default", x : 0, y : 0, z : 0 }) as any;
+    const node = (id : number, data : string) => ({ id, type : "text", data, lvl : 1, class : "default" }) as any;
 
     p.addNode(1);
     p.addNode(2);

@@ -7,10 +7,7 @@ export const nodesTable = sqliteTable("Nodes", {
     type: text({enum: ["md","text","latex","img","audio", "3dgs"]}).notNull(),
     data: text(),
     lvl: integer(),
-    class: text(),
-    x: real(),
-    y: real(),
-    z: real()
+    class: text()
 });
 
 export const linksTable = sqliteTable("Links", {
@@ -25,11 +22,28 @@ export const classesTable = sqliteTable("Classes", {
     style: text()
 });
 
-// Values are JSON. No auto-increment here: the ids of new nodes come from the only row of sqlite_sequence.
-export const settingsTable = sqliteTable("Settings", {
-    name: text().primaryKey(),
-    value: text().notNull()
+// Tables of the configurations: see $lib/configurations. None has an auto-increment, because the ids
+// of new nodes come from the only row of sqlite_sequence.
+const positions = <Name extends string>(name: Name) => sqliteTable(name, {
+    node: integer().primaryKey(),
+    x: real().notNull(),
+    y: real().notNull()
 });
+const settings = <Name extends string>(name: Name) => sqliteTable(name, {
+    name: text().primaryKey(),
+    value: real().notNull()
+});
+
+export const view2DPositions = positions("View2D_Positions");
+export const view2DSettings = settings("View2D_Settings");
+export const view3DPositions = sqliteTable("View3D_Positions", {
+    node: integer().primaryKey(),
+    x: real().notNull(),
+    y: real().notNull(),
+    z: real().notNull()
+});
+export const view3DSettings = settings("View3D_Settings");
+export const groupsSettings = settings("Groups_Settings");
 
 export type Node = InferSelectModel<typeof nodesTable>;
 export type Link = InferSelectModel<typeof linksTable>;

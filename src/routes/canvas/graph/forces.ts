@@ -7,6 +7,7 @@ export type SimulationParams = {
     chargeTicksSkipped: number;
 };
 
+/** Used until the configuration sends its own. */
 export const defaultSimulationParams: SimulationParams = {
     linkStrength: 1,
     chargeStrength: 8,

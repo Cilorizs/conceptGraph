@@ -2,7 +2,8 @@
     import { onMount } from 'svelte';
     import { enhance } from '$app/forms';
     import type { SubmitFunction } from '@sveltejs/kit';
-    import { MODE_KEY, type GraphMode } from './canvas/graph/ConceptGraph';
+    import { configurationIds, getDefinition, type ConfigurationId } from '$lib/configurations';
+    import { ConceptGraph } from './canvas/graph/ConceptGraph';
     import { conceptGraph, global, pendingModifStorer } from './global.svelte';
 
     let { panelOpen = $bindable() } : { panelOpen : boolean } = $props();
@@ -13,16 +14,19 @@
     let status : "" | "saving" | "saved" | "failed" = $state("");
     let pendingCount = $derived(pendingModifStorer.count);
 
-    // The saved mode is only known in the browser.
+    let definition = $derived(getDefinition(global.configuration as ConfigurationId));
+    let isSimulated = $derived(conceptGraph.isSimulated(global.configuration as ConfigurationId));
+
+    // The last configuration is only known in the browser.
     onMount(() => {
-        conceptGraph.onFocusChange = (focused) => { global.isNodeFocused = focused; };
-        const saved = localStorage.getItem(MODE_KEY);
-        if(saved === '3d' || saved === 'groups') showMode(saved);
+        conceptGraph.onBackChange = (available) => { global.canGoBack = available; };
+        const last = ConceptGraph.getLastConfiguration();
+        if(last) show(last);
     });
 
-    function showMode(mode : GraphMode){
-        conceptGraph.setMode(mode);
-        global.graphMode = mode;
+    function show(id : ConfigurationId){
+        conceptGraph.setConfiguration(id);
+        global.configuration = id;
     }
 
     function toggleSimulation(){
@@ -41,6 +45,7 @@
     const save = (field : string, getData : () => unknown, onfailure? : (data : any) => void) : SubmitFunction => ({ formData }) => {
         const data = getData();
         formData.set(field, JSON.stringify(data));
+        formData.set("configuration", global.configuration);
         menuOpen = false;
         status = "saving";
         return async ({ result }) => {
@@ -51,12 +56,9 @@
 
     const saveChanges = save("modification", () => pendingModifStorer.take(), (unsaved) => pendingModifStorer.restore(unsaved));
 
-    const savePositions = save("modificationPos", () => {
-        conceptGraph.syncPositions();
-        return global.data.nodes.map((node) => ({id: node.id, x: node.x, y: node.y, z: node.z}));
-    });
-
-    const saveSettings = save("settings", () => conceptGraph.getSettings());
+    // Both only concern the active configuration.
+    const savePositions = save("positions", () => conceptGraph.getPositions());
+    const saveSettings = save("settings", () => conceptGraph.active.settings);
 </script>
 
 <svelte:window onpointerdown={(event) => { if(!menu.contains(event.target as Element)) menuOpen = false; }}/>
@@ -64,15 +66,15 @@
 <header class="ui-surface">
     <button class="ui-btn" title="Afficher ou masquer le panneau" aria-label="Panneau" aria-pressed={panelOpen} onclick={() => panelOpen = !panelOpen}>☰</button>
     <div class="ui-group">
-        <button class="ui-btn" aria-pressed={global.graphMode === '2d'} onclick={() => showMode('2d')}>2D</button>
-        <button class="ui-btn" aria-pressed={global.graphMode === '3d'} onclick={() => showMode('3d')}>3D</button>
-        <button class="ui-btn" aria-pressed={global.graphMode === 'groups'} onclick={() => showMode('groups')}>Groupes</button>
+        {#each configurationIds as id}
+        <button class="ui-btn" aria-pressed={global.configuration === id} onclick={() => show(id)}>{getDefinition(id).label}</button>
+        {/each}
     </div>
     <button class="ui-btn" onclick={() => conceptGraph.fitView()}>Cadrer</button>
-    {#if global.isNodeFocused}
-        <button class="ui-btn ui-btn-primary" title="Échap" onclick={() => conceptGraph.showOverview()}>← Tous les groupes</button>
+    {#if global.canGoBack}
+        <button class="ui-btn ui-btn-primary" title="Échap" onclick={() => conceptGraph.back()}>← Tous les groupes</button>
     {/if}
-    <button class="ui-btn" disabled={global.graphMode === 'groups'} aria-pressed={global.isSimulationToggled && global.graphMode !== 'groups'} onclick={toggleSimulation}>Simulation</button>
+    <button class="ui-btn" disabled={!isSimulated} aria-pressed={global.isSimulationToggled && isSimulated} onclick={toggleSimulation}>Simulation</button>
     <input type="search" class="ui-field" placeholder="Rechercher…" aria-label="Rechercher un nœud" bind:value={search} oninput={searchAndMove}/>
     <span class="status" class:failed={status === "failed"} role="status">
         {#if status === "saving"}Enregistrement…
@@ -84,8 +86,8 @@
         <button class="ui-btn" class:ui-btn-primary={pendingCount > 0} aria-expanded={menuOpen} onclick={() => menuOpen = !menuOpen}>Enregistrer ▾</button>
         <div class="items ui-surface" class:open={menuOpen}>
             <form method="POST" use:enhance={saveChanges}><button class="ui-btn" disabled={status === "saving"}>Les modifications</button></form>
-            <form method="POST" use:enhance={savePositions}><button class="ui-btn" disabled={status === "saving" || global.graphMode === 'groups'}>Les positions</button></form>
-            <form method="POST" use:enhance={saveSettings}><button class="ui-btn" disabled={status === "saving"}>Les réglages</button></form>
+            <form method="POST" use:enhance={savePositions}><button class="ui-btn" disabled={status === "saving" || !definition.axes.length}>Positions – {definition.label}</button></form>
+            <form method="POST" use:enhance={saveSettings}><button class="ui-btn" disabled={status === "saving"}>Réglages – {definition.label}</button></form>
         </div>
     </div>
 </header>

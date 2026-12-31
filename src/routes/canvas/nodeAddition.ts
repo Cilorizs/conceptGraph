@@ -12,10 +12,6 @@ export function addNode(){
 
     if(global.selectedNode.sources.size != 0){
         let firstSelected = global.selectedNode.sources.values().next().value;
-        conceptGraph.syncPosition(firstSelected);
-        global.data.nodes[nodeIndex].x = firstSelected.x+10;
-        global.data.nodes[nodeIndex].y = firstSelected.y+10;
-        global.data.nodes[nodeIndex].z = firstSelected.z+10;
         global.data.nodes[nodeIndex].lvl = firstSelected.lvl-1;
         makeLinks(global.selectedNode.sources, [global.data.nodes[nodeIndex]]);
     }

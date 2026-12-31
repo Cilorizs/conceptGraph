@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { bulkBounds } from './cameras';
 import { sortByPriority } from './LabelLayer';
-import { mergeSettings } from './settings';
+import { placeNewNodes } from './placement';
 import { estimateCardSize, linkWidth, parseColor, type CardStyle } from './cardMetrics';
 
 const style: CardStyle = {
@@ -42,9 +42,8 @@ test('the width of a link follows the lowest level of its nodes', () => {
     expect(linkWidth(6, 6)).toBeCloseTo(16);
 });
 
-test('saved settings replace the defaults, unless they are invalid', () => {
-    const defaults = { params: { theta: 0.9, alphaDecay: 0 }, distance: 10 };
-    expect(mergeSettings(defaults, { params: { theta: 2, alphaDecay: 'x' }, distance: null, other: 1 }))
-        .toEqual({ params: { theta: 2, alphaDecay: 0 }, distance: 10 });
-    expect(mergeSettings(defaults, null)).toEqual(defaults);
+test('places the new nodes next to a linked one, step by step', () => {
+    const positions = new Float32Array([5, 5, 0, ...Array(9).fill(NaN)]);
+    placeNewNodes(positions, [true, false, false, false], [2, 1, 0, 1], [100, 200, 0]);
+    expect([...positions]).toEqual([5, 5, 0, 15, 15, 10, 25, 25, 20, 100, 200, 0]);
 });

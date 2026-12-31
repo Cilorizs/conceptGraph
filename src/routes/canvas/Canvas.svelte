@@ -20,10 +20,10 @@ function handleKeydown(event: KeyboardEvent) {
     if (isTextField(event.target)) return;
 
     const key = event.key.toLowerCase();
-    if (event.key === 'Escape') conceptGraph.showOverview();
+    if (event.key === 'Escape') conceptGraph.back();
     if (key === 'l') makeLinks(global.selectedNode.sources, global.selectedNode.targets);
-    // In 3D, D moves the camera to the right.
-    if (event.key === 'Delete' || (key === 'd' && conceptGraph.mode !== '3d')) deleteSelectedNodes();
+    // D may move the camera.
+    if (event.key === 'Delete' || (key === 'd' && !conceptGraph.active.usesLetterKeys)) deleteSelectedNodes();
     if (event.key === '+' || event.code === 'NumpadAdd' || (event.code === 'Equal' && event.shiftKey)) {
         event.preventDefault();
         addNode();

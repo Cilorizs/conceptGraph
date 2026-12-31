@@ -7,7 +7,7 @@
 
     let { data } = $props();
     global.data = data;
-    conceptGraph.applySettings(data.settings);
+    conceptGraph.loadConfigurations(data.configurations);
 
     let panelOpen = $state(true);
 </script>

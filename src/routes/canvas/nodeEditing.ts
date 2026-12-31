@@ -23,17 +23,14 @@ export function updateEditedNodeData(data : string){
     global.editedNode.data = data;
     global.editedNode.type = global.editedNodeType;
 
-    conceptGraph.syncPosition(global.editedNode);
     pendingModifStorer.modifyNode(global.editedNode);
     conceptGraph.updateNode(global.editedNode);
 }
 
 function updateNodeLvl(node : Node, lvl : number){
     node.lvl = lvl;
-    conceptGraph.syncPosition(node);
     pendingModifStorer.modifyNode(node)
-    conceptGraph.updateNodeSize(node.id);
-    conceptGraph.updateForce();
+    conceptGraph.updateNodeLevel(node.id);
 }
 
 export function updateSelectedNodesLvl(lvl : number){

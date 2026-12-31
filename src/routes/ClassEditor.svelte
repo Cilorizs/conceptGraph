@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Class } from '$lib/server/db/schema';
-    import { conceptGraph, global, nodeHTMLElementDrawer, pendingModifStorer } from './global.svelte';
+    import { global, nodeHTMLElementDrawer, pendingModifStorer } from './global.svelte';
     import Dialog from './ui/Dialog.svelte';
 
     let { index, onclose } : { index : number, onclose : () => void } = $props();
@@ -19,7 +19,6 @@
                 if(node.class == formerName){
                     node.class = cls.name;
                     nodeHTMLElementDrawer.refresh(node);
-                    conceptGraph.syncPosition(node);
                     pendingModifStorer.modifyNode(node);
                 }
             }

@@ -44,9 +44,6 @@ export class PendingModifStorer {
             data : node.data,
             lvl : node.lvl,
             class : node.class,
-            x : node.x,
-            y : node.y,
-            z : node.z,
         });
     }
 

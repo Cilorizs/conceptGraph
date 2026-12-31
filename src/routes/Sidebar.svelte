@@ -1,21 +1,19 @@
 <script lang="ts">
-    import { conceptGraph, global, nodeHTMLElementDrawer, pendingModifStorer } from './global.svelte';
+    import { global, nodeHTMLElementDrawer, pendingModifStorer } from './global.svelte';
     import { updateSelectedNodesLvl } from './canvas/nodeEditing.ts';
     import ClassEditor from './ClassEditor.svelte';
-    import DisplaySettings from './DisplaySettings.svelte';
+    import ConfigurationSettings from './ConfigurationSettings.svelte';
     import Section from './ui/Section.svelte';
     import Slider from './ui/Slider.svelte';
 
     let editedClassIndex = $state(-1);
     let firstSource = $derived(global.selectedNode.sources.values().next().value);
     let selectionSize = $derived(global.selectedNode.sources.size);
-    let forces = $state({ ...conceptGraph.simulationParams });
 
     function updateSelectedNodesClass(clsName : string){
         for(const node of global.selectedNode.sources){
             node.class = clsName;
             nodeHTMLElementDrawer.refresh(node);
-            conceptGraph.syncPosition(node);
             pendingModifStorer.modifyNode(node);
         }
     }
@@ -36,19 +34,7 @@
             {/each}
         </div>
     </Section>
-    <Section title="Affichage">
-        <!-- Each mode has its own sizes. -->
-        {#key global.graphMode}<DisplaySettings/>{/key}
-    </Section>
-    {#if global.graphMode !== 'groups'}
-    <Section title="Forces">
-        <Slider label="Liens" value={forces.linkStrength} min={0.01} max={100} logarithmic onchange={(v) => conceptGraph.setLinkForce(forces.linkStrength = v)}/>
-        <Slider label="Répulsion" value={forces.chargeStrength} min={0.01} max={1000} logarithmic onchange={(v) => conceptGraph.setChargeForce(forces.chargeStrength = v)}/>
-        <Slider label="Approximation" value={forces.theta} min={0.3} max={5} step={0.1} onchange={(v) => conceptGraph.setTheta(forces.theta = v)}/>
-        <Slider label="Amortissement" value={forces.alphaDecay} min={0} max={0.2} step={0.0005} format={(v) => v.toFixed(4)} onchange={(v) => conceptGraph.setAlphaDecay(forces.alphaDecay = v)}/>
-        <Slider label="Pas sautés" value={forces.chargeTicksSkipped} min={0} max={10} onchange={(v) => conceptGraph.setChargeTicksSkipped(forces.chargeTicksSkipped = v)}/>
-    </Section>
-    {/if}
+    {#key global.configuration}<ConfigurationSettings/>{/key}
 </aside>
 
 {#if editedClassIndex >= 0}

@@ -1,0 +1,71 @@
+/**
+ * Every way to look at the graph. A configuration owns its positions and its settings, saved in
+ * its own tables, and knows nothing of the others. The nodes, links and classes do not depend on it.
+ *
+ * To add one: describe it here, export its tables in `server/db/schema.ts`, and write its class in
+ * `routes/canvas/graph/configurations`. The tables, the buttons and the sliders follow.
+ */
+export type SettingDefinition = {
+    key: string;
+    label: string;
+    section: string;
+    default: number;
+    min: number;
+    max: number;
+    step?: number;
+    logarithmic?: boolean;
+    format?: 'multiplier' | 'thousands' | 'precise';
+};
+
+export type ConfigurationDefinition = {
+    label: string;
+    /** Prefix of the names of its tables. */
+    table: string;
+    /** Coordinates saved for each node. None when the layout is always computed. */
+    axes: readonly ('x' | 'y' | 'z')[];
+    settings: readonly SettingDefinition[];
+};
+
+const size = (nodeSize: number, levelMultiplier: number): SettingDefinition[] => [
+    { key: 'nodeSize', label: 'Taille', section: 'Affichage', default: nodeSize, min: 4, max: 40 },
+    { key: 'levelMultiplier', label: 'Par niveau', section: 'Affichage', default: levelMultiplier, min: 1, max: 2.5, step: 0.05, format: 'multiplier' }
+];
+
+const forces: SettingDefinition[] = [
+    { key: 'linkStrength', label: 'Liens', section: 'Forces', default: 1, min: 0.01, max: 100, logarithmic: true },
+    { key: 'chargeStrength', label: 'Répulsion', section: 'Forces', default: 8, min: 0.01, max: 1000, logarithmic: true },
+    { key: 'theta', label: 'Approximation', section: 'Forces', default: 0.9, min: 0.3, max: 5, step: 0.1 },
+    { key: 'alphaDecay', label: 'Amortissement', section: 'Forces', default: 0, min: 0, max: 0.2, step: 0.0005, format: 'precise' },
+    { key: 'chargeTicksSkipped', label: 'Pas sautés', section: 'Forces', default: 2, min: 0, max: 10 }
+];
+
+export const configurationDefinitions = {
+    '2d': { label: '2D', table: 'View2D', axes: ['x', 'y'], settings: [...size(16, 1.6), ...forces] },
+    '3d': {
+        label: '3D', table: 'View3D', axes: ['x', 'y', 'z'],
+        settings: [
+            ...size(5, 1.6),
+            { key: 'textDistance', label: "Texte jusqu'à", section: 'Affichage', default: 20000, min: 0, max: 50000, step: 1000, format: 'thousands' },
+            { key: 'visibleDistance', label: "Visible jusqu'à", section: 'Affichage', default: 1000000, min: 0, max: 1000000, step: 1000, format: 'thousands' },
+            ...forces
+        ]
+    },
+    groups: { label: 'Groupes', table: 'Groups', axes: [], settings: size(16, 1.12) }
+} as const satisfies Record<string, ConfigurationDefinition>;
+
+export type ConfigurationId = keyof typeof configurationDefinitions;
+export const configurationIds = Object.keys(configurationDefinitions) as ConfigurationId[];
+export const isConfigurationId = (id: unknown): id is ConfigurationId => configurationIds.includes(id as ConfigurationId);
+export const getDefinition = (id: ConfigurationId): ConfigurationDefinition => configurationDefinitions[id];
+
+export type Settings = Record<string, number>;
+/** Id of the node, then one number per axis. */
+export type SavedPosition = number[];
+export type SavedConfiguration = { positions: SavedPosition[]; settings: Settings };
+
+/** The known settings with a valid value. */
+export function pickSettings(definition: ConfigurationDefinition, values: unknown): Settings {
+    const source = (typeof values === 'object' && values !== null ? values : {}) as Record<string, unknown>;
+    return Object.fromEntries(definition.settings.map(({ key }) => [key, source[key]])
+        .filter((entry): entry is [string, number] => Number.isFinite(entry[1])));
+}

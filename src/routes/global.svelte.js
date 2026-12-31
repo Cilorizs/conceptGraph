@@ -12,8 +12,8 @@ export let global = $state({
     editorData : "",
     editedNodeType : "text",
     isSimulationToggled : true,
-    graphMode : '2d',
-    isNodeFocused : false,
+    configuration : '2d',
+    canGoBack : false,
 })
 
 export let nodeHTMLElementDrawer = new NodeHTMLElementDrawer();
