@@ -56,10 +56,6 @@ export const treeSettings = settings("Tree_Settings");
 
 export type Node = InferSelectModel<typeof nodesTable>;
 export type Link = InferSelectModel<typeof linksTable>;
-export type LinkModified = {  // 3dforcegraph modify links source to have a reference to the pointed node instead of its id
-    source : Node
-    target : Node
-    type : string
-    data : string
-}
+/** A link of the page, which holds its nodes instead of their ids. */
+export type GraphLink = Omit<Link, 'source' | 'target'> & { source : Node, target : Node };
 export type Class = InferSelectModel<typeof classesTable>;

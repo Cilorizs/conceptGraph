@@ -22,7 +22,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={dialog} class="ui-surface" class:compact aria-label={title} onkeydown={handleKeydown}
+<dialog bind:this={dialog} class={["ui-surface", { compact }]} aria-label={title} onkeydown={handleKeydown}
     oncancel={(event) => { event.preventDefault(); oncancel(); }}>
     <h2>{title}</h2>
     <div class="content">{@render children()}</div>

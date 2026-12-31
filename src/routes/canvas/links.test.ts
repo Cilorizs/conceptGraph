@@ -1,37 +1,18 @@
 import {expect, test} from "vitest";
+import type { GraphLink, Node } from "$lib/db/schema";
 import { getLinkPosition, getAllLinksIndexOfNode, getAllLinksOfNode } from "./links";
 
-test("linkExist", () => {
-    let links = [
-        { source : {id : 1} , target : {id : 2} , type : "", data : ""},
-        { source : {id : 3} , target : {id : 2} , type : "", data : ""},
-        { source : {id : 4} , target : {id : 3} , type : "", data : ""},
-    ];
+const node = (id : number) : Node => ({ id, type : "text", data : "", lvl : 1, class : null });
+const link = (source : number, target : number) : GraphLink => ({ source : node(source), target : node(target), type : "", data : "" });
+const links = [link(1, 2), link(3, 2), link(4, 3)];
 
-    expect(getLinkPosition(links, 1, 2), 0);
-    expect(getLinkPosition(links, 2, 3), 1);
-    expect(getLinkPosition(links, 1, 6), -1);
+test("finds a link in both directions", () => {
+    expect(getLinkPosition(links, 1, 2)).toBe(0);
+    expect(getLinkPosition(links, 2, 3)).toBe(1);
+    expect(getLinkPosition(links, 1, 6)).toBe(-1);
 });
 
-test("getAllLinksIndexOfNode", () => {
-    let links = [
-        { source : {id : 1} , target : {id : 2} , type : "", data : ""},
-        { source : {id : 3} , target : {id : 2} , type : "", data : ""},
-        { source : {id : 4} , target : {id : 3} , type : "", data : ""},
-    ];
-
-    expect(getAllLinksIndexOfNode(links, 2), [0, 1]);
-});
-
-test("getAllLinksOfNode", () => {
-    let links = [
-        { source : {id : 1} , target : {id : 2} , type : "", data : ""},
-        { source : {id : 3} , target : {id : 2} , type : "", data : ""},
-        { source : {id : 4} , target : {id : 3} , type : "", data : ""},
-    ];
-
-    expect(getAllLinksOfNode(links, 2), [
-        { source : {id : 1} , target : {id : 2} , type : "", data : ""},
-        { source : {id : 3} , target : {id : 2} , type : "", data : ""}
-    ]);
+test("finds the links of a node", () => {
+    expect(getAllLinksIndexOfNode(links, 2)).toEqual([0, 1]);
+    expect(getAllLinksOfNode(links, 2)).toEqual([links[0], links[1]]);
 });

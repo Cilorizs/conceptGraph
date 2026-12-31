@@ -1,0 +1,33 @@
+import { SvelteSet } from "svelte/reactivity";
+import type { ConfigurationId } from "$lib/configurations";
+import type { loadDatabase } from "$lib/db/browserDatabase";
+import type { SubgraphMode } from "./canvas/subgraph";
+import type { GraphLink, Node } from "$lib/db/schema";
+import { PendingModifStorer } from "./canvas/pendingModifStorer";
+import {ConceptGraph} from "./canvas/graph/ConceptGraph";
+import {NodeHTMLElementDrawer} from "./canvas/NodeHTMLElementDrawer";
+
+/** What `loadDatabase` returns, then modified by the user. The graph replaces the ids of the links by their nodes. */
+export type Data = Omit<Awaited<ReturnType<typeof loadDatabase>>, "links"> & { links : GraphLink[] };
+
+export const global = $state({
+    data : undefined as unknown as Data, // set by the page before anything else
+    lastNodeIdClicked : undefined as number | undefined,
+    showEditor : false,
+    selectedNode : { sources : new SvelteSet<Node>(), targets : new SvelteSet<Node>() },
+    editedNode : undefined as Node | undefined,
+    editorData : "",
+    editedNodeType : "text" as Node["type"],
+    isSimulationToggled : true,
+    configuration : "2d" as ConfigurationId,
+    backLabel : "",
+    /** Changes with the settings of the configurations, which are not reactive. */
+    settingRevision : 0,
+    subgraphMode : "below" as SubgraphMode,
+    /** Whether a node shows that an image or a sound of another site was not loaded. */
+    isMediaBlocked : false,
+});
+
+export const nodeHTMLElementDrawer = new NodeHTMLElementDrawer();
+export const conceptGraph = new ConceptGraph(nodeHTMLElementDrawer);
+export const pendingModifStorer = new PendingModifStorer();

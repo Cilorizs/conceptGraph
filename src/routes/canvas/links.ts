@@ -1,11 +1,12 @@
+import type { GraphLink, Node } from "$lib/db/schema";
 import { conceptGraph, pendingModifStorer, global} from "../global.svelte";
 
-export function getLinkPosition(links : [Link], sourceId : number, targetId : number){
+export function getLinkPosition(links : GraphLink[], sourceId : number, targetId : number){
     return links.findIndex((el) => isLinkEqual(el, sourceId, targetId) || isLinkEqual(el, targetId, sourceId));
 }
 
-export function getAllLinksIndexOfNode(links : [Link], sourceId : number){
-    let nodesLinks = [];
+export function getAllLinksIndexOfNode(links : GraphLink[], sourceId : number){
+    let nodesLinks : number[] = [];
 
     for(var i = 0; i < links.length; i++){
         if(isVertex(links[i], sourceId)){
@@ -16,11 +17,11 @@ export function getAllLinksIndexOfNode(links : [Link], sourceId : number){
     return nodesLinks;
 }
 
-export function getAllLinksOfNode(links : [Link], sourceId : number){
+export function getAllLinksOfNode(links : GraphLink[], sourceId : number){
     return getAllLinksIndexOfNode(links, sourceId).map(i => links[i]);
 }
 
-export function makeLinks(sourceNodes : [Node], targetNodes : [Node]){
+export function makeLinks(sourceNodes : Iterable<Node>, targetNodes : Iterable<Node>){
     for(const sourceNode of sourceNodes)
         for(const targetNode of targetNodes)
             toggleLink(sourceNode, targetNode);
@@ -33,24 +34,24 @@ function toggleLink(sourceNode : Node, targetNode : Node){
     if(linkId !== -1)
         deleteLink(global.data.links, linkId)
     else
-        addLink(global.data.links, sourceNode, targetNode);
+        addLink(sourceNode, targetNode);
 }
 
-function deleteLink(links : [Link], linkId : number){
+function deleteLink(links : GraphLink[], linkId : number){
     pendingModifStorer.removeLink(links[linkId].source.id, links[linkId].target.id)
     links.splice(linkId, 1);
 }
 
-function addLink(links : [Link], sourceNode : Node, targetNode : Node){
+function addLink(sourceNode : Node, targetNode : Node){
     pendingModifStorer.addLink(sourceNode.id, targetNode.id)
     // As created in the database.
     global.data.links.push({source : sourceNode, target: targetNode, type: "text", data: ""});
 }
 
-function isLinkEqual(link : Link, sourceId : number, targetId : number) : boolean {
+function isLinkEqual(link : GraphLink, sourceId : number, targetId : number) : boolean {
     return  (link.source.id == sourceId && link.target.id == targetId);
 }
 
-function isVertex(link : Link, nodeId : number){
+function isVertex(link : GraphLink, nodeId : number){
     return (link.source.id == nodeId) || (link.target.id == nodeId);
 }

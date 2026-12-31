@@ -1,11 +1,49 @@
-# Base de données
+# Concept
 
-La base est un fichier SQLite de l'utilisateur ; le serveur n'envoie que l'application.
+Un éditeur de graphes de concepts, dans le navigateur : des nœuds de texte, de Markdown ou de LaTeX, rangés par niveaux et reliés entre eux. Un même graphe se voit en 2D, en 3D, par niveaux, par groupes ou en arbre.
+
+## Utilisation
+
+Il n'y a ni compte ni serveur de données. La base est un fichier SQLite de l'utilisateur ; le serveur n'envoie que l'application.
 
 - `Importer` ouvre un fichier `.db` de l'ordinateur et en garde une copie dans le navigateur (IndexedDB).
 - Tout est enregistré automatiquement dans cette copie, pas dans le fichier d'origine : le contenu et les réglages après chaque modification, les positions toutes les 5 secondes si elles ont changé.
-- `Exporter` télécharge cette copie.
-- Les fichiers dont les classes sont écrites en CSS sont convertis à l'import : seuls les couleurs et la bordure sont gardés.
+- `Exporter` télécharge cette copie. Le navigateur peut l'effacer : exportez régulièrement.
+- Les fichiers dont les classes sont écrites en CSS sont convertis à l'import : seules les couleurs et la bordure sont gardées.
+
+`physique-lycee.db` est un exemple à importer.
+
+| Action | Commande |
+|---|---|
+| Sélectionner un nœud (source) | Clic ; Ctrl+clic pour en ajouter |
+| Sélectionner une cible | Maj+clic ; Ctrl+Maj+clic pour en ajouter |
+| Modifier un nœud | Clic sur le dernier nœud cliqué |
+| Ajouter un nœud, relié aux sources | `+` |
+| Relier ou délier les sources et les cibles | `L` |
+| Supprimer les nœuds sélectionnés | `Suppr`, ou `D` hors de la 3D |
+| Montrer le sous-graphe du nœud, tout remontrer | `O`, `P` |
+| Annuler, rétablir | `Ctrl+Z`, `Ctrl+Maj+Z` ou `Ctrl+Y` |
+| Revenir en arrière dans une vue | `Échap` |
+
+Dans le Markdown, les formules s'écrivent entre `$` dans le texte et entre `$$` sur leur propre ligne.
+
+## Développement
+
+Avec [Bun](https://bun.sh) :
+
+```sh
+bun install
+bun run dev      # serveur de développement
+bun run test     # tests
+bun run check    # types
+bun run build    # version à publier
+```
+
+- `src/lib/db` : lecture, conversion et enregistrement de la base (sql.js).
+- `src/lib/configurations.ts` : les vues et leurs réglages.
+- `src/routes/canvas/graph` : le dessin (three.js, avec du HTML pour les textes lisibles), les dispositions et la simulation.
+
+`DATABASE_URL` ne sert qu'à `drizzle-kit`, pour inspecter un fichier.
 
 ## Sécurité
 
@@ -15,49 +53,3 @@ Une base peut venir de n'importe qui : rien de ce qu'elle contient ne doit s'ex�
 - Le HTML des nœuds Markdown est nettoyé par DOMPurify, avec une liste de balises et d'attributs autorisés (`markdown.ts`).
 - Les images et les sons d'autres sites ne sont chargés qu'avec l'accord de l'utilisateur (`externalMedia.ts`).
 - Une politique CSP, dans `vite.config.ts`, n'autorise que les scripts de l'application.
-
-`DATABASE_URL` ne sert plus qu'à `drizzle-kit`, pour inspecter un fichier.
-
-GTODO
-
-- empêcher deux instances d'un site de push des données différentes, mettre à jour les données du deuxièmes lorsque le premier change
-- verify db operation before performing all operation to avoid incoherant db
-- i was able to have links with nodes deleted, why ?
-    - appened when suppressing a node with 3 links
-    - need to log pendingModifStorer action
-    - add node - modify it - remove it - doesn't remove links ??
-- why data has to be in global
-- color selected node links
-- allow multiple class
-- make editing node use reference instead of creating new node
-- Md code overflow
-- Md array
-- allow other color than R G B
-- fold lower lvl
-- don't crash if save didnt work for network reason or other
-- make links force customizable
-- centralize all local data modif and graph update (no call to global.conceptGraph.doStuff and pendingModifStorer.doStuff everywhere)
-- add add and remove class
-- prevent using same name for class
-- allow reordering of class
-- renaming class more easily
-- make type enum from schema exported in Editor
-- remove global where it's not needed
-- modify counter ( why it work ?)
-- add two node, modify first than modify second open editor with data from first node
-- save on ctrl S
-- make element class update more cleanly (not loop throught all possibility to remove class)
-    - data to make an element should be store somewhere, element should be updated without rebuild, but
-- use composite primaryKey in links
-- use index for name in classes ? https://orm.drizzle.team/docs/indexes-constraints#indexes
-- typescript everything
-- think about 2D
-- make node spawn in front of camera view
-- make better double click on node
-    - clicking on new target shouldn't open editing menu
-- merge default value in db and code for addNode
-- deselect on click outside
-- clicking outside search disable dragToLook
-- make image update on editing
-- video
-- ctrl-F

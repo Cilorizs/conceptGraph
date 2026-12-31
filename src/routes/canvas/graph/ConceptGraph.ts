@@ -1,6 +1,6 @@
 import type * as Three from 'three';
 import { BACKGROUND_KEY, configurationIds, isConfigurationId, isLight, isShared, toHexColor, MAX_LABELS_KEY, MAX_WIDTH_KEY, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
-import type { Class, Link, Node } from '$lib/db/schema';
+import type { Class, GraphLink, Node } from '$lib/db/schema';
 import { onNodeClickEvent } from '../eventDispacher.ts';
 import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
 import type { GraphCamera, Vec3 } from './cameras';
@@ -11,7 +11,7 @@ import { GraphScene } from './GraphScene';
 import { LabelLayer, type Projection } from './LabelLayer';
 import { placeNewNodes } from './placement';
 
-type GraphData = { nodes: Node[]; links: Link[]; classes: Class[] };
+type GraphData = { nodes: Node[]; links: GraphLink[]; classes: Class[] };
 
 /** Where the browser remembers the last configuration used. */
 const LAST_CONFIGURATION_KEY = 'graphMode';
@@ -62,16 +62,16 @@ export class ConceptGraph implements GraphHost {
     private textWidths = new Map<string, number>();
 
     private data!: GraphData;
-    private links: Link[] = [];
+    private links: GraphLink[] = [];
     private indexes = new Map<number, number>();
     private sizes: CardSize[] = [];
     private positions = new Float32Array(0);
     private projection!: Projection;
     private version = 0;
 
-    private highlightedLinks = new Set<Link>();
+    private highlightedLinks = new Set<GraphLink>();
     /** When a subgraph is shown, the links that keep their opacity. */
-    private subgraphLinks: Set<Link> | null = null;
+    private subgraphLinks: Set<GraphLink> | null = null;
     private linkColor = [1, 1, 1];
     private highlightColor = [1, 1, 0];
     private dirtyCards = new Set<number>();
@@ -196,7 +196,7 @@ export class ConceptGraph implements GraphHost {
         // The database stores ids; the rest of the application follows references.
         this.links = data.links.filter((link) => this.indexes.has(this.idOf(link.source)) && this.indexes.has(this.idOf(link.target)));
         this.ends = new Uint32Array(this.links.length * 2);
-        this.links.forEach((link: any, i) => {
+        this.links.forEach((link, i) => {
             const source = this.indexes.get(this.idOf(link.source))!, target = this.indexes.get(this.idOf(link.target))!;
             this.ends[2 * i] = source;
             this.ends[2 * i + 1] = target;
@@ -245,13 +245,13 @@ export class ConceptGraph implements GraphHost {
         this.levelsDirty = true;
     }
 
-    public hightlightLinks(links: Link[]) {
+    public hightlightLinks(links: GraphLink[]) {
         this.highlightedLinks = new Set(links);
         this.linksDirty = true;
     }
 
     /** Fades every link but these ones, or none with null. */
-    public fadeLinksNotIn(links: Link[] | null) {
+    public fadeLinksNotIn(links: GraphLink[] | null) {
         this.subgraphLinks = links && new Set(links);
         this.linksDirty = true;
     }
@@ -507,7 +507,7 @@ export class ConceptGraph implements GraphHost {
 
     private click(index: number, event: PointerEvent, x: number, y: number) {
         const moved = !event.ctrlKey && !event.shiftKey && this.active.click(index, x, y);
-        if (index >= 0) onNodeClickEvent(this.nodes[index] as any, event, moved);
+        if (index >= 0) onNodeClickEvent(this.nodes[index], event, moved);
     }
 
     private listen(root: HTMLElement) {

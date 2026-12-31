@@ -113,7 +113,7 @@ function revertNodes({ nodes } : Entry, side : "before" | "after"){
         if(isRemoved(global.lastNodeIdClicked ?? -1)) global.lastNodeIdClicked = undefined;
     }
 
-    const byId = new Map<number, Node>(global.data.nodes.map((node : Node) => [node.id, node]));
+    const byId = new Map<number, Node>(global.data.nodes.map((node) => [node.id, node]));
     for(const [id, change] of nodes){
         const node = change[side];
         if(!node) continue;
@@ -124,8 +124,8 @@ function revertNodes({ nodes } : Entry, side : "before" | "after"){
             conceptGraph.updateNodeLevel(existing.id);
         }
         else {
-            global.data.nodes.push({ ...node });
-            byId.set(node.id, global.data.nodes.at(-1));
+            const index = global.data.nodes.push({ ...node }) - 1;
+            byId.set(node.id, global.data.nodes[index]); // reactive, unlike what was pushed
             pendingModifStorer.addNode(node.id);
         }
         pendingModifStorer.modifyNode(node);
@@ -134,7 +134,7 @@ function revertNodes({ nodes } : Entry, side : "before" | "after"){
 }
 
 function revertLinks({ links } : Entry, side : "before" | "after", nodes : Map<number, Node>){
-    global.data.links = global.data.links.filter((link : any) => {
+    global.data.links = global.data.links.filter((link) => {
         const change = links.get(linkKey(link.source, link.target));
         return !change || change[side];
     });
@@ -144,7 +144,9 @@ function revertLinks({ links } : Entry, side : "before" | "after", nodes : Map<n
             pendingModifStorer.removeLink(other.source, other.target);
             continue;
         }
-        global.data.links.push({ ...link, source : nodes.get(link.source), target : nodes.get(link.target) });
+        const source = nodes.get(link.source), target = nodes.get(link.target);
+        if(!source || !target) continue; // never drawn without its two nodes
+        global.data.links.push({ ...link, source, target });
         pendingModifStorer.addLink(link.source, link.target);
         pendingModifStorer.modifyLink(link);
     }

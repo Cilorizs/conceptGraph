@@ -1,5 +1,7 @@
 <script lang="ts">
-    import { conceptGraph, global } from "./global.svelte.js";
+    import { untrack } from "svelte";
+    import type { PageProps } from "./$types";
+    import { conceptGraph, global, type Data } from "./global.svelte";
     import { startHistory } from "./canvas/undo.js";
     import { watchExternalMedia } from "./canvas/externalMedia";
     import Canvas from "./canvas/Canvas.svelte";
@@ -7,8 +9,10 @@
     import Sidebar from "./Sidebar.svelte";
     import TopBar from "./TopBar.svelte";
 
-    let { data } = $props();
-    global.data = data;
+    let props : PageProps = $props();
+    // Read once: the page is reloaded when another database is imported.
+    const data = untrack(() => props.data);
+    global.data = data as unknown as Data; // drawing the graph puts the nodes in the links
     conceptGraph.loadConfigurations(data.configurations);
     startHistory();
     watchExternalMedia(data.database.id, () => { global.isMediaBlocked = true; });

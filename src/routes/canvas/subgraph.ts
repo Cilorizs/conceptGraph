@@ -1,4 +1,4 @@
-import type { Node, LinkModified } from "$lib/db/schema.js";
+import type { Node, GraphLink } from "$lib/db/schema.js";
 import { conceptGraph, global, nodeHTMLElementDrawer } from "../global.svelte";
 
 type Mode = {
@@ -41,10 +41,10 @@ const MODE_KEY = "subgraphMode";
 /** Node whose subgraph is shown. */
 let shownStart : Node | undefined;
 
-export function getSubgraphOfNode(start : Node, modeId : SubgraphMode, allLinks : LinkModified[] = global.data.links){
+export function getSubgraphOfNode(start : Node, modeId : SubgraphMode, allLinks : GraphLink[] = global.data.links){
     const { follows, border } : Mode = subgraphModes[modeId];
     const levelOf = (node : Node) => node.lvl ?? 1;
-    const linksOf = new Map<number, LinkModified[]>();
+    const linksOf = new Map<number, GraphLink[]>();
     for(const link of allLinks)
         for(const id of new Set([link.source.id, link.target.id])){
             const known = linksOf.get(id);
@@ -105,5 +105,5 @@ export function setSubgraphMode(mode : SubgraphMode){
 
 export function restoreSubgraphMode(){
     const mode = localStorage.getItem(MODE_KEY);
-    if(mode && Object.hasOwn(subgraphModes, mode)) global.subgraphMode = mode;
+    if(mode && Object.hasOwn(subgraphModes, mode)) global.subgraphMode = mode as SubgraphMode;
 }

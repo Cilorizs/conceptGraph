@@ -1,10 +1,10 @@
-import { global, pendingModifStorer, conceptGraph } from "../global.svelte.js";
+import { global, pendingModifStorer, conceptGraph } from "../global.svelte";
 import type { Node } from "$lib/db/schema.js";
 
 export function startEditing(node : Node, type = node.type){
     global.showEditor = true;
     global.editedNodeType = type;
-    global.editorData = node.data;
+    global.editorData = node.data ?? "";
     global.editedNode = node;
     conceptGraph.toggleSimulation(false);
     conceptGraph.toggleControls(false);
@@ -19,12 +19,13 @@ export function stopEditing(){
 }
 
 export function updateEditedNodeData(data : string){
+    const node = global.editedNode;
+    if(!node) return;
+    node.data = data;
+    node.type = global.editedNodeType;
 
-    global.editedNode.data = data;
-    global.editedNode.type = global.editedNodeType;
-
-    pendingModifStorer.modifyNode(global.editedNode);
-    conceptGraph.updateNode(global.editedNode);
+    pendingModifStorer.modifyNode(node);
+    conceptGraph.updateNode(node);
 }
 
 function updateNodeLvl(node : Node, lvl : number){

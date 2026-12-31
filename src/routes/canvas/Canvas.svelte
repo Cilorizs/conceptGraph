@@ -6,7 +6,7 @@ import {makeLinks} from './links.ts';
 import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
 import {allowExternalMedia} from './externalMedia.ts';
-import {global, conceptGraph, nodeHTMLElementDrawer} from '../global.svelte.js';
+import {global, conceptGraph, nodeHTMLElementDrawer} from '../global.svelte';
 import {hideSubgraph, showSubgraph} from './subgraph.ts';
 import {redo, undo} from './undo.ts';
 

@@ -10,7 +10,7 @@
     const fromInput = (v : number) => logarithmic ? Number(Math.pow(10, v).toPrecision(2)) : v;
 </script>
 
-<label class="row" class:disabled>
+<label class={["row", { disabled }]}>
     <span class="name">{label}</span>
     <input type="range" min={toInput(min)} max={toInput(max)} step={logarithmic ? 0.01 : step} {disabled} value={toInput(value)} oninput={(event) => onchange(fromInput(event.currentTarget.valueAsNumber))}/>
     <output>{disabled ? "–" : format(value)}</output>

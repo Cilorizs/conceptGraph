@@ -1,7 +1,8 @@
-import { global, conceptGraph, nodeHTMLElementDrawer } from "../global.svelte.js";
+import type { Node } from "$lib/db/schema";
+import { global, conceptGraph, nodeHTMLElementDrawer } from "../global.svelte";
 import { getAllLinksOfNode } from "./links";
 
-export function selectNode(node, event){
+export function selectNode(node : Node, event : PointerEvent){
     if(event.ctrlKey){
         if(event.shiftKey)
             toggleTarget(node)
@@ -30,39 +31,39 @@ export function selectNode(node, event){
     }
 }
 
-function toggleTarget(node){
+function toggleTarget(node : Node){
     if(global.selectedNode.targets.has(node))
         removeFromTarget(node);
     else
         addToTarget(node);
 }
 
-export function toggleSource(node){
+export function toggleSource(node : Node){
     if(global.selectedNode.sources.has(node))
         removeFromSource(node);
     else
         addToSource(node);
 }
 
-function addToSource(node){
+function addToSource(node : Node){
     global.selectedNode.sources.add(node);
     conceptGraph.hightlightLinks(getAllLinksOfNode(global.data.links, node.id))
     removeFromTarget(node);
     nodeHTMLElementDrawer.highlightSourceNode(node);
 }
 
-function removeFromSource(node){
+function removeFromSource(node : Node){
     global.selectedNode.sources.delete(node);
     nodeHTMLElementDrawer.nonHighlightSourceNode(node);
 }
 
-function addToTarget(node){
+function addToTarget(node : Node){
     global.selectedNode.targets.add(node);
     removeFromSource(node);
     nodeHTMLElementDrawer.highlightTargetNode(node);
 }
 
-function removeFromTarget(node){
+function removeFromTarget(node : Node){
     global.selectedNode.targets.delete(node);
     nodeHTMLElementDrawer.nonHighlightTargetNode(node);
 }

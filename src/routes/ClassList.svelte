@@ -87,9 +87,9 @@
 <svelte:window onpointermove={drag} onpointerup={release} onpointercancel={cancel} onkeydowncapture={handleWindowKey}/>
 
 <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-<div class="classes" class:dragging={dragged} onclickcapture={handleClick}>
+<div class={["classes", { dragging : dragged }]} onclickcapture={handleClick}>
     {#each global.data.classes as cls, index (cls)}
-    <div class="ui-group" class:dragged={dragged === cls.name} data-class={cls.name} onpointerdown={(event) => press(event, cls.name)}>
+    <div class={["ui-group", { dragged : dragged === cls.name }]} data-class={cls.name} onpointerdown={(event) => press(event, cls.name)}>
         <!-- Not `disabled`: some browsers would not let it be dragged. -->
         <button class="ui-btn pick" title="{cls.name} (glisser ou Alt+flèches pour déplacer)" aria-pressed={firstSource?.class === cls.name} aria-disabled={!firstSource}
             onclick={() => updateSelectedNodesClass(cls.name)} onkeydown={(event) => handleKey(event, cls.name, index)}>

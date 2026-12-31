@@ -5,7 +5,7 @@
     import { configurationIds, getDefinition, type ConfigurationId, type SavedPosition } from '$lib/configurations';
     import { exportDatabase, importDatabase, ReplacedDatabaseError, updateDatabase } from '$lib/db/browserDatabase';
     import { savePositions, saveSettings } from '$lib/db/configurationStore';
-    import { applyModification, type Modification } from '$lib/db/graphStore';
+    import { applyModification } from '$lib/db/graphStore';
     import { InvalidDatabaseError } from '$lib/db/migrate';
     import type { Node } from '$lib/db/schema';
     import { ConceptGraph } from './canvas/graph/ConceptGraph';
@@ -121,7 +121,7 @@
         const settings = [...unsavedSettings];
         unsavedSettings.clear();
         const saved = await write((db) => {
-            applyModification(db, changes as Modification);
+            applyModification(db, changes);
             for(const [, { id, key, value }] of settings) saveSettings(db, id, { [key] : value });
         });
         saveDelay = saved ? SAVE_DELAY : RETRY_DELAY;
@@ -230,14 +230,14 @@
         </div>
         {/if}
     </div>
-    <span class="status" class:failed={status === "failed"} role="status" title={status === "failed" ? error : undefined}>
+    <span class={["status", { failed : status === "failed" }]} role="status" title={status === "failed" ? error : undefined}>
         {#if status === "saving"}Enregistrement…
         {:else if status === "failed"}{error}
         {:else if status === "saved"}Enregistré{/if}
     </span>
     <input type="file" accept=".db,.sqlite,.sqlite3" hidden bind:this={fileInput} onchange={importFile}/>
     <button class="ui-btn" title="Ouvrir une base depuis cet ordinateur" onclick={() => fileInput.click()}>Importer</button>
-    <button class="ui-btn" class:ui-btn-primary={!global.data.database.exported} title="Télécharger {global.data.database.fileName} sur cet ordinateur" onclick={exportFile}>Exporter</button>
+    <button class={["ui-btn", { "ui-btn-primary" : !global.data.database.exported }]} title="Télécharger {global.data.database.fileName} sur cet ordinateur" onclick={exportFile}>Exporter</button>
 </header>
 
 <style>

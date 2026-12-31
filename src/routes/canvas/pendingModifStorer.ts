@@ -1,4 +1,5 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
+import type { Modification } from "$lib/db/graphStore";
 import type { Node, Link, Class} from "$lib/db/schema";
 
 export class PendingModifStorer {
@@ -13,8 +14,8 @@ export class PendingModifStorer {
         modify : SvelteMap<string, Link>,
     };
     classes : {
-        add : SvelteSet<String>,
-        remove : SvelteSet<String>,
+        add : SvelteSet<string>,
+        remove : SvelteSet<string>,
         modify : SvelteMap<string, Class>,
     }
     private createdClasses = 0;
@@ -143,7 +144,7 @@ export class PendingModifStorer {
     }
 
     /** Puts back changes that were not saved, before those made in the meantime. */
-    public restore(unsaved : ReturnType<PendingModifStorer["getPendingModification"]>){
+    public restore(unsaved : Modification){
         const newer = this.take();
         this.isReplaying = true;
         this.replay(unsaved);
@@ -151,7 +152,7 @@ export class PendingModifStorer {
         this.isReplaying = false;
     }
 
-    private replay({ nodes, links, classes } : any){
+    private replay({ nodes, links, classes } : Modification){
         const ends = (link : string) => link.split(",").map(Number) as [number, number];
 
         for(const id of nodes.add) this.addNode(id);
@@ -165,8 +166,8 @@ export class PendingModifStorer {
         for(const name of classes.remove) this.removeClass(name);
         for(const name of classes.add) this.addClass(name);
         // All the names are read before any changes: one may be the new name of another.
-        const keys = classes.modify.map(({ formerName } : any) => this.getClassKey(formerName));
-        classes.modify.forEach(({ formerName, ...cls } : any, i : number) => this.setClass(keys[i], cls));
+        const keys = classes.modify.map(({ formerName }) => this.getClassKey(formerName));
+        classes.modify.forEach(({ formerName, ...cls }, i) => this.setClass(keys[i], cls));
     }
 
     public clear(){
@@ -183,43 +184,12 @@ export class PendingModifStorer {
         this.classes.modify.clear();
     }
 
-    public getPendingModification(){
-        let stringifiablePendingModification = { nodes : {}, links : {}, classes : {}}
-
-        stringifiablePendingModification.nodes.add = [...this.nodes.add];
-        stringifiablePendingModification.nodes.remove = [...this.nodes.remove];
-        stringifiablePendingModification.nodes.modify = [];
-        this.nodes.modify.forEach((e) => {
-            stringifiablePendingModification.nodes.modify.push(e);
-        });
-        stringifiablePendingModification.links.add = [];
-        this.links.add.forEach((e) => {
-            stringifiablePendingModification.links.add.push(e);
-        });
-        stringifiablePendingModification.links.remove = [];
-        this.links.remove.forEach((e) => {
-            stringifiablePendingModification.links.remove.push(e);
-        });
-        stringifiablePendingModification.links.modify = [];
-        this.links.modify.forEach((value, _) => {
-            stringifiablePendingModification.links.modify.push(
-                {source : value.source, target : value.target, type : value.type, data : value.data});
-        });
-
-        stringifiablePendingModification.classes.add = [];
-        this.classes.add.forEach((e) => {
-            stringifiablePendingModification.classes.add.push(e);
-        });
-        stringifiablePendingModification.classes.remove = [];
-        this.classes.remove.forEach((e) => {
-            stringifiablePendingModification.classes.remove.push(e);
-        });
-        stringifiablePendingModification.classes.modify = [];
-        this.classes.modify.forEach((value, key) => {
-            stringifiablePendingModification.classes.modify.push(
-                {formerName : key, ...value});
-        });
-
-        return stringifiablePendingModification;
+    public getPendingModification() : Modification {
+        const { nodes, links, classes } = this;
+        return {
+            nodes : { add : [...nodes.add], remove : [...nodes.remove], modify : [...nodes.modify.values()] },
+            links : { add : [...links.add], remove : [...links.remove], modify : [...links.modify.values()] },
+            classes : { add : [...classes.add], remove : [...classes.remove], modify : [...classes.modify].map(([formerName, cls]) => ({ formerName, ...cls })) },
+        };
     }
 }

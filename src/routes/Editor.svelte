@@ -1,9 +1,10 @@
 <script lang="ts">
-    import { global } from "./global.svelte.js";
+    import type { Node } from "$lib/db/schema";
+    import { global } from "./global.svelte";
     import { stopEditing , updateEditedNodeData} from "./canvas/nodeEditing.js";
     import Dialog from "./ui/Dialog.svelte";
 
-    const types = [["md", "Markdown"], ["text", "Texte"], ["latex", "LaTeX"], ["img", "Image"], ["audio", "Audio"], ["3dgs", "3DGS"]];
+    const types : [Node["type"], string][] = [["md", "Markdown"], ["text", "Texte"], ["latex", "LaTeX"], ["img", "Image"], ["audio", "Audio"], ["3dgs", "3DGS"]];
 
     let textarea : HTMLTextAreaElement | undefined = $state();
 
