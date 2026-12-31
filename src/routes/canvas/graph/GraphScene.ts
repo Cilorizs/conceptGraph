@@ -12,17 +12,23 @@ const COMMON = /* glsl */ `
         return texelFetch(uPositions, ivec2(i % ${TEXTURE_WIDTH}, i / ${TEXTURE_WIDTH}), 0).xyz;
     }`;
 
+/** Size of the glow around the ring of a halo, relative to it. */
+const HALO = 'const float HALO_GLOW = 1.0;';
+
 const CARD_VERTEX = /* glsl */ `${COMMON}
+    ${HALO}
     uniform float uHiddenDistance;
     attribute float aIndex;
     attribute vec2 aSize;
     attribute vec4 aFill;
     attribute vec4 aBorder; // rgb + thickness relative to the height
+    attribute vec4 aHalo; // same, around the card. No halo when the thickness is 0
     varying vec4 vFill;
     varying vec3 vBorder;
     varying vec2 vPixel;
     varying vec2 vHalf;
     varying float vThickness;
+    varying vec4 vHalo;
     void main() {
         vec4 center = projectionMatrix * viewMatrix * vec4(nodePosition(aIndex), 1.0);
         vec2 pixels = aSize * uPixelScale / center.w;
@@ -31,21 +37,36 @@ const CARD_VERTEX = /* glsl */ `${COMMON}
         vFill = aFill;
         vBorder = aBorder.rgb;
         vThickness = aBorder.a * pixels.y;
-        vPixel = position.xy * pixels;
+        // From afar the halo stays thick enough to find the node.
+        vHalo = vec4(aHalo.rgb, aHalo.a > 0.0 ? max(aHalo.a * pixels.y, 4.0) : 0.0);
         vHalf = pixels * 0.5;
+        pixels += 2.0 * vHalo.a * (1.0 + HALO_GLOW);
+        vPixel = position.xy * pixels;
         gl_Position = center;
         gl_Position.xy += position.xy * pixels * 2.0 / uViewport * center.w;
         if (center.w > uHiddenDistance) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     }`;
 
 const CARD_FRAGMENT = /* glsl */ `
+    ${HALO}
     uniform bool uScreenDoor;
     varying vec4 vFill;
     varying vec3 vBorder;
     varying vec2 vPixel;
     varying vec2 vHalf;
     varying float vThickness;
+    varying vec4 vHalo;
     void main() {
+        float outside = length(max(abs(vPixel) - vHalf, 0.0)) / max(vHalo.a, 0.001);
+        if (vHalo.a > 0.0 && outside > 0.0) {
+            // A white line separates the ring from a border of the same color.
+            float glow = 0.6 * pow(clamp(1.0 - (outside - 1.0) / HALO_GLOW, 0.0, 1.0), 2.0);
+            float alpha = outside < 1.0 ? 1.0 : glow;
+            // Written in the depth buffer, a glow would hide what is behind it.
+            if (uScreenDoor && alpha < 1.0) discard;
+            gl_FragColor = vec4(outside < 0.3 ? vec3(1.0) : vHalo.rgb, alpha);
+            return;
+        }
         // With a depth buffer, faded cards are dithered: blending would need sorting.
         if (uScreenDoor && vFill.a < 0.99 && mod(floor(gl_FragCoord.x) + 3.0 * floor(gl_FragCoord.y), 8.0) > 0.5) discard;
         vec2 inside = vHalf - abs(vPixel);
@@ -96,6 +117,7 @@ export class GraphScene {
     sizes!: Float32Array;
     fills!: Float32Array;
     borders!: Float32Array;
+    halos!: Float32Array;
     linkWidths!: Float32Array;
     linkColors!: Float32Array;
     private renderer: Three.WebGLRenderer;
@@ -135,6 +157,7 @@ export class GraphScene {
         this.sizes = new Float32Array(nodeCount * 2);
         this.fills = new Float32Array(nodeCount * 4);
         this.borders = new Float32Array(nodeCount * 4);
+        this.halos = new Float32Array(nodeCount * 4);
         this.linkWidths = new Float32Array(linkCount);
         this.linkColors = new Float32Array(linkCount * 4);
 
@@ -142,7 +165,7 @@ export class GraphScene {
             { aEnds: [Float32Array.from(links), 2], aWidth: [this.linkWidths, 1], aColor: [this.linkColors, 4] });
         this.cards = this.quads(nodeCount, CARD_VERTEX, CARD_FRAGMENT, this.depth, {
             aIndex: [Float32Array.from({ length: nodeCount }, (_, i) => i), 1],
-            aSize: [this.sizes, 2], aFill: [this.fills, 4], aBorder: [this.borders, 4]
+            aSize: [this.sizes, 2], aFill: [this.fills, 4], aBorder: [this.borders, 4], aHalo: [this.halos, 4]
         });
         // three draws opaque objects first, so that cards hide the links behind them in 3D.
         this.cards.renderOrder = 1;
@@ -159,7 +182,7 @@ export class GraphScene {
         this.positions.needsUpdate = true;
     }
 
-    cardsChanged() { this.touch(this.cards, ['aSize', 'aFill', 'aBorder']); }
+    cardsChanged() { this.touch(this.cards, ['aSize', 'aFill', 'aBorder', 'aHalo']); }
     linksChanged() { this.touch(this.links, ['aWidth', 'aColor']); }
 
     resize(width: number, height: number) {

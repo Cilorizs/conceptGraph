@@ -19,6 +19,10 @@ const CLICK_TOLERANCE = 4;
 /** Share of the remaining distance covered by each frame when the nodes move. */
 const SMOOTHING = 0.35;
 const SMOOTHING_FRAMES = 20;
+/** Around the selected nodes, which keep the style of their class. */
+const HALO_COLORS = { source: [0.18, 0.48, 1], target: [1, 0.23, 0.19] };
+/** In the pixels of the node before scaling, like its border. */
+const HALO_WIDTH = 45;
 
 export function isTextField(target: EventTarget | null) {
     if (!(target instanceof HTMLElement)) return false;
@@ -87,6 +91,10 @@ export class ConceptGraph implements GraphHost {
         this.text = document.createElement('canvas').getContext('2d');
         this.labels = new LabelLayer(this.drawer, () => { this.redraw = true; });
         this.drawer.onChange = (nodeId) => this.styleChanged(nodeId);
+        this.drawer.onSelectionChange = (nodeId) => {
+            const index = this.indexes.get(nodeId);
+            if (index !== undefined) this.dirtyCards.add(index);
+        };
         this.drawer.updateClassesStyle(data.classes);
 
         this.overlay = document.createElement('div');
@@ -105,6 +113,7 @@ export class ConceptGraph implements GraphHost {
         this.labels.element.remove();
         this.overlay?.remove();
         this.drawer.onChange = () => {};
+        this.drawer.onSelectionChange = () => {};
         this.root = undefined;
     }
 
@@ -355,13 +364,15 @@ export class ConceptGraph implements GraphHost {
         const style = this.labels.getStyle(this.drawer.getClassName(node));
         const size = this.sizeOf(index);
         const height = this.active.isHidden(index) ? 0 : this.active.cardHeight(this.levels[index], size);
-        const { sizes, fills, borders } = this.scene;
+        const { sizes, fills, borders, halos } = this.scene;
         sizes[2 * index] = (height * size.width) / size.height;
         sizes[2 * index + 1] = height;
         fills.set(style.fill, 4 * index);
         fills[4 * index + 3] *= height ? this.drawer.getOpacity(node.id) : 0;
         borders.set(style.border, 4 * index);
         borders[4 * index + 3] = style.borderWidth / size.height;
+        const selection = this.drawer.getSelection(node.id);
+        halos.set(selection && height ? [...HALO_COLORS[selection], HALO_WIDTH / size.height] : [0, 0, 0, 0], 4 * index);
     }
 
     private writeLinks() {

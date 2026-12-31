@@ -61,17 +61,6 @@ function handleKeydown(event: KeyboardEvent) {
         user-select: none;
     }
 
-    .sourceSelected {
-        border-width: 30px;
-        background-color: blue;
-        color: white;
-    }
-    .targetSelected {
-        border-width: 30px;
-        background-color: red;
-        color: white;
-    }
-
     .text {
         text-align: center;
     }

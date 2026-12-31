@@ -1,7 +1,7 @@
 import type { Class, Node } from '$lib/server/db/schema';
 import { addNodeElementData, addStyleElement, createNodeHtmlElement, makeCssFromClassArray } from './htmlElement.ts';
 
-type SelectionClass = 'sourceSelected' | 'targetSelected';
+export type Selection = 'source' | 'target';
 const MAX_CACHED_ELEMENTS = 600;
 
 /**
@@ -11,8 +11,10 @@ const MAX_CACHED_ELEMENTS = 600;
 export class NodeHTMLElementDrawer {
     /** Called with a node id, or null when every node is affected. */
     onChange: (nodeId: number | null) => void = () => {};
+    /** Called with the id of a node that was selected or unselected. */
+    onSelectionChange: (nodeId: number) => void = () => {};
     private elements = new Map<number, HTMLElement>(); // least recently used first
-    private selection = new Map<number, SelectionClass>();
+    private selection = new Map<number, Selection>();
     private visibleIds: Set<number> | null = null;
     private styleElement?: HTMLStyleElement;
 
@@ -31,7 +33,7 @@ export class NodeHTMLElementDrawer {
     public hasElement(nodeId: number) { return this.elements.has(nodeId); }
 
     public getClassName(node: Node) {
-        return `node ${node.type} ${this.selection.get(node.id) ?? node.class ?? ''}`.trim();
+        return `node ${node.type} ${node.class ?? ''}`.trim();
     }
 
     public getOpacity(nodeId: number) {
@@ -45,12 +47,14 @@ export class NodeHTMLElementDrawer {
     }
 
     /** The last source node selected. */
-    public getSelectedSource() { return [...this.selection].findLast(([, name]) => name === 'sourceSelected')?.[0]; }
+    public getSelectedSource() { return [...this.selection].findLast(([, name]) => name === 'source')?.[0]; }
 
-    public highlightSourceNode(node: Node) { this.select(node, 'sourceSelected'); }
-    public nonHighlightSourceNode(node: Node) { this.unselect(node, 'sourceSelected'); }
-    public highlightTargetNode(node: Node) { this.select(node, 'targetSelected'); }
-    public nonHighlightTargetNode(node: Node) { this.unselect(node, 'targetSelected'); }
+    public getSelection(nodeId: number) { return this.selection.get(nodeId); }
+
+    public highlightSourceNode(node: Node) { this.select(node, 'source'); }
+    public nonHighlightSourceNode(node: Node) { this.unselect(node, 'source'); }
+    public highlightTargetNode(node: Node) { this.select(node, 'target'); }
+    public nonHighlightTargetNode(node: Node) { this.unselect(node, 'target'); }
 
     public updateNode(node: Node) {
         const element = this.elements.get(node.id);
@@ -58,7 +62,7 @@ export class NodeHTMLElementDrawer {
         this.refresh(node);
     }
 
-    /** To call after the class or the selection of a node changed. */
+    /** To call after the class of a node changed. */
     public refresh(node: Node) {
         const element = this.elements.get(node.id);
         if (element) this.applyState(node, element);
@@ -91,15 +95,15 @@ export class NodeHTMLElementDrawer {
         element.style.opacity = String(this.getOpacity(node.id));
     }
 
-    private select(node: Node, selectionClass: SelectionClass) {
-        this.selection.set(node.id, selectionClass);
-        this.refresh(node);
+    private select(node: Node, selection: Selection) {
+        this.selection.set(node.id, selection);
+        this.onSelectionChange(node.id);
     }
 
-    private unselect(node: Node, selectionClass: SelectionClass) {
-        if (this.selection.get(node.id) !== selectionClass) return;
+    private unselect(node: Node, selection: Selection) {
+        if (this.selection.get(node.id) !== selection) return;
         this.selection.delete(node.id);
-        this.refresh(node);
+        this.onSelectionChange(node.id);
     }
 
     private evict() {
