@@ -1,6 +1,6 @@
 import type * as Three from 'three';
 import { configurationIds, isConfigurationId, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
-import type { Class, Link, Node } from '$lib/server/db/schema';
+import type { Class, Link, Node } from '$lib/db/schema';
 import { onNodeClickEvent } from '../eventDispacher.ts';
 import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
 import type { GraphCamera, Vec3 } from './cameras';

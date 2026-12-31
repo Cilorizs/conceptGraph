@@ -1,5 +1,5 @@
 import { global, pendingModifStorer, conceptGraph } from "../global.svelte.js";
-import type { Node } from "$lib/server/db/schema.js";
+import type { Node } from "$lib/db/schema.js";
 
 export function startEditing(node : Node, type = node.type){
     global.showEditor = true;

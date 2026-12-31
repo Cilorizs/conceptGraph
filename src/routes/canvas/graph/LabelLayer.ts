@@ -1,4 +1,4 @@
-import type { Node } from '$lib/server/db/schema';
+import type { Node } from '$lib/db/schema';
 import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
 import type { CardSize, CardStyle } from './cardMetrics';
 import { parseColor } from './cardMetrics';

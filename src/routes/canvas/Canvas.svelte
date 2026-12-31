@@ -73,5 +73,9 @@ function handleKeydown(event: KeyboardEvent) {
 }
 </style>
 
-<div bind:this={graphContainer} id="graph" class="relative min-w-0 flex-1 overflow-hidden touch-none"></div>
+<div bind:this={graphContainer} id="graph" class="relative min-w-0 flex-1 overflow-hidden touch-none">
+    {#if !global.data.nodes.length}
+    <p class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-center text-white">Base vide : importez un fichier .db, ou appuyez sur + pour ajouter un nœud.</p>
+    {/if}
+</div>
 <svelte:window onkeydown={handleKeydown}></svelte:window>

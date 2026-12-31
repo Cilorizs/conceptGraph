@@ -1,5 +1,5 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
-import type { Node, Link, Class} from "$lib/server/db/schema";
+import type { Node, Link, Class} from "$lib/db/schema";
 
 export class PendingModifStorer {
     nodes : {

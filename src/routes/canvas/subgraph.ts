@@ -1,4 +1,4 @@
-import type { Node, LinkModified } from "$lib/server/db/schema.js";
+import type { Node, LinkModified } from "$lib/db/schema.js";
 import { global } from "../global.svelte";
 
 /** Follows the links from a node, going through the nodes of a lower level only. */

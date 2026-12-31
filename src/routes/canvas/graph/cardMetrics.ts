@@ -1,4 +1,4 @@
-import type { Node } from '$lib/server/db/schema';
+import type { Node } from '$lib/db/schema';
 
 export type CardStyle = {
     fill: [number, number, number, number];

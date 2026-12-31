@@ -2,7 +2,7 @@
  * Every way to look at the graph. A configuration owns its positions and its settings, saved in
  * its own tables, and knows nothing of the others. The nodes, links and classes do not depend on it.
  *
- * To add one: describe it here, export its tables in `server/db/schema.ts`, and write its class in
+ * To add one: describe it here, export its tables in `db/schema.ts`, and write its class in
  * `routes/canvas/graph/configurations`. The tables, the buttons and the sliders follow.
  */
 export type SettingDefinition = {

@@ -1,6 +1,6 @@
 import type * as Three from 'three';
 import { getDefinition, pickSettings, type ConfigurationDefinition, type ConfigurationId, type SavedConfiguration, type SavedPosition, type Settings } from '$lib/configurations';
-import type { Node } from '$lib/server/db/schema';
+import type { Node } from '$lib/db/schema';
 import type { GraphCamera, Vec3 } from '../cameras';
 import { linkWidth, type CardSize } from '../cardMetrics';
 

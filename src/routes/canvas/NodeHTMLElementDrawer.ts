@@ -1,4 +1,4 @@
-import type { Class, Node } from '$lib/server/db/schema';
+import type { Class, Node } from '$lib/db/schema';
 import { addNodeElementData, addStyleElement, createNodeHtmlElement, makeCssFromClassArray } from './htmlElement.ts';
 
 export type Selection = 'source' | 'target';

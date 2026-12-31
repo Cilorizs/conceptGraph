@@ -1,6 +1,6 @@
 import katex from 'katex';
 import showdown from 'showdown';
-import type { Class, Node } from '$lib/server/db/schema';
+import type { Class, Node } from '$lib/db/schema';
 
 export const katexExtension = () => [{
     type: "lang",

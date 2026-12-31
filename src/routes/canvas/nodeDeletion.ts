@@ -1,6 +1,6 @@
 import { global, conceptGraph, pendingModifStorer, nodeHTMLElementDrawer } from "../global.svelte";
 import { getAllLinksIndexOfNode } from "./links";
-import type { Node, Link } from "$lib/server/db/schema";
+import type { Node, Link } from "$lib/db/schema";
 
 function deleteNode(nodes : [Node], links : [Link], nodeId : number){
     for(let i = 0; i < nodes.length; i++){

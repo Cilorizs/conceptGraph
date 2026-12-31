@@ -1,8 +1,11 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { enhance } from '$app/forms';
-    import type { SubmitFunction } from '@sveltejs/kit';
+    import type { Database } from 'sql.js';
     import { configurationIds, getDefinition, type ConfigurationId } from '$lib/configurations';
+    import { exportDatabase, importDatabase, updateDatabase } from '$lib/db/browserDatabase';
+    import { savePositions, saveSettings } from '$lib/db/configurationStore';
+    import { applyModification, type Modification } from '$lib/db/graphStore';
+    import type { Node } from '$lib/db/schema';
     import { ConceptGraph } from './canvas/graph/ConceptGraph';
     import { conceptGraph, global, pendingModifStorer } from './global.svelte';
 
@@ -11,7 +14,9 @@
     let search = $state("");
     let menuOpen = $state(false);
     let menu : HTMLElement;
+    let fileInput : HTMLInputElement;
     let status : "" | "saving" | "saved" | "failed" = $state("");
+    let error = $state("");
     let pendingCount = $derived(pendingModifStorer.count);
 
     let definition = $derived(getDefinition(global.configuration as ConfigurationId));
@@ -37,28 +42,78 @@
     function searchAndMove(){
         if(search.length <= 3) return;
         const text = search.toLowerCase();
-        const found = global.data.nodes.find((node) => node.data?.toLowerCase().includes(text));
+        const found = global.data.nodes.find((node : Node) => node.data?.toLowerCase().includes(text));
         if(found) conceptGraph.moveCameraToNode(found);
     }
 
     // The page already holds what was just saved: nothing to reload.
-    const save = (field : string, getData : () => unknown, onfailure? : (data : any) => void) : SubmitFunction => ({ formData }) => {
-        const data = getData();
-        formData.set(field, JSON.stringify(data));
-        formData.set("configuration", global.configuration);
+    async function save(change : (db : Database) => void){
         menuOpen = false;
         status = "saving";
-        return async ({ result }) => {
-            status = result.type === 'success' ? "saved" : "failed";
-            if(status === "failed") onfailure?.(data);
-        };
-    };
+        error = "";
+        try {
+            await updateDatabase(global.data.database.id, change);
+            global.data.database.exported = false;
+            status = "saved";
+            return true;
+        } catch(cause) {
+            console.error(cause);
+            fail("Échec de l'enregistrement");
+            return false;
+        }
+    }
 
-    const saveChanges = save("modification", () => pendingModifStorer.take(), (unsaved) => pendingModifStorer.restore(unsaved));
+    function fail(message : string){
+        status = "failed";
+        error = message;
+    }
+
+    async function saveChanges(){
+        const changes = pendingModifStorer.take();
+        const saved = await save((db) => applyModification(db, changes as Modification));
+        if(!saved) pendingModifStorer.restore(changes);
+        return saved;
+    }
 
     // Both only concern the active configuration.
-    const savePositions = save("positions", () => conceptGraph.getPositions());
-    const saveSettings = save("settings", () => conceptGraph.active.settings);
+    function saveActivePositions(){
+        const id = conceptGraph.active.id, positions = conceptGraph.getPositions();
+        return save((db) => savePositions(db, id, positions));
+    }
+
+    function saveActiveSettings(){
+        const { id, settings } = conceptGraph.active;
+        return save((db) => saveSettings(db, id, settings));
+    }
+
+    async function exportFile(){
+        // The file holds what the user sees.
+        if(pendingModifStorer.count && !await saveChanges()) return;
+        try {
+            await exportDatabase(global.data.database.id);
+            global.data.database.exported = true;
+            status = "";
+        } catch(cause) {
+            console.error(cause);
+            fail("Échec de l'export");
+        }
+    }
+
+    async function importFile(){
+        const file = fileInput.files?.[0];
+        fileInput.value = ""; // the same file can be chosen again
+        if(!file) return;
+        const unsafe = pendingModifStorer.count > 0 || !global.data.database.exported;
+        if(unsafe && !confirm(`« ${global.data.database.fileName} » a des changements qui n'ont pas été exportés. Les remplacer par « ${file.name} » ?`)) return;
+        try {
+            await importDatabase(file);
+        } catch(cause) {
+            console.error(cause);
+            fail(`« ${file.name} » n'est pas une base valide`);
+            return;
+        }
+        location.reload();
+    }
 </script>
 
 <svelte:window onpointerdown={(event) => { if(!menu.contains(event.target as Element)) menuOpen = false; }}/>
@@ -78,23 +133,26 @@
     <input type="search" class="ui-field" placeholder="Rechercher…" aria-label="Rechercher un nœud" bind:value={search} oninput={searchAndMove}/>
     <span class="status" class:failed={status === "failed"} role="status">
         {#if status === "saving"}Enregistrement…
-        {:else if status === "failed"}Échec de l'enregistrement
+        {:else if status === "failed"}{error}
         {:else if pendingCount}{pendingCount} non enregistrée{pendingCount > 1 ? "s" : ""}
         {:else if status === "saved"}Enregistré{/if}
     </span>
+    <input type="file" accept=".db,.sqlite,.sqlite3" hidden bind:this={fileInput} onchange={importFile}/>
+    <button class="ui-btn" title="Ouvrir une base depuis cet ordinateur" disabled={status === "saving"} onclick={() => fileInput.click()}>Importer</button>
+    <button class="ui-btn" class:ui-btn-primary={!global.data.database.exported} title="Télécharger {global.data.database.fileName} sur cet ordinateur" disabled={status === "saving"} onclick={exportFile}>Exporter</button>
     <div class="menu" bind:this={menu}>
         <button class="ui-btn" class:ui-btn-primary={pendingCount > 0} aria-expanded={menuOpen} onclick={() => menuOpen = !menuOpen}>Enregistrer ▾</button>
         <div class="items ui-surface" class:open={menuOpen}>
-            <form method="POST" use:enhance={saveChanges}><button class="ui-btn" disabled={status === "saving"}>Les modifications</button></form>
-            <form method="POST" use:enhance={savePositions}><button class="ui-btn" disabled={status === "saving" || !definition.axes.length}>Positions – {definition.label}</button></form>
-            <form method="POST" use:enhance={saveSettings}><button class="ui-btn" disabled={status === "saving"}>Réglages – {definition.label}</button></form>
+            <button class="ui-btn" onclick={saveChanges} disabled={status === "saving"}>Les modifications</button>
+            <button class="ui-btn" onclick={saveActivePositions} disabled={status === "saving" || !definition.axes.length}>Positions – {definition.label}</button>
+            <button class="ui-btn" onclick={saveActiveSettings} disabled={status === "saving"}>Réglages – {definition.label}</button>
         </div>
     </div>
 </header>
 
 <style>
     header { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px; border-bottom: 1px solid var(--ui-line); }
-    input { flex: 0 1 280px; height: 28px; }
+    input[type=search] { flex: 0 1 280px; height: 28px; }
     .status { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-muted); }
     .failed { color: var(--ui-danger); }
     .menu { position: relative; }

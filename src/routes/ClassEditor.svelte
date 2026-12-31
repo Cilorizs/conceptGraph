@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Class } from '$lib/server/db/schema';
+    import type { Class } from '$lib/db/schema';
     import { global, nodeHTMLElementDrawer, pendingModifStorer } from './global.svelte';
     import Dialog from './ui/Dialog.svelte';
 

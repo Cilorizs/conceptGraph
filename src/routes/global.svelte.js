@@ -4,6 +4,8 @@ import {ConceptGraph} from "./canvas/graph/ConceptGraph";
 import {NodeHTMLElementDrawer} from "./canvas/NodeHTMLElementDrawer";
 
 export let global = $state({
+    /** What `loadDatabase` returns, then modified by the user.
+     * @type {any} */
     data : undefined,
     lastNodeIdClicked : undefined,
     showEditor : false,
