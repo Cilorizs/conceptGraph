@@ -2,6 +2,7 @@ import type * as Three from 'three';
 import { BACKGROUND_KEY, configurationIds, isConfigurationId, isLight, isShared, toHexColor, MAX_LABELS_KEY, MAX_WIDTH_KEY, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
 import type { Class, GraphLink, Node } from '$lib/db/schema';
 import { onNodeClickEvent } from '../eventDispacher.ts';
+import { clearSelection } from '../nodeSelection.ts';
 import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
 import type { GraphCamera, Vec3 } from './cameras';
 import { estimateCardSize, type CardSize } from './cardMetrics';
@@ -506,8 +507,11 @@ export class ConceptGraph implements GraphHost {
     }
 
     private click(index: number, event: PointerEvent, x: number, y: number) {
-        const moved = !event.ctrlKey && !event.shiftKey && this.active.click(index, x, y);
+        // With these keys, the user is building a selection: a missed node must not lose it.
+        const isExtending = event.ctrlKey || event.shiftKey;
+        const moved = !isExtending && this.active.click(index, x, y);
         if (index >= 0) onNodeClickEvent(this.nodes[index], event, moved);
+        else if (!isExtending && !moved) clearSelection();
     }
 
     private listen(root: HTMLElement) {
@@ -546,10 +550,11 @@ export class ConceptGraph implements GraphHost {
             else this.view.drag(dx, dy);
         }, { signal });
         root.addEventListener('pointerup', (event) => {
-            const isClick = pointer !== null && !pointer.moved;
-            const clicked = pointer && !pointer.moved && pointer.version === this.version ? pointer.node : -1;
+            const pressed = pointer;
             release();
-            if (isClick) this.click(clicked, event, ...local(event));
+            if (!pressed || pressed.moved) return;
+            if (pressed.node >= 0 && pressed.version !== this.version) return; // the index is now of another node
+            this.click(pressed.node, event, ...local(event));
         }, { signal });
         root.addEventListener('pointercancel', release, { signal });
         root.addEventListener('wheel', (event) => {

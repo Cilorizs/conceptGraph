@@ -25,7 +25,8 @@ Il n'y a ni compte ni serveur de données. La base est un fichier SQLite de l'ut
 | Supprimer les nœuds sélectionnés | `Suppr`, ou `D` hors de la 3D |
 | Montrer le sous-graphe du nœud, tout remontrer | `O`, `P` |
 | Annuler, rétablir | `Ctrl+Z`, `Ctrl+Maj+Z` ou `Ctrl+Y` |
-| Revenir en arrière dans une vue | `Échap` |
+| Tout désélectionner | `Échap`, ou clic dans le vide |
+| Revenir en arrière dans une vue | `Échap`, sans rien de sélectionné |
 
 Dans le Markdown, les formules s'écrivent entre `$` dans le texte et entre `$$` sur leur propre ligne.
 

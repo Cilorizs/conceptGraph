@@ -73,7 +73,7 @@ export class GroupsConfiguration extends ArrangedConfiguration {
         if (this.areNodesHidden) {
             const group = this.groupAt(x, y);
             if (group) this.open(group);
-            return true;
+            return group !== undefined;
         }
         if (index < 0 || this.graph.nodes[index].id === this.focusedId) return false;
         this.goTo(this.camera, index);

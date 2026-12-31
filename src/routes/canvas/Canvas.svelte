@@ -5,6 +5,7 @@ import {isTextField} from './graph/ConceptGraph';
 import {makeLinks} from './links.ts';
 import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
+import {clearSelection} from './nodeSelection.ts';
 import {allowExternalMedia} from './externalMedia.ts';
 import {global, conceptGraph, nodeHTMLElementDrawer} from '../global.svelte';
 import {hideSubgraph, showSubgraph} from './subgraph.ts';
@@ -29,7 +30,7 @@ function handleKeydown(event: KeyboardEvent) {
         else undo();
         return;
     }
-    if (event.key === 'Escape') conceptGraph.back();
+    if (event.key === 'Escape' && !clearSelection()) conceptGraph.back();
     if (key === 'l') makeLinks(global.selectedNode.sources, global.selectedNode.targets);
     // D may move the camera.
     if (event.key === 'Delete' || (key === 'd' && !conceptGraph.active.usesLetterKeys)) deleteSelectedNodes();

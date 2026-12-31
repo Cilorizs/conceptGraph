@@ -72,3 +72,15 @@ export function clearSelectedSource(){
     for(let node of global.selectedNode.sources)
         removeFromSource(node)
 }
+
+/** Unselects the sources and the targets. Returns whether there were any. */
+export function clearSelection(){
+    const { sources, targets } = global.selectedNode;
+    if(!sources.size && !targets.size) return false;
+    clearSelectedSource();
+    for(const node of targets)
+        removeFromTarget(node);
+    conceptGraph.hightlightLinks([]);
+    global.lastNodeIdClicked = undefined; // the next click selects the node again, instead of editing it
+    return true;
+}
