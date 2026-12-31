@@ -1,5 +1,6 @@
 import { global, pendingModifStorer, conceptGraph } from "../global.svelte";
 import type { Node } from "$lib/db/schema.js";
+import { refreshSubgraph } from "./subgraph";
 
 export function startEditing(node : Node, type = node.type){
     global.showEditor = true;
@@ -38,6 +39,7 @@ function updateNodeLvl(node : Node, lvl : number){
 export function updateSelectedNodesLvl(lvl : number){
     for(const node of global.selectedNode.sources)
         updateNodeLvl(node, lvl);
+    refreshSubgraph(); // it depends on the levels
 }
 
 /** Moves each selected node up or down from its own level, unlike `updateSelectedNodesLvl` which gives them all the same. */
@@ -46,4 +48,5 @@ export function shiftSelectedNodesLvl(step : number){
         const lvl = node.lvl ?? 1, shifted = Math.min(MAX_LEVEL, Math.max(0, lvl + step));
         if(shifted !== lvl) updateNodeLvl(node, shifted);
     }
+    refreshSubgraph();
 }

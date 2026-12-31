@@ -1,5 +1,5 @@
 import { global, conceptGraph, pendingModifStorer, nodeHTMLElementDrawer } from "../global.svelte";
-import { getAllLinksIndexOfNode } from "./links";
+import { getAllLinksIndexOfNode, showLinkChanges } from "./links";
 import type { Node, GraphLink } from "$lib/db/schema";
 
 function deleteNode(nodes : Node[], links : GraphLink[], nodeId : number){
@@ -25,5 +25,6 @@ export function deleteSelectedNodes(){
     global.selectedNode.sources.clear();
 
     conceptGraph.update(global.data);
+    showLinkChanges();
 }
 

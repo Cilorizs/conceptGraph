@@ -63,7 +63,7 @@ function revert(entry : Entry | undefined, side : "before" | "after"){
         const nodes = revertNodes(entry, side);
         if(entry.links.size) revertLinks(entry, side, nodes);
         if(entry.links.size || [...entry.nodes.values()].some(({ before, after }) => !before || !after)) conceptGraph.update(global.data);
-        if(entry.links.size) showLinkChanges();
+        if(entry.links.size || entry.nodes.size) showLinkChanges(); // the levels count too
     }
     finally {
         isReverting = false;
