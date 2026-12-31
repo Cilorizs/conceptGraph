@@ -16,6 +16,7 @@ export let global = $state({
     isSimulationToggled : true,
     configuration : '2d',
     backLabel : '',
+    subgraphMode : 'below',
 })
 
 export let nodeHTMLElementDrawer = new NodeHTMLElementDrawer();

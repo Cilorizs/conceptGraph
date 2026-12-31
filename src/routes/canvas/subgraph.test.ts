@@ -5,22 +5,53 @@ const node = (id: number, lvl: number) => ({ id, lvl }) as any;
 const link = (source: any, target: any) => ({ source, target, type: '', data: '' });
 const ids = (nodes: { id: number }[]) => nodes.map((n) => n.id).sort((a, b) => a - b);
 
-test('goes through lower levels only, but keeps the border nodes', () => {
+test('wide: goes through lower levels only, but keeps the border nodes', () => {
     const [a, b, c, d, e] = [node(1, 5), node(2, 3), node(3, 7), node(4, 1), node(5, 2)];
     const links = [link(a, b), link(b, c), link(d, b), link(c, e)];
 
-    const subgraph = getSubgraphOfNode(a, links);
+    const subgraph = getSubgraphOfNode(a, 'wide', links);
 
     expect(ids(subgraph.nodes)).toEqual([1, 2, 3, 4]);
     expect(new Set(subgraph.links)).toEqual(new Set(links.slice(0, 3)));
 });
 
-test('ends on cycles and self links', () => {
+test('wide: ends on cycles and self links', () => {
     const [a, b, c] = [node(1, 5), node(2, 3), node(3, 3)];
     const links = [link(a, b), link(b, c), link(c, a), link(b, b)];
 
-    const subgraph = getSubgraphOfNode(a, links);
+    const subgraph = getSubgraphOfNode(a, 'wide', links);
 
     expect(ids(subgraph.nodes)).toEqual([1, 2, 3]);
     expect(subgraph.links).toHaveLength(4);
+});
+
+// 1 and 2 are two concepts of the same level, linked by the small node 5. 3 is above both.
+const [top, first, second, middle, shared, low, side, far] =
+    [node(3, 9), node(1, 7), node(2, 7), node(4, 5), node(5, 2), node(6, 3), node(7, 3), node(8, 1)];
+const graph = [link(top, first), link(top, second), link(first, middle), link(shared, middle), link(second, shared), link(middle, low), link(low, side), link(side, far)];
+
+test('below: never goes up, but keeps the direct neighbors', () => {
+    const subgraph = getSubgraphOfNode(first, 'below', graph);
+    expect(ids(subgraph.nodes)).toEqual([1, 3, 4, 5, 6]);
+    expect(subgraph.links).toEqual([graph[0], graph[2], graph[3], graph[5]]);
+});
+
+test('level: also goes through nodes of the same level', () => {
+    expect(ids(getSubgraphOfNode(first, 'level', graph).nodes)).toEqual([1, 3, 4, 5, 6, 7, 8]);
+});
+
+test('level: goes below the neighbors of the same level as the start, but not to their own', () => {
+    const [start, peer, child, next, parent] = [node(1, 6), node(2, 6), node(3, 4), node(4, 6), node(5, 8)];
+    const links = [link(start, peer), link(peer, child), link(peer, next), link(peer, parent)];
+    expect(ids(getSubgraphOfNode(start, 'level', links).nodes)).toEqual([1, 2, 3]);
+});
+
+test('wide: finds the concept of the same level linked by smaller nodes', () => {
+    expect(ids(getSubgraphOfNode(first, 'wide', graph).nodes)).toContain(2);
+});
+
+test('below: shows the links between two nodes reached separately', () => {
+    const [a, b, c] = [node(1, 5), node(2, 3), node(3, 3)];
+    const links = [link(a, b), link(a, c), link(b, c)];
+    expect(getSubgraphOfNode(a, 'below', links).links).toEqual(links);
 });

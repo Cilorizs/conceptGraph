@@ -5,8 +5,8 @@ import {isTextField} from './graph/ConceptGraph';
 import {makeLinks} from './links.ts';
 import {deleteSelectedNodes} from './nodeDeletion.ts';
 import {addNode} from './nodeAddition.ts';
-import {global, conceptGraph, nodeHTMLElementDrawer } from '../global.svelte.js';
-    import {getSubgraphOfNode} from './subgraph.ts';
+import {global, conceptGraph } from '../global.svelte.js';
+import {hideSubgraph, showSubgraph} from './subgraph.ts';
 
 let graphContainer : HTMLDivElement;
 
@@ -28,15 +28,8 @@ function handleKeydown(event: KeyboardEvent) {
         event.preventDefault();
         addNode();
     }
-    if (key === 'o') {
-        let l = getSubgraphOfNode(global.selectedNode.sources.values().next().value);
-        nodeHTMLElementDrawer.setOpacityOfEveryNodeNotIn(l.nodes);
-        conceptGraph.fadeLinksNotIn(l.links);
-    }
-    if (key === 'p') {
-        nodeHTMLElementDrawer.resetOpacityOfEveryNode();
-        conceptGraph.fadeLinksNotIn(null);
-    }
+    if (key === 'o') showSubgraph();
+    if (key === 'p') hideSubgraph();
 }
 </script>
 
