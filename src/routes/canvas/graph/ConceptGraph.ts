@@ -326,11 +326,17 @@ export class ConceptGraph implements GraphHost {
         if (!changed) return;
 
         this.project();
+        let toggled = false;
         const waiting = this.labels.update(this.nodes, this.projection, this.width, this.height, this.active.textDistance, this.active.settings[MAX_LABELS_KEY], (index, size) => {
             this.active.cardMeasured(this.sizes[index], size);
             this.sizes[index] = size;
             this.dirtyCards.add(index);
+        }, (index) => {
+            if (!this.isTransparent(index)) return;
+            this.writeCard(index);
+            toggled = true;
         });
+        if (toggled) this.scene.cardsChanged();
         if (waiting) this.redraw = true;
         this.active.drawOverlay();
         this.scene.render(this.view.camera, this.view.pixelScale(), Math.min(1e30, this.active.visibleDistance));
@@ -366,16 +372,22 @@ export class ConceptGraph implements GraphHost {
         this.dirtyCards.add(index);
     }
 
+    private isTransparent(index: number) {
+        return this.labels.getStyle(this.drawer.getClassName(this.nodes[index])).fill[3] < 1;
+    }
+
     private writeCard(index: number) {
         const node = this.nodes[index];
         const style = this.labels.getStyle(this.drawer.getClassName(node));
         const size = this.sizeOf(index);
         const height = this.active.isHidden(index) ? 0 : this.active.cardHeight(this.levels[index], size);
-        const { sizes, fills, borders, halos } = this.scene;
+        const { sizes, fills, borders, halos, opacities } = this.scene;
         sizes[2 * index] = (height * size.width) / size.height;
         sizes[2 * index + 1] = height;
         fills.set(style.fill, 4 * index);
-        fills[4 * index + 3] *= height ? this.drawer.getOpacity(node.id) : 0;
+        // The HTML of a transparent card shows what is behind it, which must not be the same card.
+        const isReplaced = this.isTransparent(index) && this.labels.isShown(index);
+        opacities[index] = height && !isReplaced ? this.drawer.getOpacity(node.id) : 0;
         borders.set(style.border, 4 * index);
         borders[4 * index + 3] = style.borderWidth / size.height;
         const selection = this.drawer.getSelection(node.id);

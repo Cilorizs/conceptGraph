@@ -1,5 +1,6 @@
 import type { Database, SqlValue } from 'sql.js';
 import { configurationIds, getDefinition, pickSettings } from '../configurations';
+import { DEFAULT_STYLE, parseCss } from './classStyle';
 
 export const positionsTable = (table: string) => `"${table}_Positions"`;
 export const settingsTable = (table: string) => `"${table}_Settings"`;
@@ -14,7 +15,7 @@ const tableNames = (db: Database) => query(db, `SELECT name FROM sqlite_master W
 
 /** Throws when the file is not a database of this application. */
 export function checkDatabase(db: Database) {
-    const expected = { Nodes: ['id', 'type', 'data', 'lvl', 'class'], Links: ['source', 'target', 'type', 'data'], Classes: ['name', 'style'] };
+    const expected = { Nodes: ['id', 'type', 'data', 'lvl', 'class'], Links: ['source', 'target', 'type', 'data'], Classes: ['name'] };
     for (const [table, columns] of Object.entries(expected)) {
         const found = query(db, `PRAGMA table_info("${table}")`).map((row) => row.name);
         const missing = columns.filter((column) => !found.includes(column));
@@ -25,6 +26,7 @@ export function checkDatabase(db: Database) {
 /**
  * Creates the missing tables of the configurations. In the databases where the positions were
  * columns of Nodes, and the settings of every view a single row, moves them to these tables.
+ * Replaces the CSS of the classes by a column for each property.
  * After an error the database must be thrown away: the stored one is only replaced on success.
  */
 export function prepareDatabase(db: Database) {
@@ -38,6 +40,7 @@ export function prepareDatabase(db: Database) {
     const oldAxes = ['x', 'y', 'z'].filter((axis) => nodeColumns.includes(axis));
     if (oldAxes.length) movePositions(db, oldAxes);
     if (tableNames(db).includes('Settings')) moveSettings(db);
+    convertClasses(db);
 }
 
 function movePositions(db: Database, oldAxes: string[]) {
@@ -66,4 +69,20 @@ function moveSettings(db: Database) {
             db.run(`INSERT OR IGNORE INTO ${settingsTable(definition.table)} (name, value) VALUES (?, ?)`, [name, value]);
     }
     db.run(`DROP TABLE Settings`);
+}
+
+/** The columns of Classes that describe the style. */
+export const STYLE_COLUMNS = `background text NOT NULL DEFAULT '${DEFAULT_STYLE.background}', color text NOT NULL DEFAULT '${DEFAULT_STYLE.color}', border_color text NOT NULL DEFAULT '${DEFAULT_STYLE.borderColor}', border_width real NOT NULL DEFAULT ${DEFAULT_STYLE.borderWidth}`;
+
+function convertClasses(db: Database) {
+    const columns = query(db, `PRAGMA table_info("Classes")`).map((row) => row.name);
+    if (!columns.length) return;
+    for (const definition of STYLE_COLUMNS.split(', '))
+        if (!columns.includes(definition.split(' ')[0])) db.run(`ALTER TABLE Classes ADD COLUMN ${definition}`);
+    if (!columns.includes('style')) return;
+    for (const { rowid, style } of query(db, `SELECT rowid, style FROM Classes`)) {
+        const { background, color, borderColor, borderWidth } = parseCss(String(style ?? ''));
+        db.run(`UPDATE Classes SET background = ?, color = ?, border_color = ?, border_width = ? WHERE rowid = ?`, [background, color, borderColor, borderWidth, rowid]);
+    }
+    db.run(`ALTER TABLE Classes DROP COLUMN style`);
 }

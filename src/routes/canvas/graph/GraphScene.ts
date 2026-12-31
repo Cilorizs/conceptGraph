@@ -22,9 +22,10 @@ const CARD_VERTEX = /* glsl */ `${COMMON}
     attribute vec2 aSize;
     attribute vec4 aFill;
     attribute vec4 aBorder; // rgb + thickness relative to the height
+    attribute float aOpacity; // of the whole card, on top of the one of the fill
     attribute vec4 aHalo; // same, around the card. No halo when the thickness is 0
     varying vec4 vFill;
-    varying vec3 vBorder;
+    varying vec4 vBorder;
     varying vec2 vPixel;
     varying vec2 vHalf;
     varying float vThickness;
@@ -34,8 +35,8 @@ const CARD_VERTEX = /* glsl */ `${COMMON}
         vec2 pixels = aSize * uPixelScale / center.w;
         // The size is fixed in the world. One pixel is only the least that can be drawn without flickering.
         pixels = max(pixels, vec2(1.0));
-        vFill = aFill;
-        vBorder = aBorder.rgb;
+        vFill = vec4(aFill.rgb, aFill.a * aOpacity);
+        vBorder = vec4(aBorder.rgb, aOpacity);
         vThickness = aBorder.a * pixels.y;
         // From afar the halo stays thick enough to find the node.
         vHalo = vec4(aHalo.rgb, aHalo.a > 0.0 ? max(aHalo.a * pixels.y, 4.0) : 0.0);
@@ -51,7 +52,7 @@ const CARD_FRAGMENT = /* glsl */ `
     ${HALO}
     uniform bool uScreenDoor;
     varying vec4 vFill;
-    varying vec3 vBorder;
+    varying vec4 vBorder;
     varying vec2 vPixel;
     varying vec2 vHalf;
     varying float vThickness;
@@ -67,11 +68,12 @@ const CARD_FRAGMENT = /* glsl */ `
             gl_FragColor = vec4(outside < 0.3 ? vec3(1.0) : vHalo.rgb, alpha);
             return;
         }
-        // With a depth buffer, faded cards are dithered: blending would need sorting.
-        if (uScreenDoor && vFill.a < 0.99 && mod(floor(gl_FragCoord.x) + 3.0 * floor(gl_FragCoord.y), 8.0) > 0.5) discard;
         vec2 inside = vHalf - abs(vPixel);
-        vec3 color = min(inside.x, inside.y) < vThickness ? vBorder : vFill.rgb;
-        gl_FragColor = vec4(color, uScreenDoor ? 1.0 : vFill.a);
+        vec4 color = min(inside.x, inside.y) < vThickness ? vBorder : vFill;
+        // With a depth buffer, transparent cards are dithered: blending would need sorting.
+        float threshold = (mod(floor(gl_FragCoord.x) + 3.0 * floor(gl_FragCoord.y), 8.0) + 0.5) / 8.0;
+        if (uScreenDoor && color.a < threshold) discard;
+        gl_FragColor = vec4(color.rgb, uScreenDoor ? 1.0 : color.a);
     }`;
 
 const LINK_VERTEX = /* glsl */ `${COMMON}
@@ -118,6 +120,7 @@ export class GraphScene {
     fills!: Float32Array;
     borders!: Float32Array;
     halos!: Float32Array;
+    opacities!: Float32Array;
     linkWidths!: Float32Array;
     linkColors!: Float32Array;
     private renderer: Three.WebGLRenderer;
@@ -158,6 +161,7 @@ export class GraphScene {
         this.fills = new Float32Array(nodeCount * 4);
         this.borders = new Float32Array(nodeCount * 4);
         this.halos = new Float32Array(nodeCount * 4);
+        this.opacities = new Float32Array(nodeCount);
         this.linkWidths = new Float32Array(linkCount);
         this.linkColors = new Float32Array(linkCount * 4);
 
@@ -165,7 +169,7 @@ export class GraphScene {
             { aEnds: [Float32Array.from(links), 2], aWidth: [this.linkWidths, 1], aColor: [this.linkColors, 4] });
         this.cards = this.quads(nodeCount, CARD_VERTEX, CARD_FRAGMENT, this.depth, {
             aIndex: [Float32Array.from({ length: nodeCount }, (_, i) => i), 1],
-            aSize: [this.sizes, 2], aFill: [this.fills, 4], aBorder: [this.borders, 4], aHalo: [this.halos, 4]
+            aSize: [this.sizes, 2], aFill: [this.fills, 4], aBorder: [this.borders, 4], aHalo: [this.halos, 4], aOpacity: [this.opacities, 1]
         });
         // three draws opaque objects first, so that cards hide the links behind them in 3D.
         this.cards.renderOrder = 1;
@@ -182,7 +186,7 @@ export class GraphScene {
         this.positions.needsUpdate = true;
     }
 
-    cardsChanged() { this.touch(this.cards, ['aSize', 'aFill', 'aBorder', 'aHalo']); }
+    cardsChanged() { this.touch(this.cards, ['aSize', 'aFill', 'aBorder', 'aHalo', 'aOpacity']); }
     linksChanged() { this.touch(this.links, ['aWidth', 'aColor']); }
 
     resize(width: number, height: number) {

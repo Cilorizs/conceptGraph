@@ -86,7 +86,10 @@ export class PendingModifStorer {
         const renamed = [...this.classes.modify].find(([_, pending]) => pending.name === formerName);
         this.classes.modify.set(renamed ? renamed[0] : formerName, {
             name : classe.name,
-            style : classe.style,
+            background : classe.background,
+            color : classe.color,
+            borderColor : classe.borderColor,
+            borderWidth : classe.borderWidth,
         });
     }
 
@@ -176,7 +179,7 @@ export class PendingModifStorer {
         stringifiablePendingModification.classes.modify = [];
         this.classes.modify.forEach((value, key) => {
             stringifiablePendingModification.classes.modify.push(
-                {formerName : key, name : value.name, style : value.style});
+                {formerName : key, ...value});
         });
 
         return stringifiablePendingModification;

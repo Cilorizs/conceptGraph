@@ -1,5 +1,6 @@
 import katex from 'katex';
 import showdown from 'showdown';
+import { toCss } from '$lib/db/classStyle';
 import type { Class, Node } from '$lib/db/schema';
 
 export const katexExtension = () => [{
@@ -17,7 +18,7 @@ export function makeCssFromClassArray(classes : Class[]) : string {
     let textContent : string = "";
 
     for (let cssclass of classes)
-        textContent += "." + cssclass.name + "{" + cssclass.style + "}";
+        textContent += "." + cssclass.name + "{" + toCss(cssclass) + "}";
 
     return textContent;
 }

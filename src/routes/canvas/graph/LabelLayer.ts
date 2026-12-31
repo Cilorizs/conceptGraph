@@ -80,10 +80,11 @@ export class LabelLayer {
 
     /**
      * Returns true when readable nodes are still waiting for their HTML.
-     * `onMeasured` receives the exact size of the nodes displayed for the first time.
+     * `onMeasured` receives the exact size of the nodes displayed for the first time,
+     * `onToggled` the nodes whose HTML appears or disappears.
      */
     update(nodes: Node[], p: Projection, viewWidth: number, viewHeight: number, maxDepth: number, maxLabels: number,
-        onMeasured: (index: number, size: CardSize) => void): boolean {
+        onMeasured: (index: number, size: CardSize) => void, onToggled: (index: number) => void): boolean {
         const readable: number[] = [];
         for (let i = 0; i < nodes.length; i++) {
             if (p.height[i] < MIN_READABLE_HEIGHT || p.depth[i] <= 0 || p.depth[i] > maxDepth) continue;
@@ -99,6 +100,7 @@ export class LabelLayer {
             if (kept.has(index)) continue;
             element.remove();
             this.shown.delete(index);
+            onToggled(index);
         }
 
         const deadline = performance.now() + BUILD_BUDGET_MS;
@@ -113,6 +115,7 @@ export class LabelLayer {
             element.querySelector('audio')?.style.setProperty('pointer-events', 'auto');
             this.element.append(element);
             this.shown.set(index, element);
+            onToggled(index);
         }
 
         // Every read happens before the writes below: the browser computes the layout once.

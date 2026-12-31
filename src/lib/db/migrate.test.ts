@@ -42,6 +42,18 @@ test('moves the positions and the settings to the tables of each configuration',
     expect(db.export()).toEqual(prepared); // nothing left to do
 });
 
+test('replaces the CSS of the classes by one column for each property', () => {
+    db.run(`CREATE TABLE Classes (name text NOT NULL, style text)`);
+    db.run(`INSERT INTO Classes VALUES ('a', 'border:5px solid orange;\nbackground-color: #ffaf77'), ('b', 'background-color : rgba(97,33,117,0.42); color: white;'), ('c', NULL)`);
+    prepareDatabase(db);
+    prepareDatabase(db);
+    expect(rows('SELECT * FROM Classes')).toEqual([
+        { name: 'a', background: '#ffaf77ff', color: '#000000', border_color: '#ffa500', border_width: 5 },
+        { name: 'b', background: '#6121756b', color: '#ffffff', border_color: '#000000', border_width: 0 },
+        { name: 'c', background: '#ffffffff', color: '#000000', border_color: '#000000', border_width: 0 }
+    ]);
+});
+
 test('each configuration saves its own positions and settings', () => {
     prepareDatabase(db);
     const before = loadConfigurations(db);

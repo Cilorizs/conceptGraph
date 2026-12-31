@@ -5,6 +5,7 @@ La base est un fichier SQLite de l'utilisateur ; le serveur n'envoie que l'appli
 - `Importer` ouvre un fichier `.db` de l'ordinateur et en garde une copie dans le navigateur (IndexedDB).
 - Tout est enregistré automatiquement dans cette copie, pas dans le fichier d'origine : le contenu et les réglages après chaque modification, les positions toutes les 5 secondes si elles ont changé.
 - `Exporter` télécharge cette copie.
+- Les fichiers dont les classes sont écrites en CSS sont convertis à l'import : seuls les couleurs et la bordure sont gardés.
 
 `DATABASE_URL` ne sert plus qu'à `drizzle-kit`, pour inspecter un fichier.
 

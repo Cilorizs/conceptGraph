@@ -19,7 +19,12 @@ export const linksTable = sqliteTable("Links", {
 
 export const classesTable = sqliteTable("Classes", {
     name: text().notNull(),
-    style: text()
+    /** As `#rrggbbaa`. The other colors are opaque, as `#rrggbb`. */
+    background: text().notNull(),
+    color: text().notNull(),
+    borderColor: text("border_color").notNull(),
+    /** In pixels, for a text of 100 pixels. */
+    borderWidth: real("border_width").notNull()
 });
 
 // Tables of the configurations: see $lib/configurations. None has an auto-increment, because the ids

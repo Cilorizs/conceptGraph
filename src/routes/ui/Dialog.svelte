@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount, type Snippet } from 'svelte';
 
-    type Props = { title : string, onsubmit : () => void, oncancel : () => void, children : Snippet };
-    let { title, onsubmit, oncancel, children } : Props = $props();
+    type Props = { title : string, compact? : boolean, onsubmit : () => void, oncancel : () => void, children : Snippet };
+    let { title, compact = false, onsubmit, oncancel, children } : Props = $props();
 
     let dialog : HTMLDialogElement;
 
@@ -22,7 +22,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={dialog} class="ui-surface" aria-label={title} onkeydown={handleKeydown}
+<dialog bind:this={dialog} class="ui-surface" class:compact aria-label={title} onkeydown={handleKeydown}
     oncancel={(event) => { event.preventDefault(); oncancel(); }}>
     <h2>{title}</h2>
     <div class="content">{@render children()}</div>
@@ -46,6 +46,8 @@
         border-radius: 10px;
         overflow: hidden;
     }
+    dialog.compact { width: min(420px, 90vw); height: fit-content; max-height: 90vh; }
+    .compact .content { overflow-y: auto; }
     dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
     h2 { font-size: 15px; font-weight: 600; }
     .content { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }

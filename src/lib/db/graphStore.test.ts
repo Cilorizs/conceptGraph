@@ -1,5 +1,6 @@
 import initSqlJs, { type Database } from 'sql.js';
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import { DEFAULT_STYLE } from './classStyle';
 import { savePositions } from './configurationStore';
 import { applyModification, createTables, loadGraph, type Modification } from './graphStore';
 import { checkDatabase } from './migrate';
@@ -49,7 +50,8 @@ test('a deleted node leaves no position, and its id is not used again', () => {
 });
 
 test('two classes can swap their names', () => {
+    const A = { ...DEFAULT_STYLE, borderWidth: 5 }, B = { ...DEFAULT_STYLE, background: '#12345680' };
     applyModification(db, modification({ classes: { add: ['a', 'b'] } }));
-    applyModification(db, modification({ classes: { modify: [{ formerName: 'a', name: 'b', style: 'A' }, { formerName: 'b', name: 'a', style: 'B' }] } }));
-    expect(loadGraph(db).classes.slice(-2)).toEqual([{ name: 'b', style: 'A' }, { name: 'a', style: 'B' }]);
+    applyModification(db, modification({ classes: { modify: [{ formerName: 'a', name: 'b', ...A }, { formerName: 'b', name: 'a', ...B }] } }));
+    expect(loadGraph(db).classes.slice(-2)).toEqual([{ name: 'b', ...A }, { name: 'a', ...B }]);
 });

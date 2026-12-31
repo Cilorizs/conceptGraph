@@ -1,8 +1,9 @@
 import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/sql-js';
 import type { Database } from 'sql.js';
+import { DEFAULT_STYLE } from './classStyle';
 import { deleteOrphanPositions, loadConfigurations } from './configurationStore';
-import { prepareDatabase, query } from './migrate';
+import { prepareDatabase, query, STYLE_COLUMNS } from './migrate';
 import { classesTable, linksTable, nodesTable, type Class, type Link, type Node } from './schema';
 
 /** What `PendingModifStorer` returns. The added links are written "source,target". */
@@ -14,21 +15,21 @@ export type Modification = {
 
 // The interface can edit the classes but not create them: a new database starts with these.
 const DEFAULT_CLASSES: Class[] = [
-    { name: 'default', style: 'border:5px solid black;' },
-    { name: 'lv5', style: 'border:5px solid orange;\nbackground-color: #ffaf77;' },
-    { name: 'lv6', style: 'border:10px solid red;\nbackground-color: #ffaaaa;' },
-    { name: 'main', style: 'border:13px solid teal;\nbackground-color: #AAFFFF;' },
-    { name: 'bigMain', style: 'border:16px solid blue;\nbackground-color: #AAAAFF;' },
-    { name: 'up', style: 'border:9px solid rgb(64,255,128);\nbackground-color: rgb(128,255,128);\ncolor: #001600;' },
-    { name: 'q', style: 'background-color: rgba(128,64,0,1);\ncolor: white;' },
-    { name: 'lv7', style: 'border:5px solid magenta;\nbackground-color: #ffcccc;' }
+    { ...DEFAULT_STYLE, name: 'default', borderWidth: 5 },
+    { ...DEFAULT_STYLE, name: 'lv5', background: '#ffaf77ff', borderColor: '#ffa500', borderWidth: 5 },
+    { ...DEFAULT_STYLE, name: 'lv6', background: '#ffaaaaff', borderColor: '#ff0000', borderWidth: 10 },
+    { ...DEFAULT_STYLE, name: 'main', background: '#aaffffff', borderColor: '#008080', borderWidth: 13 },
+    { ...DEFAULT_STYLE, name: 'bigMain', background: '#aaaaffff', borderColor: '#0000ff', borderWidth: 16 },
+    { name: 'up', background: '#80ff80ff', color: '#001600', borderColor: '#40ff80', borderWidth: 9 },
+    { ...DEFAULT_STYLE, name: 'q', background: '#804000ff', color: '#ffffff' },
+    { ...DEFAULT_STYLE, name: 'lv7', background: '#ffccccff', borderColor: '#ff00ff', borderWidth: 5 }
 ];
 
 /** Fills an empty file with the tables and the default classes. */
 export function createTables(db: Database) {
     db.run(`CREATE TABLE Nodes (id integer PRIMARY KEY AUTOINCREMENT NOT NULL, type text NOT NULL, data text, lvl integer, class text)`);
     db.run(`CREATE TABLE Links (source integer NOT NULL, target integer NOT NULL, type text NOT NULL, data text)`);
-    db.run(`CREATE TABLE Classes (name text NOT NULL, style text)`);
+    db.run(`CREATE TABLE Classes (name text NOT NULL, ${STYLE_COLUMNS})`);
     prepareDatabase(db);
     drizzle(db).insert(classesTable).values(DEFAULT_CLASSES).run();
 }
@@ -68,15 +69,15 @@ export function applyModification(db: Database, { nodes, links, classes }: Modif
 
     for (const name of classes.add) {
         orm.delete(classesTable).where(eq(classesTable.name, name)).run();
-        orm.insert(classesTable).values({ name, style: '' }).run();
+        orm.insert(classesTable).values({ name, ...DEFAULT_STYLE }).run();
     }
     // Through temporary names, so that two classes can swap theirs.
     const temporaryName = (index: number) => `renaming ${index}`;
     classes.modify.forEach(({ formerName }, index) => {
         orm.update(classesTable).set({ name: temporaryName(index) }).where(eq(classesTable.name, formerName)).run();
     });
-    classes.modify.forEach(({ name, style }, index) => {
-        orm.update(classesTable).set({ name, style }).where(eq(classesTable.name, temporaryName(index))).run();
+    classes.modify.forEach(({ formerName, ...cls }, index) => {
+        orm.update(classesTable).set(cls).where(eq(classesTable.name, temporaryName(index))).run();
     });
     for (const name of classes.remove) orm.delete(classesTable).where(eq(classesTable.name, name)).run();
 }
