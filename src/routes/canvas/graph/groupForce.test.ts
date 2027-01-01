@@ -36,3 +36,14 @@ test('without grouping, the links keep the strength of the library and nothing e
     force(1);
     expect(nodes.map(({ vx, vy }) => [vx, vy])).toEqual([[0, 0], [0, 0], [0, 0]]);
 });
+
+test('however grouped, the links between two themes still pull their own nodes a little', () => {
+    const nodes = Array.from({ length: 8 }, () => ({ lvl: 1, x: 0, y: 0 })), ends: number[] = [];
+    for (const first of [0, 4]) for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) ends.push(first + j, first + i);
+    ends.push(0, 4);
+    const links = Array.from({ length: ends.length / 2 }, (_, i) => ({ source: nodes[ends[2 * i]], target: nodes[ends[2 * i + 1]] }));
+    const { strength } = createGroupForce(nodes, links, ends, () => ({ grouping: 1, linkStrength: 1 }));
+    // The last link is the only one between the two themes, and its nodes have four links.
+    expect(strength(links.at(-1)!, links.length - 1)).toBeCloseTo(0.1 / 4);
+    expect(strength(links[0], 0)).toBeCloseTo(1 / 3); // inside a theme, as in the library
+});

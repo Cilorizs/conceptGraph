@@ -6,7 +6,9 @@ type ForceLink = { source: ForceNode; target: ForceNode };
 
 /** Pull of a theme on its nodes when they are grouped the most. */
 const MAX_PULL = 0.1;
-/** From this grouping, the links between two themes no longer pull their own nodes at all: a part of it still tears them from their theme. */
+/** Share of a link between two themes that moves the whole themes, at most. What is left pulls its two nodes: without it, nothing tells a theme which way to face, and it never stops moving. */
+const MAX_SHARE = 0.9;
+/** The grouping from which the share is the largest. A smaller one tears the nodes from their theme. */
 const FULL_SHARE = 1 / 3;
 
 /**
@@ -33,7 +35,7 @@ export function createGroupForce(nodes: ForceNode[], links: ForceLink[], ends: A
         return themes = { of, sizes: communities.map((members) => members.length), between };
     }
 
-    const getShare = () => Math.min(1, getParams().grouping / FULL_SHARE);
+    const getShare = () => MAX_SHARE * Math.min(1, getParams().grouping / FULL_SHARE);
 
     function strength(_: ForceLink, i: number) {
         const share = getShare();
