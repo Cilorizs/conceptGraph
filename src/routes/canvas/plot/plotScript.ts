@@ -18,7 +18,8 @@ export type Plot = {
     /** Segments, circles and polygons. Only the last ones are filled. */
     shapes: { path: Point[]; isFilled: boolean; name?: string; nameAt: Point; color: number }[];
     lines: { through: [Point, Point]; name?: string; color: number }[];
-    areas: { f: Evaluate; from: number; to: number; label?: string; color: number }[];
+    /** Between the curve and the axis, or down to the curve of `g`. */
+    areas: { f: Evaluate; g?: Evaluate; from: number; to: number; label?: string; color: number }[];
     /** The rectangles of a sum, from the left. */
     sums: { from: number; to: number; heights: number[]; label?: string; color: number }[];
     tangents: { at: Point; slope: number; color: number }[];
@@ -241,6 +242,8 @@ class Reader {
             return;
         }
         const isSum = command !== 'integrale';
+        // The area between two curves: `Intégrale(f, g, 0, 2)`.
+        const g = !isSum && parts.length === 4 ? this.readFunction(parts.splice(1, 1)[0]).f : undefined;
         if (parts.length !== (isSum ? 4 : 3)) throw new PlotError(isSum ? 'il faut une fonction, deux bornes et un nombre de rectangles : « (f, 0, 2, 8) »' : 'écrivez « Intégrale(f, 0, 2) »');
         const { f, color } = this.readFunction(parts[0]), from = this.readNumber(parts[1]), to = this.readNumber(parts[2]);
         let value: number;
@@ -252,8 +255,8 @@ class Reader {
             value = heights.reduce((total, height) => total + height * width, 0);
             this.plot.sums.push({ from, to, heights, color, label: this.label(name, value) });
         } else {
-            value = integrate(f, from, to);
-            this.plot.areas.push({ f, from, to, color, label: this.label(name, value) });
+            value = integrate(g ? (x) => f(x) - g(x) : f, from, to);
+            this.plot.areas.push({ f, g, from, to, color, label: this.label(name, value) });
         }
         if (name) {
             this.claim(name);
@@ -349,8 +352,8 @@ class Reader {
             include(isNear ? ends.map((value) => Math.max(-length, Math.min(length, value))) : ends);
         }
         // What is measured is seen whole, unless it is infinite.
-        for (const { f, from, to } of areas) {
-            const values = sample(f, [from, to], 200).filter(Number.isFinite).sort((a, b) => a - b);
+        for (const { f, g, from, to } of areas) {
+            const values = [f, ...(g ? [g] : [])].flatMap((edge) => sample(edge, [from, to], 200)).filter(Number.isFinite).sort((a, b) => a - b);
             if (values.length) include(values.at(-1)! > 20 * length ? [values[Math.floor(0.9 * values.length)]] : [values[0], values.at(-1)!]);
         }
         for (const { heights } of sums) include(heights);

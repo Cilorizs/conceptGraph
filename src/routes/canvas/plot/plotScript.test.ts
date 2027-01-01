@@ -75,3 +75,10 @@ test('draws segments, lines and polygons', () => {
     expect(shapes).toMatchObject([{ path: [[0, 0], [2, 0]], name: 's', nameAt: [1, 0] }, { isFilled: true, nameAt: [1, 1] }]);
     expect(lines).toHaveLength(1);
 });
+
+test('measures the area between two curves', () => {
+    const { areas, curves } = readPlot('f(x) = x\ng(x) = x^2\nI = Intégrale(f, g, 0, 1)');
+    expect(areas).toMatchObject([{ label: 'I = 0.1667', color: 0 }]);
+    expect(areas[0].g).toBe(curves[1].f);
+    expect(() => readPlot('Intégrale(x, 0, 1, 2, 3)')).toThrow('écrivez');
+});

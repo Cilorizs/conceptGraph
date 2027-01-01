@@ -54,6 +54,7 @@ I = Intégrale(f, 1, 2)
 - `x^2, 0 <= x <= 2` ne dessine la courbe que sur cet intervalle.
 - `x^2 + y^2 = 4` ou `x = 3` dessinent une équation.
 - `Segment(A, B)`, `Droite(A, B)`, `Cercle(A, 2)` et `Polygone(A, B, C)` dessinent des formes.
+- `Intégrale(f, g, 0, 1)` colorie la région entre deux courbes.
 - `SommeInférieure(f, 0, 2, 8)`, `SommeSupérieure`, `SommeGauche` et `SommeDroite` dessinent des rectangles sous la courbe.
 - `-1 <= x <= 4` et `0 <= y <= 9` choisissent la partie visible, qui se règle sinon toute seule.
 

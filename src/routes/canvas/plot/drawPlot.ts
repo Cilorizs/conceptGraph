@@ -13,6 +13,9 @@ const WIDTH = 330, HEIGHT = WIDTH / RATIO, FONT_SIZE = 16;
 const INK = '#0a0b01', GRID = '#0a0b02', CURVES = ['#0a0b03', '#0a0b04', '#0a0b05', '#0a0b06', '#0a0b07'];
 const STYLE_COLORS = new Map([[INK, 'currentColor'], [GRID, 'var(--plot-grid)'], ...CURVES.map((color, i): [string, string] => [color, `var(--plot-${i + 1})`])]);
 
+/** The share of a text that is before the place it is anchored to. */
+const ANCHORS = { left: 0, middle: 0.5, right: 1 };
+
 const colorOf = (color: number) => CURVES[color % CURVES.length];
 let drawingCount = 0;
 
@@ -31,7 +34,7 @@ export function drawPlot(library: typeof JXG, { x, y, curves, equations, shapes,
     };
     const board = library.JSXGraph.initBoard(container.id, {
         boundingbox: [x[0], y[1], x[1], y[0]], axis: true, keepAspectRatio: false, renderer: 'svg', showNavigation: false, showCopyright: false, showInfobox: false,
-        registerEvents: false, defaultAxes: { x: axis, y: axis }
+        registerEvents: false, defaultAxes: { x: { ...axis, ticks: { ...axis.ticks, minTicksDistance: 46 } }, y: axis }
     } as object);
     try {
         const create = (type: string, parents: unknown[], attributes: object) => board.create(type as 'curve', parents as never, { ...still, ...attributes } as object);
@@ -39,22 +42,37 @@ export function drawPlot(library: typeof JXG, { x, y, curves, equations, shapes,
             create('curve', [path.map(([a]) => a), path.map(([, b]) => b)], { strokeColor: color, strokeWidth, fillColor: color, fillOpacity: opacity });
         const pixel: Point = [(x[1] - x[0]) / WIDTH, (y[1] - y[0]) / HEIGHT];
         const clamp = (value: number, [low, high]: readonly [number, number]) => Math.min(high, Math.max(low, value));
-        const write = (text: string, [a, b]: Point, color: string, anchorX = 'left') =>
-            create('text', [clamp(a, [x[0] + 4 * pixel[0], x[1] - 4 * pixel[0]]), clamp(b, [y[0] + 10 * pixel[1], y[1] - 10 * pixel[1]]), text], { ...label, strokeColor: color, anchorX, anchorY: 'middle', cssStyle: 'font-weight: 700' });
+        const write = (text: string, [a, b]: Point, color: string, anchorX: keyof typeof ANCHORS = 'left') => {
+            // About the width of the text, for it to stay inside the view.
+            const width = 0.58 * FONT_SIZE * text.length * pixel[0], before = ANCHORS[anchorX] * width, edge = 4 * pixel[0];
+            create('text', [clamp(a, [x[0] + before + edge, x[1] - (width - before) - edge]), clamp(b, [y[0] + 10 * pixel[1], y[1] - 10 * pixel[1]]), text], { ...label, strokeColor: color, anchorX, anchorY: 'middle', cssStyle: 'font-weight: 700' });
+        };
+        const values: Point[] = [];
+        /** Writes the value of a surface, away from the numbers of the vertical axis and from the other values. */
+        const writeValue = (text: string, [a, b]: Point) => {
+            const half = 0.29 * FONT_SIZE * text.length * pixel[0], numbers = -32 * pixel[0], gap = 5 * pixel[0];
+            if (x[0] <= 0 && x[1] >= 0 && a + half > numbers && a - half < 0) a = a < numbers / 2 ? numbers - half : half + gap;
+            const isTaken = (b: number) => values.some(([c, d]) => Math.abs(c - a) < 2 * half && Math.abs(d - b) < 17 * pixel[1]);
+            for (let i = 1; i < 12 && isTaken(b); i++) b += (i % 2 ? i : -i) * 17 * pixel[1];
+            values.push([a, b]);
+            write(text, [a, b], INK, 'middle');
+        };
         // Far outside the view, a shape is cut a little beyond its edge.
         const inView = (value: number) => clamp(value, [y[0] - (y[1] - y[0]), y[1] + (y[1] - y[0])]);
 
-        for (const { f, from, to, label: text, color } of areas) {
-            const top = Array.from({ length: 201 }, (_, i): Point => {
+        for (const { f, g, from, to, label: text, color } of areas) {
+            const follow = (edge: (x: number) => number) => Array.from({ length: 201 }, (_, i): Point => {
                 const a = from + ((to - from) * i) / 200;
-                return [a, f(a)];
+                return [a, edge(a)];
             }).filter(([, b]) => !Number.isNaN(b)).map(([a, b]): Point => [a, inView(b)]);
-            if (!top.length) continue;
-            shape([[top[0][0], 0], ...top, [top[top.length - 1][0], 0]], colorOf(color), 0.35, 0);
+            const base = g ?? (() => 0), top = follow(f), bottom = g ? follow(g) : top.map(([a]): Point => [a, 0]);
+            if (!top.length || !bottom.length) continue;
+            shape([...top, ...bottom.reverse(), top[0]], colorOf(color), 0.35, 0);
             // In the middle of the surface, not of the interval: it is where there is room.
-            const total = top.reduce((sum, [, b]) => sum + Math.abs(b), 0);
-            const middle = total ? top.reduce((sum, [a, b]) => sum + a * Math.abs(b), 0) / total : (from + to) / 2, height = f(middle);
-            if (text) write(text, [middle, Number.isFinite(height) ? clamp(height, y) / 2 : 0], INK, 'middle');
+            const weights = top.map(([a, b]) => Math.abs(b - inView(base(a))) || 0), total = weights.reduce((sum, weight) => sum + weight, 0);
+            const middle = total ? top.reduce((sum, [a], i) => sum + a * weights[i], 0) / total : (from + to) / 2;
+            const height = (clamp(f(middle), y) + clamp(base(middle), y)) / 2;
+            if (text) writeValue(text, [middle, Number.isFinite(height) ? height : 0]);
         }
         for (const { from, to, heights, label: text, color } of sums) {
             const width = (to - from) / heights.length;
@@ -63,7 +81,7 @@ export function drawPlot(library: typeof JXG, { x, y, curves, equations, shapes,
                 if (!Number.isNaN(height)) shape([[a, 0], [a, b], [a + width, b], [a + width, 0], [a, 0]], colorOf(color), 0.3, heights.length > 60 ? 0.3 : 1);
             });
             const highest = Math.max(0, ...heights.filter(Number.isFinite));
-            if (text) write(text, [(from + to) / 2, clamp(highest, y) + 12 * pixel[1]], INK, 'middle');
+            if (text) writeValue(text, [(from + to) / 2, clamp(highest, y) + 12 * pixel[1]]);
         }
         for (const { path, isFilled, name, nameAt: [a, b], color } of shapes) {
             shape(path, colorOf(color), isFilled ? 0.3 : 0, 2.2);
