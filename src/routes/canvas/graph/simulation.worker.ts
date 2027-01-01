@@ -3,6 +3,7 @@ import { forceCenter, forceLink, forceManyBody, forceSimulation } from 'd3-force
 import { throttleForce } from '../throttleForce';
 import { createCenterForce } from './centerForce';
 import { createGroupForce } from './groupForce';
+import { removeRotation } from './removeRotation';
 import { defaultSimulationParams, linkDistance, nodeCharge, type SimulationParams } from './forces';
 
 export type SimulationMessage =
@@ -67,7 +68,8 @@ function setData(message: Extract<SimulationMessage, { type: 'data' }>) {
         .force('group', group.force)
         .force('parts', createCenterForce(nodes, message.links, dims, () => params))
         .force('charge', throttleForce(charge, () => params.chargeTicksSkipped))
-        .force('center', forceCenter());
+        .force('center', forceCenter())
+        .force('rotation', () => removeRotation(nodes));
     freeBuffers = [new ArrayBuffer(nodes.length * 12), new ArrayBuffer(nodes.length * 12)];
 }
 
