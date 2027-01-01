@@ -12,7 +12,7 @@ export type SimulationParams = {
 /** Used until the configuration sends its own. */
 export const defaultSimulationParams: SimulationParams = {
     linkStrength: 1,
-    grouping: 0,
+    grouping: 0.35,
     chargeStrength: 8,
     theta: 0.9,
     alphaDecay: 0,
