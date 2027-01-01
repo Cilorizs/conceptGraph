@@ -27,6 +27,8 @@ export const global = $state({
     /** Changes with the settings of the configurations, which are not reactive. */
     settingRevision : 0,
     subgraphMode : "below" as SubgraphMode,
+    /** Largest number of links from a node to those of its subgraph. */
+    subgraphDepth : Infinity,
     /** Names of the classes whose nodes are not drawn. See `setHiddenClasses`. */
     hiddenClasses : new SvelteSet<string>(),
     /** The levels whose nodes are drawn. See `setLevelRange`. */

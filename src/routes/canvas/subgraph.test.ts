@@ -61,3 +61,21 @@ test('below: shows the links between two nodes reached separately', () => {
     const links = [link(a, b), link(a, c), link(b, c)];
     expect(getSubgraphOfNode(a, 'below', links).links).toEqual(links);
 });
+
+test('depth: stops after this number of links, by the shortest way', () => {
+    const [a, b, c, d, e] = [node(1, 9), node(2, 7), node(3, 5), node(4, 3), node(5, 1)];
+    // From a to d, in one link or in three.
+    const links = [link(a, b), link(b, c), link(c, d), link(a, d), link(d, e)];
+    expect(ids(getSubgraphOfNode(a, 'below', links, 1).nodes)).toEqual([1, 2, 4]);
+    expect(ids(getSubgraphOfNode(a, 'below', links, 2).nodes)).toEqual([1, 2, 3, 4, 5]);
+    expect(getSubgraphOfNode(a, 'below', links, 1).links).toEqual([links[0], links[3]]);
+});
+
+test('depth: applies to the other modes, and leaves no link to a node that is not shown', () => {
+    expect(ids(getSubgraphOfNode(first, 'neighbors', graph, 1).nodes)).toEqual([1, 3, 4]);
+    for(const mode of ['below', 'neighbors', 'level', 'wide'] as const)
+        for(const depth of [1, 2, 3, Infinity]){
+            const { nodes, links } = getSubgraphOfNode(first, mode, graph, depth);
+            expect(links.every(({ source, target }) => nodes.includes(source) && nodes.includes(target))).toBe(true);
+        }
+});

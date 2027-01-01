@@ -5,14 +5,15 @@
     import { areAllLinked, makeLinks } from './canvas/links.ts';
     import { refreshHiddenNodes } from './canvas/nodeFilters.ts';
     import { shiftSelectedNodesLvl, updateSelectedNodesLvl } from './canvas/nodeEditing.ts';
-    import { restoreSubgraphMode, setSubgraphMode, subgraphModes, type SubgraphMode } from './canvas/subgraph.ts';
+    import { MAX_DEPTH, restoreSubgraphSettings, setSubgraphDepth, setSubgraphMode, subgraphModes, type SubgraphMode } from './canvas/subgraph.ts';
     import ClassFilter from './ClassFilter.svelte';
     import ClassList from './ClassList.svelte';
     import LevelFilter from './LevelFilter.svelte';
     import ConfigurationSettings from './ConfigurationSettings.svelte';
     import Section from './ui/Section.svelte';
+    import Slider from './ui/Slider.svelte';
 
-    restoreSubgraphMode();
+    restoreSubgraphSettings();
     const modes = Object.entries(subgraphModes) as [SubgraphMode, (typeof subgraphModes)[SubgraphMode]][];
 
     let firstSource = $derived(global.selectedNode.sources.values().next().value);
@@ -62,6 +63,9 @@
             {/each}
         </div>
         <p>{subgraphModes[global.subgraphMode as SubgraphMode].description}</p>
+        <div title="Nombre de liens, depuis le nœud, jusqu'où va le sous-graphe">
+            <Slider label="Profondeur" value={Math.min(global.subgraphDepth, MAX_DEPTH + 1)} min={1} max={MAX_DEPTH + 1} format={(depth) => depth > MAX_DEPTH ? "∞" : String(depth)} onchange={setSubgraphDepth}/>
+        </div>
         <p>O : afficher celui du nœud sélectionné · P : tout réafficher</p>
     </Section>
     {#key global.configuration}<ConfigurationSettings/>{/key}

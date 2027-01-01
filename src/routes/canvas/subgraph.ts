@@ -41,13 +41,17 @@ export const subgraphModes = {
 
 export type SubgraphMode = keyof typeof subgraphModes;
 
-/** Where the browser remembers the last mode used. */
-const MODE_KEY = "subgraphMode";
+/** Where the browser remembers the last mode and depth used. */
+const MODE_KEY = "subgraphMode", DEPTH_KEY = "subgraphDepth";
+
+/** The largest depth that can be chosen, before having no limit. */
+export const MAX_DEPTH = 10;
 
 /** Node whose subgraph is shown. */
 let shownStart : Node | undefined;
 
-export function getSubgraphOfNode(start : Node, modeId : SubgraphMode, allLinks : GraphLink[] = global.data.links){
+/** `depth` is the largest number of links between the start and the other nodes. */
+export function getSubgraphOfNode(start : Node, modeId : SubgraphMode, allLinks : GraphLink[] = global.data.links, depth = Infinity){
     const { follows, border } : Mode = subgraphModes[modeId];
     const levelOf = (node : Node) => node.lvl ?? 1;
     const linksOf = new Map<number, GraphLink[]>();
@@ -60,27 +64,29 @@ export function getSubgraphOfNode(start : Node, modeId : SubgraphMode, allLinks 
 
     const nodes = new Map([[start.id, start]]);
     const walked = new Set([start.id]);
-    const toVisit = [start];
 
-    for(let node = toVisit.pop(); node; node = toVisit.pop())
-        for(const link of linksOf.get(node.id) ?? []){
+    // One step further from the start each time, for each node to be reached by its shortest way.
+    for(let step = 0, reached = [start]; reached.length && step < depth; step++){
+        const next : Node[] = [];
+        for(const node of reached) for(const link of linksOf.get(node.id) ?? []){
             const other = link.source.id === node.id ? link.target : link.source;
             const isFollowed = follows(levelOf(node), levelOf(other), levelOf(start), node.id === start.id);
             if(isFollowed || border === "all" || (border === "start" && node.id === start.id)) nodes.set(other.id, other);
             if(!isFollowed || walked.has(other.id)) continue;
             walked.add(other.id);
-            toVisit.push(other);
+            next.push(other);
         }
+        reached = next;
+    }
 
     // The links between two nodes of the border were not walked, and would make the wide mode even larger.
-    const links = allLinks.filter(({ source, target }) => border === "all"
-        ? walked.has(source.id) || walked.has(target.id)
-        : nodes.has(source.id) && nodes.has(target.id));
+    const links = allLinks.filter(({ source, target }) => nodes.has(source.id) && nodes.has(target.id)
+        && (border !== "all" || walked.has(source.id) || walked.has(target.id)));
     return {nodes : [...nodes.values()], links};
 }
 
 function fadeAround(start : Node){
-    const { nodes, links } = getSubgraphOfNode(start, global.subgraphMode as SubgraphMode);
+    const { nodes, links } = getSubgraphOfNode(start, global.subgraphMode as SubgraphMode, global.data.links, global.subgraphDepth);
     nodeHTMLElementDrawer.setOpacityOfEveryNodeNotIn(nodes);
     conceptGraph.fadeLinksNotIn(links);
     shownStart = start;
@@ -108,6 +114,13 @@ export function setSubgraphMode(mode : SubgraphMode){
     refreshSubgraph();
 }
 
+/** Changes the depth, and the subgraph already shown. Beyond `MAX_DEPTH`, there is no limit. */
+export function setSubgraphDepth(depth : number){
+    global.subgraphDepth = depth > MAX_DEPTH ? Infinity : depth;
+    localStorage.setItem(DEPTH_KEY, String(global.subgraphDepth));
+    refreshSubgraph();
+}
+
 /** Computes again the subgraph already shown, if any. */
 export function refreshSubgraph(){
     if(!shownStart) return;
@@ -117,7 +130,9 @@ export function refreshSubgraph(){
     else hideSubgraph(); // the node was deleted
 }
 
-export function restoreSubgraphMode(){
+export function restoreSubgraphSettings(){
     const mode = localStorage.getItem(MODE_KEY);
     if(mode && Object.hasOwn(subgraphModes, mode)) global.subgraphMode = mode as SubgraphMode;
+    const depth = Number(localStorage.getItem(DEPTH_KEY));
+    if(Number.isInteger(depth) && depth >= 1 && depth <= MAX_DEPTH) global.subgraphDepth = depth;
 }
