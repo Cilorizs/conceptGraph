@@ -1,10 +1,10 @@
 <script lang="ts">
     import { cssClassName } from '$lib/db/classStyle';
     import type { Class, Node } from '$lib/db/schema';
-    import { isNodeHidden, setHiddenClasses, toggleClass } from './canvas/hiddenClasses';
+    import { isClassHidden, setHiddenClasses, toggleClass } from './canvas/nodeFilters';
     import { global } from './global.svelte';
 
-    let hiddenCount = $derived(global.hiddenClasses.size ? global.data.nodes.filter((node : Node) => isNodeHidden(node)).length : 0);
+    let hiddenCount = $derived(global.hiddenClasses.size ? global.data.nodes.filter((node : Node) => isClassHidden(node)).length : 0);
 </script>
 
 <div class="chips">

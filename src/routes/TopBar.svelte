@@ -12,7 +12,7 @@
     import type { Example } from '$lib/examples';
     import { ConceptGraph } from './canvas/graph/ConceptGraph';
     import { graphHistory, redo, showConfiguration, undo } from './canvas/undo';
-    import { isNodeHidden } from './canvas/hiddenClasses';
+    import { isNodeHidden } from './canvas/nodeFilters';
     import ExampleList from './ExampleList.svelte';
     import { conceptGraph, global, pendingModifStorer } from './global.svelte';
     import { createMatcher, toSearchable } from './search';

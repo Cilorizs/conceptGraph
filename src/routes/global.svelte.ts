@@ -1,6 +1,7 @@
 import { SvelteSet } from "svelte/reactivity";
 import type { ConfigurationId } from "$lib/configurations";
 import type { loadDatabase } from "$lib/db/browserDatabase";
+import type { LevelRange } from "./canvas/nodeFilters";
 import type { SubgraphMode } from "./canvas/subgraph";
 import type { GraphLink, Node } from "$lib/db/schema";
 import { PendingModifStorer } from "./canvas/pendingModifStorer";
@@ -28,6 +29,8 @@ export const global = $state({
     subgraphMode : "below" as SubgraphMode,
     /** Names of the classes whose nodes are not drawn. See `setHiddenClasses`. */
     hiddenClasses : new SvelteSet<string>(),
+    /** The levels whose nodes are drawn. See `setLevelRange`. */
+    levelRange : { min : null, max : null } as LevelRange,
     /** Whether a node shows that an image or a sound of another site was not loaded. */
     isMediaBlocked : false,
 });

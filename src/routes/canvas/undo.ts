@@ -2,7 +2,7 @@ import type { Class, Node } from "$lib/db/schema";
 import { conceptGraph, global, nodeHTMLElementDrawer, pendingModifStorer } from "../global.svelte";
 import { configurationIds, isShared, type ConfigurationId } from "$lib/configurations";
 import { GraphHistory, linkKey, settingKey, type Entry, type Key, type Kind } from "../history.svelte";
-import { refreshHiddenNodes } from "./hiddenClasses";
+import { refreshHiddenNodes } from "./nodeFilters";
 import { showLinkChanges } from "./links";
 
 export const graphHistory = new GraphHistory();

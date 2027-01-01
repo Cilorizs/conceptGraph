@@ -1,7 +1,7 @@
 import { DEFAULT_CLASS } from "$lib/db/classStyle";
 import type { Node } from "$lib/db/schema";
 import { conceptGraph, global, pendingModifStorer} from "../global.svelte";
-import { toggleClass } from "./hiddenClasses";
+import { reveal } from "./nodeFilters";
 import { makeLinks } from "./links";
 import {editableTypes, startEditing} from "./nodeEditing";
 import {clearSelectedSource, selectSources, toggleSource} from "./nodeSelection";
@@ -9,9 +9,9 @@ import { discardLast } from "./undo";
 
 export function addNode(){
     const sources : Node[] = [...global.selectedNode.sources];
-    if(global.hiddenClasses.has(DEFAULT_CLASS)) toggleClass(DEFAULT_CLASS); // the new node must be seen
     const id = ++global.data.sqliteSequence[0].seq;
-    const lvl = sources.length ? Math.max(0, (sources[0].lvl ?? 1) - 1) : 4;
+    const lvl = sources.length ? Math.max(0, (sources[0].lvl ?? 1) - 1) : clampToRange(4);
+    reveal({ class : DEFAULT_CLASS, lvl }); // the new node must be seen
     const index = global.data.nodes.push({id, type : "text", data : "", lvl, class : DEFAULT_CLASS}) - 1;
     const node = global.data.nodes[index]; // reactive, unlike what was pushed
     pendingModifStorer.addNode(id);
@@ -28,6 +28,9 @@ export function addNode(){
     const type = editableTypes.some(([known]) => known === global.editedNodeType) ? global.editedNodeType : "text";
     startEditing(node, type, () => cancelAddition(sources));
 }
+
+/** The nearest of the levels shown. */
+const clampToRange = (lvl : number) => Math.max(global.levelRange.min ?? lvl, Math.min(global.levelRange.max ?? lvl, lvl));
 
 /** Removes the node just added, and selects again the former sources. */
 function cancelAddition(sources : Node[]){

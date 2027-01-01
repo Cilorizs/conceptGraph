@@ -3,10 +3,12 @@
     import { addNode } from './canvas/nodeAddition.ts';
     import { deleteSelectedNodes } from './canvas/nodeDeletion.ts';
     import { areAllLinked, makeLinks } from './canvas/links.ts';
+    import { refreshHiddenNodes } from './canvas/nodeFilters.ts';
     import { shiftSelectedNodesLvl, updateSelectedNodesLvl } from './canvas/nodeEditing.ts';
     import { restoreSubgraphMode, setSubgraphMode, subgraphModes, type SubgraphMode } from './canvas/subgraph.ts';
     import ClassFilter from './ClassFilter.svelte';
     import ClassList from './ClassList.svelte';
+    import LevelFilter from './LevelFilter.svelte';
     import ConfigurationSettings from './ConfigurationSettings.svelte';
     import Section from './ui/Section.svelte';
 
@@ -42,7 +44,7 @@
         <div class="level">
             <label class={{ disabled : !firstSource }}>
                 <span>Niveau</span>
-                <input type="number" min="0" step="1" disabled={!firstSource} value={firstSource ? firstSource.lvl ?? 1 : ""} oninput={changeLevel} onblur={restoreLevel}/>
+                <input type="number" min="0" step="1" disabled={!firstSource} value={firstSource ? firstSource.lvl ?? 1 : ""} oninput={changeLevel} onchange={refreshHiddenNodes} onblur={restoreLevel}/>
             </label>
             <div class="ui-group">
                 <button class="ui-btn" title="Descendre d'un niveau" aria-label="Descendre d'un niveau" disabled={!levels.some((lvl) => lvl > 0)} onclick={() => shiftSelectedNodesLvl(-1)}>▼</button>
@@ -52,6 +54,7 @@
         <ClassList/>
     </Section>
     <Section title="Classes affichées" open><ClassFilter/></Section>
+    <Section title="Niveaux affichés" open><LevelFilter/></Section>
     <Section title="Sous-graphe" open>
         <div class="ui-group modes">
             {#each modes as [id, { label, description }]}

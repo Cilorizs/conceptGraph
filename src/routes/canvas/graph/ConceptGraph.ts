@@ -10,7 +10,7 @@ import { createConfiguration } from './configurations';
 import type { Configuration, GraphHost } from './configurations/Configuration';
 import { GraphScene } from './GraphScene';
 import { LabelLayer, type Projection } from './LabelLayer';
-import { levelGrowths } from './levelGrowth';
+import { highestOf, levelGrowths } from './levelGrowth';
 import { placeNewNodes } from './placement';
 
 type GraphData = { nodes: Node[]; links: GraphLink[]; classes: Class[] };
@@ -208,7 +208,7 @@ export class ConceptGraph implements GraphHost {
         this.nodes = data.nodes.filter((node) => !this.isFiltered(node));
         this.indexes = new Map(this.nodes.map((node, i) => [node.id, i]));
         this.levels = this.nodes.map((node) => node.lvl ?? 1);
-        this.growths = levelGrowths(this.levels);
+        this.growths = this.computeGrowths();
 
         // The database stores ids; the rest of the application follows references, even to the nodes left out.
         const byId = new Map(data.nodes.map((node) => [node.id, node]));
@@ -251,6 +251,11 @@ export class ConceptGraph implements GraphHost {
         this.restyle();
         this.levelsDirty = false;
         this.active.graphChanged();
+    }
+
+    /** The nodes left out count too: the others must not change size when the filter does. */
+    private computeGrowths() {
+        return levelGrowths(this.levels, highestOf(this.data.nodes.map((node) => node.lvl ?? 1)));
     }
 
     /** Draws the graph again if other nodes are now left out. */
@@ -388,7 +393,7 @@ export class ConceptGraph implements GraphHost {
 
         if (this.levelsDirty) {
             this.levelsDirty = false;
-            this.growths = levelGrowths(this.levels);
+            this.growths = this.computeGrowths();
             this.restyle(); // a new highest level changes the size of every node
             this.active.levelsChanged();
         }

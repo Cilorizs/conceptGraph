@@ -2,7 +2,7 @@
     import { untrack } from "svelte";
     import type { PageProps } from "./$types";
     import { conceptGraph, global, type Data } from "./global.svelte";
-    import { restoreHiddenClasses } from "./canvas/hiddenClasses";
+    import { restoreFilters } from "./canvas/nodeFilters";
     import { startHistory } from "./canvas/undo.js";
     import { watchExternalMedia } from "./canvas/externalMedia";
     import Canvas from "./canvas/Canvas.svelte";
@@ -17,7 +17,7 @@
     const data = untrack(() => props.data);
     global.data = data as unknown as Data; // drawing the graph puts the nodes in the links
     conceptGraph.loadConfigurations(data.configurations);
-    restoreHiddenClasses();
+    restoreFilters();
     startHistory();
     watchExternalMedia(data.database.id, () => { global.isMediaBlocked = true; });
 

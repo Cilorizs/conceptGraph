@@ -2,7 +2,7 @@
     import { untrack } from 'svelte';
     import { DEFAULT_CLASS, joinAlpha, splitAlpha, toCss, MAX_BORDER_RADIUS, MAX_BORDER_WIDTH, NEW_CLASS_STYLE } from '$lib/db/classStyle';
     import type { Class, Node } from '$lib/db/schema';
-    import { refreshHiddenNodes } from './canvas/hiddenClasses';
+    import { refreshHiddenNodes } from './canvas/nodeFilters';
     import { global, nodeHTMLElementDrawer, pendingModifStorer } from './global.svelte';
     import ColorField from './ui/ColorField.svelte';
     import Dialog from './ui/Dialog.svelte';

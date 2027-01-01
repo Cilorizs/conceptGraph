@@ -1,5 +1,6 @@
 import { global, pendingModifStorer, conceptGraph } from "../global.svelte";
 import type { Node } from "$lib/db/schema.js";
+import { refreshHiddenNodes } from "./nodeFilters";
 import { refreshSubgraph } from "./subgraph";
 
 /** The types offered in the editor. The others of the schema are only displayed, for the databases that already hold some. */
@@ -47,6 +48,7 @@ function updateNodeLvl(node : Node, lvl : number){
     conceptGraph.updateNodeLevel(node.id);
 }
 
+/** While the user types, the nodes stay whatever the levels shown: call `refreshHiddenNodes` at the end. */
 export function updateSelectedNodesLvl(lvl : number){
     for(const node of global.selectedNode.sources)
         updateNodeLvl(node, lvl);
@@ -59,5 +61,6 @@ export function shiftSelectedNodesLvl(step : number){
         const lvl = node.lvl ?? 1, shifted = Math.max(0, lvl + step);
         if(shifted !== lvl) updateNodeLvl(node, shifted);
     }
+    refreshHiddenNodes();
     refreshSubgraph();
 }
