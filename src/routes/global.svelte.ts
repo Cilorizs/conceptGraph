@@ -26,6 +26,8 @@ export const global = $state({
     /** Changes with the settings of the configurations, which are not reactive. */
     settingRevision : 0,
     subgraphMode : "below" as SubgraphMode,
+    /** Names of the classes whose nodes are not drawn. See `setHiddenClasses`. */
+    hiddenClasses : new SvelteSet<string>(),
     /** Whether a node shows that an image or a sound of another site was not loaded. */
     isMediaBlocked : false,
 });

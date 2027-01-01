@@ -5,6 +5,7 @@
     import { areAllLinked, makeLinks } from './canvas/links.ts';
     import { shiftSelectedNodesLvl, updateSelectedNodesLvl } from './canvas/nodeEditing.ts';
     import { restoreSubgraphMode, setSubgraphMode, subgraphModes, type SubgraphMode } from './canvas/subgraph.ts';
+    import ClassFilter from './ClassFilter.svelte';
     import ClassList from './ClassList.svelte';
     import ConfigurationSettings from './ConfigurationSettings.svelte';
     import Section from './ui/Section.svelte';
@@ -50,6 +51,7 @@
         </div>
         <ClassList/>
     </Section>
+    <Section title="Classes affichées" open><ClassFilter/></Section>
     <Section title="Sous-graphe" open>
         <div class="ui-group modes">
             {#each modes as [id, { label, description }]}

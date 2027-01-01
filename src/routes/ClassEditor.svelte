@@ -2,6 +2,7 @@
     import { untrack } from 'svelte';
     import { DEFAULT_CLASS, joinAlpha, splitAlpha, toCss, MAX_BORDER_RADIUS, MAX_BORDER_WIDTH, NEW_CLASS_STYLE } from '$lib/db/classStyle';
     import type { Class, Node } from '$lib/db/schema';
+    import { refreshHiddenNodes } from './canvas/hiddenClasses';
     import { global, nodeHTMLElementDrawer, pendingModifStorer } from './global.svelte';
     import ColorField from './ui/ColorField.svelte';
     import Dialog from './ui/Dialog.svelte';
@@ -44,10 +45,14 @@
             pendingModifStorer.createClass(cls);
         }
         else {
-            if(formerName !== cls.name) moveNodes(formerName, cls.name);
+            if(formerName !== cls.name){
+                moveNodes(formerName, cls.name);
+                if(global.hiddenClasses.delete(formerName)) global.hiddenClasses.add(cls.name);
+            }
             pendingModifStorer.modifyClass(formerName, cls);
         }
         nodeHTMLElementDrawer.updateClassesStyle(global.data.classes);
+        refreshHiddenNodes();
         onclose();
     }
 
@@ -69,6 +74,7 @@
         global.data.classes = global.data.classes.filter((other : Class) => other.name !== cls.name);
         pendingModifStorer.removeClass(cls.name);
         nodeHTMLElementDrawer.updateClassesStyle(global.data.classes);
+        refreshHiddenNodes();
         onclose();
     }
 </script>

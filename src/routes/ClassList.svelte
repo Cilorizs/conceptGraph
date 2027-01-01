@@ -2,6 +2,7 @@
     import { cssClassName } from '$lib/db/classStyle';
     import type { Class } from '$lib/db/schema';
     import ClassEditor from './ClassEditor.svelte';
+    import { refreshHiddenNodes } from './canvas/hiddenClasses';
     import { global, nodeHTMLElementDrawer, pendingModifStorer } from './global.svelte';
 
     /** Distance in pixels from which a press is no longer a click. */
@@ -19,6 +20,7 @@
             nodeHTMLElementDrawer.refresh(node);
             pendingModifStorer.modifyNode(node);
         }
+        refreshHiddenNodes();
     }
 
     function move(name : string, to : number){

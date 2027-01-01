@@ -102,6 +102,12 @@ export function clearSelection(){
     return true;
 }
 
+/** Unselects the nodes that fulfill the condition. */
+export function unselect(condition : (node : Node) => boolean){
+    for(const node of [...global.selectedNode.sources]) if(condition(node)) removeFromSource(node);
+    for(const node of [...global.selectedNode.targets]) if(condition(node)) removeFromTarget(node);
+}
+
 /** Selects many sources at once, instead of what was selected unless `isExtending`. */
 export function selectSources(nodes : Node[], isExtending : boolean){
     if(!isExtending) clearSelection();

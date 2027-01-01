@@ -11,6 +11,7 @@
     import type { Node } from '$lib/db/schema';
     import { ConceptGraph } from './canvas/graph/ConceptGraph';
     import { graphHistory, redo, showConfiguration, undo } from './canvas/undo';
+    import { isNodeHidden } from './canvas/hiddenClasses';
     import { conceptGraph, global, pendingModifStorer } from './global.svelte';
     import { createMatcher, toSearchable } from './search';
     import { isKeyTaken } from './shortcuts';
@@ -23,7 +24,7 @@
     let searchable : string[] = $derived(isSearching ? global.data.nodes.map(({ data } : Node) => toSearchable(data)) : []);
     let found : Node[] = $derived.by(() => {
         const matches = createMatcher(search), texts = searchable;
-        return global.data.nodes.filter((_ : Node, i : number) => i < texts.length && matches(texts[i]));
+        return global.data.nodes.filter((node : Node, i : number) => i < texts.length && !isNodeHidden(node) && matches(texts[i]));
     });
     /** Place in `found` of the node shown. */
     let foundIndex = $state(0);
@@ -163,8 +164,11 @@
         const isSame = saved?.length === positions.length && positions.every((row, i) => row.every((value, j) => value === saved[i][j]));
         if(isReplaced || !positions.length || isSame) return;
         savedLayouts.set(id, positions);
+        // Nodes that are only hidden, or shown again, did not move.
+        const before = new Map(saved?.map((row) => [row[0], row]));
+        const isMoved = positions.some((row) => before.get(row[0])?.some((value, j) => value !== row[j]));
         // What the simulation moves by itself is not a change of the user.
-        const minor = !saved || global.isSimulationToggled;
+        const minor = !isMoved || global.isSimulationToggled;
         if(!await enqueue(() => write((db) => savePositions(db, id, positions), minor))) savedLayouts.delete(id);
     }
 

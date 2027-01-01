@@ -2,6 +2,7 @@ import type { Class, Node } from "$lib/db/schema";
 import { conceptGraph, global, nodeHTMLElementDrawer, pendingModifStorer } from "../global.svelte";
 import { configurationIds, isShared, type ConfigurationId } from "$lib/configurations";
 import { GraphHistory, linkKey, settingKey, type Entry, type Key, type Kind } from "../history.svelte";
+import { refreshHiddenNodes } from "./hiddenClasses";
 import { showLinkChanges } from "./links";
 
 export const graphHistory = new GraphHistory();
@@ -69,6 +70,7 @@ function revert(entry : Entry | undefined, side : "before" | "after"){
         const nodes = revertNodes(entry, side);
         if(entry.links.size) revertLinks(entry, side, nodes);
         if(entry.links.size || [...entry.nodes.values()].some(({ before, after }) => !before || !after)) conceptGraph.update(global.data);
+        if(entry.classes.size || entry.nodes.size) refreshHiddenNodes();
         if(entry.links.size || entry.nodes.size) showLinkChanges(); // the levels count too
     }
     finally {

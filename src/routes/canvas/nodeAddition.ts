@@ -1,6 +1,7 @@
 import { DEFAULT_CLASS } from "$lib/db/classStyle";
 import type { Node } from "$lib/db/schema";
 import { conceptGraph, global, pendingModifStorer} from "../global.svelte";
+import { toggleClass } from "./hiddenClasses";
 import { makeLinks } from "./links";
 import {editableTypes, startEditing} from "./nodeEditing";
 import {clearSelectedSource, selectSources, toggleSource} from "./nodeSelection";
@@ -8,6 +9,7 @@ import { discardLast } from "./undo";
 
 export function addNode(){
     const sources : Node[] = [...global.selectedNode.sources];
+    if(global.hiddenClasses.has(DEFAULT_CLASS)) toggleClass(DEFAULT_CLASS); // the new node must be seen
     const id = ++global.data.sqliteSequence[0].seq;
     const lvl = sources.length ? Math.max(0, (sources[0].lvl ?? 1) - 1) : 4;
     const index = global.data.nodes.push({id, type : "text", data : "", lvl, class : DEFAULT_CLASS}) - 1;

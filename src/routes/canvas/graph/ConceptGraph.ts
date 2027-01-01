@@ -54,6 +54,8 @@ export class ConceptGraph implements GraphHost {
     growths: number[] = [];
     ends = new Uint32Array(0);
     target = new Float32Array(0);
+    /** The nodes to leave out of the graph, as if they were deleted. Call `refilter` when the answer changes. */
+    isFiltered: (node: Node) => boolean = () => false;
     /** Called with the name of what `back` does, or null when it does nothing. */
     onBackChange: (label: string | null) => void = () => {};
     onSettingChange: (id: ConfigurationId, key: string, value: number) => void = () => {};
@@ -203,20 +205,23 @@ export class ConceptGraph implements GraphHost {
         // A deleted node may come back: its place is remembered. Empty when the configuration just changed.
         if (this.indexes.size) this.active.storePositions();
         const oldIndexes = this.indexes, oldPositions = this.positions, oldSizes = this.sizes;
-        this.nodes = [...data.nodes];
+        this.nodes = data.nodes.filter((node) => !this.isFiltered(node));
         this.indexes = new Map(this.nodes.map((node, i) => [node.id, i]));
         this.levels = this.nodes.map((node) => node.lvl ?? 1);
         this.growths = levelGrowths(this.levels);
 
-        // The database stores ids; the rest of the application follows references.
+        // The database stores ids; the rest of the application follows references, even to the nodes left out.
+        const byId = new Map(data.nodes.map((node) => [node.id, node]));
+        for (const link of data.links) {
+            if (typeof link.source !== 'object') link.source = byId.get(link.source) ?? link.source;
+            if (typeof link.target !== 'object') link.target = byId.get(link.target) ?? link.target;
+        }
         this.links = data.links.filter((link) => this.indexes.has(this.idOf(link.source)) && this.indexes.has(this.idOf(link.target)));
         this.ends = new Uint32Array(this.links.length * 2);
         this.links.forEach((link, i) => {
             const source = this.indexes.get(this.idOf(link.source))!, target = this.indexes.get(this.idOf(link.target))!;
             this.ends[2 * i] = source;
             this.ends[2 * i + 1] = target;
-            if (typeof link.source !== 'object') link.source = this.nodes[source];
-            if (typeof link.target !== 'object') link.target = this.nodes[target];
         });
 
         const count = this.nodes.length;
@@ -239,12 +244,20 @@ export class ConceptGraph implements GraphHost {
         this.version++;
         this.labels.clear();
         this.dragged = null;
+        this.dirtyCards.clear(); // they had other indexes
         this.scene.setGraph(count, this.ends);
         this.scene.setPositions(this.positions);
         this.styleChanged(null);
         this.restyle();
         this.levelsDirty = false;
         this.active.graphChanged();
+    }
+
+    /** Draws the graph again if other nodes are now left out. */
+    public refilter() {
+        if (!this.root) return;
+        const kept = this.data.nodes.filter((node) => !this.isFiltered(node));
+        if (kept.length !== this.nodes.length || kept.some(({ id }, i) => id !== this.nodes[i].id)) this.update(this.data);
     }
 
     public updateNode(node: Node) { this.drawer.updateNode(node); }
