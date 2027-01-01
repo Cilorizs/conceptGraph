@@ -30,8 +30,14 @@ const [top, first, second, middle, shared, low, side, far] =
     [node(3, 9), node(1, 7), node(2, 7), node(4, 5), node(5, 2), node(6, 3), node(7, 3), node(8, 1)];
 const graph = [link(top, first), link(top, second), link(first, middle), link(shared, middle), link(second, shared), link(middle, low), link(low, side), link(side, far)];
 
-test('below: never goes up, but keeps the direct neighbors', () => {
-    const subgraph = getSubgraphOfNode(first, 'below', graph);
+test('below: only keeps what is lower, even next to the start', () => {
+    const peer = node(9, 7), subgraph = getSubgraphOfNode(first, 'below', [...graph, link(first, peer)]);
+    expect(ids(subgraph.nodes)).toEqual([1, 4, 5, 6]);
+    expect(subgraph.links).toEqual([graph[2], graph[3], graph[5]]);
+});
+
+test('neighbors: never goes up, but keeps the direct neighbors', () => {
+    const subgraph = getSubgraphOfNode(first, 'neighbors', graph);
     expect(ids(subgraph.nodes)).toEqual([1, 3, 4, 5, 6]);
     expect(subgraph.links).toEqual([graph[0], graph[2], graph[3], graph[5]]);
 });

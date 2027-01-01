@@ -6,21 +6,27 @@ type Mode = {
     description : string,
     /** Whether the walk that began at level `start` goes on from a node of level `from` to one of level `to`. */
     follows : (from : number, to : number, start : number, isFromStart : boolean) => boolean,
-    /** Whether the nodes where the walk stops are shown too: all of them, or only the neighbors of the start. */
-    border : "all" | "start",
+    /** Whether the nodes where the walk stops are shown too: all of them, only the neighbors of the start, or none. */
+    border : "all" | "start" | "none",
 };
 
 /** The ways to choose what belongs to the subgraph of a node, from the narrowest. */
 export const subgraphModes = {
     below : {
         label : "Dessous",
-        description : "Ce qui descend du nœud, et ses voisins directs.",
+        description : "Seulement ce qui descend du nœud.",
+        follows : (from, to) => to < from,
+        border : "none",
+    },
+    neighbors : {
+        label : "Voisins",
+        description : "Ce qui descend du nœud, et tous ses voisins directs.",
         follows : (from, to) => to < from,
         border : "start",
     },
     level : {
         label : "Paliers",
-        description : "Comme « Dessous », en passant aussi entre nœuds de même niveau.",
+        description : "Comme « Voisins », en passant aussi entre nœuds de même niveau.",
         // At the level of the start, only its own neighbors: going further quickly covers the graph.
         follows : (from, to, start, isFromStart) => to <= from && (to < start || isFromStart),
         border : "start",
@@ -60,7 +66,7 @@ export function getSubgraphOfNode(start : Node, modeId : SubgraphMode, allLinks 
         for(const link of linksOf.get(node.id) ?? []){
             const other = link.source.id === node.id ? link.target : link.source;
             const isFollowed = follows(levelOf(node), levelOf(other), levelOf(start), node.id === start.id);
-            if(isFollowed || border === "all" || node.id === start.id) nodes.set(other.id, other);
+            if(isFollowed || border === "all" || (border === "start" && node.id === start.id)) nodes.set(other.id, other);
             if(!isFollowed || walked.has(other.id)) continue;
             walked.add(other.id);
             toVisit.push(other);

@@ -77,5 +77,5 @@
     .source::before { background: #6fa8dc; }
     .target::before { background: #ec6a52; }
     .actions > button { flex: auto; min-width: 0; padding: 0 6px; }
-    .modes > button { flex: 1; min-width: 0; padding: 0 6px; }
+    .modes > button { flex: 1; min-width: 0; padding: 0 2px; font-size: 12px; }
 </style>
