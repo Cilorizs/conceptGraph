@@ -37,6 +37,22 @@ Pour ajouter un exemple : mettre son fichier `.db` dans `static`, l'autoriser da
 
 Dans le Markdown, les formules s'écrivent entre `$` dans le texte et entre `$$` sur leur propre ligne.
 
+Un bloc de code `graphe` dessine des fonctions, avec une formule par ligne, comme dans GeoGebra :
+
+````markdown
+```graphe
+a = 2
+f(x) = a x^2 - 1
+A = (1, f(1))
+Tangente(A, f)
+I = Intégrale(f, 1, 2)
+```
+````
+
+- Une fonction s'écrit `f(x) = …`, `y = …` ou sans nom. Les autres lignes peuvent se servir des noms déjà définis.
+- `SommeInférieure(f, 0, 2, 8)`, `SommeSupérieure`, `SommeGauche` et `SommeDroite` dessinent des rectangles sous la courbe.
+- `-1 <= x <= 4` et `0 <= y <= 9` choisissent la partie visible, qui se règle sinon toute seule.
+
 ## Développement
 
 Avec [Bun](https://bun.sh) :
@@ -65,6 +81,7 @@ Une base peut venir de n'importe qui : rien de ce qu'elle contient ne doit s'ex�
 
 - L'import refuse les fichiers qui contiennent des triggers ou des vues, et les données incohérentes (`checkDatabase`). Au chargement, les valeurs inattendues sont remplacées (`loadGraph`).
 - Le HTML des nœuds Markdown est nettoyé par DOMPurify, avec une liste de balises et d'attributs autorisés (`markdown.ts`).
+- Les formules des graphes sont lues par l'application, qui ne connaît que les opérations et les commandes prévues (`plot/formula.ts`). Le dessin est nettoyé lui aussi.
 - Les images et les sons d'autres sites ne sont chargés qu'avec l'accord de l'utilisateur (`externalMedia.ts`).
 - Une politique CSP, dans `vite.config.ts`, n'autorise que les scripts de l'application.
 

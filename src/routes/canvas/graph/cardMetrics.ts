@@ -51,6 +51,9 @@ export function parseColor(color: string): [number, number, number, number] {
     return [r / 255, g / 255, b / 255, a];
 }
 
+/** A block of Markdown that is drawn, and its width. Its height is two thirds of it, as in the style of the nodes. */
+const PLOT = /^ {0,3}```[ \t]*graphe[ \t]*\n[^]*?(?:\n {0,3}```[ \t]*$|$(?![^]))/gim, PLOT_WIDTH = 900;
+
 /** Lines and width of a text whose words go to the next line when they do not fit. */
 function wrap(text: string, width: number, measureText: (text: string) => number) {
     const space = measureText(' ');
@@ -77,15 +80,16 @@ export function estimateCardSize(node: Pick<Node, 'type' | 'data'>, style: CardS
     if (node.type === 'img') return { width: maxWidth, height: maxWidth / 2, text: TEXT_SIZE };
     if (node.type === 'audio') return { width: maxWidth, height: style.lineHeight + frame, text: TEXT_SIZE };
 
-    let text = (node.data ?? '').replace(DATA_ADDRESS, '');
+    let text = (node.data ?? '').replace(DATA_ADDRESS, ''), plotCount = 0;
+    if (node.type === 'md') text = text.replace(PLOT, () => (plotCount++, '\n'));
     // LaTeX commands are far longer than what they draw.
     if (node.type !== 'text') text = text.replace(/\\[a-zA-Z]+/g, 'x').replace(/[#*_`${}^\\]/g, '');
     const paragraphs = node.type === 'text' ? [text] : text.split('\n').filter((line) => line.trim());
     const wrapped = paragraphs.map((line) => wrap(line.trim(), maxWidth - frame, measureText));
     const rows = wrapped.reduce((total, { lines }) => total + lines, 0);
     return {
-        width: Math.max(minWidth, ...wrapped.map(({ width }) => width + frame)),
-        height: Math.max(1, rows) * style.lineHeight + frame,
+        width: Math.max(minWidth, plotCount && Math.min(maxWidth, PLOT_WIDTH + frame), ...wrapped.map(({ width }) => width + frame)),
+        height: Math.max(plotCount ? 0 : 1, rows) * style.lineHeight + frame + plotCount * Math.min(maxWidth - frame, PLOT_WIDTH) / 1.5,
         text: largestText(node)
     };
 }

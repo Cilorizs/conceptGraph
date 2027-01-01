@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isReadable, largestText, MIN_READABLE_TEXT } from './cardMetrics';
+import { estimateCardSize, isReadable, largestText, MIN_READABLE_TEXT, type CardStyle } from './cardMetrics';
 
 test('a card can be read once its largest text is large enough, whatever its own height', () => {
     for (const height of [180, 900]) {
@@ -18,4 +18,11 @@ test('the largest text of a node is its highest title', () => {
     expect(sizeOf('Texte\n\n### Petit\n\n# Grand')).toBe(150);
     expect(sizeOf('#étiquette')).toBe(100);
     expect(sizeOf('# Pas du Markdown', 'text')).toBe(100);
+});
+
+test('the plots count for the size of their drawing, not of their text', () => {
+    const style = { padding: 30, borderWidth: 0, minWidth: 100, maxWidth: 1000, lineHeight: 150 } as CardStyle;
+    const estimate = (data: string) => estimateCardSize({ type: 'md', data }, style, (text) => 50 * text.length);
+    expect(estimate('```graphe\nf(x) = x^2\ng(x) = 2\n```')).toMatchObject({ width: 960, height: 660 });
+    expect(estimate('### Title\n\n```graphe\nx\n```\n\nText')).toMatchObject({ width: 960, height: 960 });
 });

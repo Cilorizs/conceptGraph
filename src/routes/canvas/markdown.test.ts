@@ -78,3 +78,12 @@ test('tells the media of other sites', () => {
     expect(['https://other.example/a', '//other.example/a', 'http://concept.example/a', 'https://%'].map(host))
         .toEqual(['other.example', 'other.example', 'concept.example', 'adresse invalide']);
 });
+
+test('a block of code named « graphe » is drawn, and no other', () => {
+    const element = render('# Title\n\n```graphe\nx^2\n```\n\n```js\nx^2\n```\n\n<div data-plot="0">x</div><div data-plot="7">y</div>');
+    expect(element.querySelector('.plot:not(.plot-error)')).not.toBeNull();
+    expect(element.querySelector('pre')?.textContent).toBe('x^2\n');
+    expect(element.querySelector('[data-plot]')).toBeNull();
+    expect(render('```graphe\n<img src=x onerror=alert(1)>\n```').querySelector('img')).toBeNull();
+    expect(findFormulaError('md', 'text\n\n```graphe\nx^2\nfoo(x)\n```')).toBe('Ligne 2 du graphe, « foo » est inconnu');
+});

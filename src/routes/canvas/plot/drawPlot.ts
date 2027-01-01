@@ -1,0 +1,102 @@
+import DOMPurify from 'dompurify';
+import type JXG from 'jsxgraph';
+import type { Plot, Point } from './plotScript';
+
+/** In the pixels of the drawing, which is then enlarged to the size of the card. */
+const WIDTH = 330, HEIGHT = 220, FONT_SIZE = 16;
+
+/**
+ * JSXGraph only knows plain colors: these stand for those of the style, which follow the text of the node.
+ * The number is the one of a `--plot-…` variable, see Canvas.svelte.
+ */
+const INK = '#0a0b01', GRID = '#0a0b02', CURVES = ['#0a0b03', '#0a0b04', '#0a0b05', '#0a0b06', '#0a0b07'];
+const STYLE_COLORS = new Map([[INK, 'currentColor'], [GRID, 'var(--plot-grid)'], ...CURVES.map((color, i): [string, string] => [color, `var(--plot-${i + 1})`])]);
+
+const colorOf = (color: number) => CURVES[color % CURVES.length];
+let drawingCount = 0;
+
+/** Draws a plot once, as an SVG that holds no more than lines and texts. */
+export function drawPlot(library: typeof JXG, { x, y, curves, areas, sums, tangents, points }: Plot): string {
+    const container = document.createElement('div');
+    // The SVG refers to its own parts by this name, which must be the only one of the page.
+    container.id = `plot-${++drawingCount}`;
+    container.style.cssText = `position: fixed; left: -9999px; top: 0; width: ${WIDTH}px; height: ${HEIGHT}px; visibility: hidden`;
+    document.body.append(container);
+    const still = { fixed: true, highlight: false, withLabel: false };
+    const label = { ...still, display: 'internal', fontSize: FONT_SIZE, parse: false, useMathJax: false };
+    const axis = {
+        strokeColor: INK, strokeWidth: 1, highlight: false,
+        ticks: { strokeColor: GRID, strokeOpacity: 1, strokeWidth: 1, minTicksDistance: 32, minorTicks: 0, majorHeight: -1, drawZero: false, label: { ...label, strokeColor: INK } }
+    };
+    const board = library.JSXGraph.initBoard(container.id, {
+        boundingbox: [x[0], y[1], x[1], y[0]], axis: true, keepAspectRatio: false, renderer: 'svg', showNavigation: false, showCopyright: false, showInfobox: false,
+        registerEvents: false, defaultAxes: { x: axis, y: axis }
+    } as object);
+    try {
+        const create = (type: string, parents: unknown[], attributes: object) => board.create(type as 'curve', parents as never, { ...still, ...attributes } as object);
+        const shape = (path: Point[], color: string, opacity: number, strokeWidth: number) =>
+            create('curve', [path.map(([a]) => a), path.map(([, b]) => b)], { strokeColor: color, strokeWidth, fillColor: color, fillOpacity: opacity });
+        const pixel: Point = [(x[1] - x[0]) / WIDTH, (y[1] - y[0]) / HEIGHT];
+        const clamp = (value: number, [low, high]: readonly [number, number]) => Math.min(high, Math.max(low, value));
+        const write = (text: string, [a, b]: Point, color: string, anchorX = 'left') =>
+            create('text', [clamp(a, [x[0] + 4 * pixel[0], x[1] - 4 * pixel[0]]), clamp(b, [y[0] + 10 * pixel[1], y[1] - 10 * pixel[1]]), text], { ...label, strokeColor: color, anchorX, anchorY: 'middle', cssStyle: 'font-weight: 700' });
+        // Far outside the view, a shape is cut a little beyond its edge.
+        const inView = (value: number) => clamp(value, [y[0] - (y[1] - y[0]), y[1] + (y[1] - y[0])]);
+
+        for (const { f, from, to, label: text, color } of areas) {
+            const top = Array.from({ length: 201 }, (_, i): Point => {
+                const a = from + ((to - from) * i) / 200;
+                return [a, f(a)];
+            }).filter(([, b]) => !Number.isNaN(b)).map(([a, b]): Point => [a, inView(b)]);
+            if (!top.length) continue;
+            shape([[top[0][0], 0], ...top, [top[top.length - 1][0], 0]], colorOf(color), 0.35, 0);
+            // In the middle of the surface, not of the interval: it is where there is room.
+            const total = top.reduce((sum, [, b]) => sum + Math.abs(b), 0);
+            const middle = total ? top.reduce((sum, [a, b]) => sum + a * Math.abs(b), 0) / total : (from + to) / 2, height = f(middle);
+            if (text) write(text, [middle, Number.isFinite(height) ? clamp(height, y) / 2 : 0], INK, 'middle');
+        }
+        for (const { from, to, heights, label: text, color } of sums) {
+            const width = (to - from) / heights.length;
+            heights.forEach((height, i) => {
+                const a = from + i * width, b = inView(height);
+                if (!Number.isNaN(height)) shape([[a, 0], [a, b], [a + width, b], [a + width, 0], [a, 0]], colorOf(color), 0.3, heights.length > 60 ? 0.3 : 1);
+            });
+            const highest = Math.max(0, ...heights.filter(Number.isFinite));
+            if (text) write(text, [(from + to) / 2, clamp(highest, y) + 12 * pixel[1]], INK, 'middle');
+        }
+        for (const { f, name, color } of curves) {
+            // Not a `functiongraph`, which compiles a text: the page forbids it.
+            create('curve', [(a: number) => a, f, x[0], x[1]], { strokeColor: colorOf(color), strokeWidth: 2.2 });
+            if (!name) continue;
+            // Beside the curve, where it leaves the view on the right.
+            for (let i = 97; i > 50; i--) {
+                const a = x[0] + ((x[1] - x[0]) * i) / 100, b = f(a);
+                if (b < y[0] + 14 * pixel[1] || b > y[1] - 14 * pixel[1] || !Number.isFinite(b)) continue;
+                const rises = f(a + pixel[0]) > b;
+                write(name, [a - 6 * pixel[0], b + (rises ? 10 : 12) * pixel[1]], colorOf(color), 'right');
+                break;
+            }
+        }
+        for (const { at: [a, b], slope } of tangents) {
+            create('line', [[a, b], [a + 1, b + slope]], { strokeColor: INK, strokeWidth: 1.5, dash: 2 });
+            create('point', [a, b], { size: 2.5, face: 'o', strokeColor: INK, fillColor: INK });
+        }
+        for (const { at: [a, b], name } of points) {
+            create('point', [a, b], { size: 3, face: 'o', strokeColor: INK, fillColor: INK });
+            if (name) write(name, [a + 7 * pixel[0], b + 10 * pixel[1]], INK);
+        }
+        return toMarkup(container.querySelector('svg')!);
+    } finally {
+        library.JSXGraph.freeBoard(board);
+        container.remove();
+    }
+}
+
+function toMarkup(svg: SVGSVGElement) {
+    for (const element of svg.querySelectorAll<SVGElement>('*')) if (element.getAttribute('display') === 'none' || element.style.display === 'none') element.remove();
+    svg.removeAttribute('style');
+    svg.setAttribute('viewBox', `0 0 ${WIDTH} ${HEIGHT}`);
+    for (const name of ['width', 'height']) svg.setAttribute(name, '100%');
+    const markup = svg.outerHTML.replace(/#0a0b0\d/gi, (color) => STYLE_COLORS.get(color.toLowerCase()) ?? color);
+    return DOMPurify.sanitize(markup, { USE_PROFILES: { svg: true } });
+}

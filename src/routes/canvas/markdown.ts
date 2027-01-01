@@ -3,6 +3,7 @@ import katex from 'katex';
 import { Marked, type TokenizerAndRendererExtension } from 'marked';
 import type { Node } from '$lib/db/schema';
 import { FileFolder } from './embeddedFiles';
+import { createPlotElement, findPlotError } from './plot/plotElement';
 
 // The text of the nodes comes from a file that anyone may have written: none of it may run a script,
 // load anything by itself, or change the page around the node.
@@ -13,6 +14,11 @@ export const renderFormula = (formula: string, displayMode: boolean) =>
 
 /** The formulas of the text being converted, by the number that stands for them in its HTML. */
 let formulas: { text: string; displayMode: boolean }[] = [];
+/** In the same way, the text of its plots. */
+let plots: string[] = [];
+
+/** A block of code with this language is drawn. */
+const PLOT_LANGUAGE = 'graphe';
 
 const formulaExtension = (name: string, level: 'block' | 'inline', rule: RegExp, start: (source: string) => number | undefined): TokenizerAndRendererExtension => ({
     name, level, start,
@@ -43,7 +49,11 @@ const markdown = new Marked({
         formulaExtension('formulaBlock', 'block', /^ {0,3}\$\$((?:(?!\$\$)[^])+)\$\$[ \t]*(?:\n|$)/, (source) => source.match(/^ {0,3}\$\$/m)?.index),
         formulaExtension('formula', 'inline', /^\$\$([^]+?)\$\$|^\$([^$]+?)\$/, (source) => source.match(/\$/)?.index)
     ],
-    renderer: { checkbox: ({ checked }) => checked ? '☑ ' : '☐ ' }
+    renderer: {
+        checkbox: ({ checked }) => checked ? '☑ ' : '☐ ',
+        // `false` leaves the other blocks to the usual renderer.
+        code: ({ text, lang }) => lang?.trim().toLowerCase() === PLOT_LANGUAGE && `<div data-plot="${plots.push(text) - 1}"></div>`
+    }
 });
 
 const ALLOWED_TAGS = [
@@ -52,14 +62,15 @@ const ALLOWED_TAGS = [
     'th', 'thead', 'tr', 'u', 'ul'
 ];
 /** Neither `style`, `class` nor `id`: with them, a node could cover the page or pass for a part of it. */
-const ALLOWED_ATTR = ['align', 'alt', 'colspan', 'controls', 'data-formula', 'height', 'href', 'open', 'rowspan', 'src', 'start', 'title', 'width'];
+const ALLOWED_ATTR = ['align', 'alt', 'colspan', 'controls', 'data-formula', 'data-plot', 'height', 'href', 'open', 'rowspan', 'src', 'start', 'title', 'width'];
 /** The web, a mail, or a path without protocol. */
 const ALLOWED_URI_REGEXP = /^(?:https?:|mailto:|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i;
 
-/** Why the first wrong formula of a node cannot be drawn, in the words of KaTeX. */
+/** Why the first wrong formula of a node cannot be drawn, in the words of KaTeX, or else its first wrong plot. */
 export function findFormulaError(type: Node['type'], text: string): string | undefined {
     if (type !== 'md' && type !== 'latex') return;
     formulas = [];
+    plots = [];
     if (type === 'latex') formulas.push({ text, displayMode: true });
     else markdown.parse(new FileFolder().fold(text));
     for (const { text, displayMode } of formulas) {
@@ -69,11 +80,16 @@ export function findFormulaError(type: Node['type'], text: string): string | und
             return error instanceof katex.ParseError ? error.message.replace('KaTeX parse error: ', '') : String(error);
         }
     }
+    for (const text of plots) {
+        const error = findPlotError(text);
+        if (error) return error;
+    }
 }
 
 /** What a Markdown text draws, safe to insert in the page once its media are checked. */
 export function renderMarkdown(text: string): DocumentFragment {
     formulas = [];
+    plots = [];
     const files = new FileFolder();
     const html = markdown.parse(files.fold(text)) as string;
     const fragment = DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR, ALLOWED_URI_REGEXP, ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false, RETURN_DOM_FRAGMENT: true })!;
@@ -92,6 +108,11 @@ export function renderMarkdown(text: string): DocumentFragment {
         const formula = formulas[Number(element.dataset.formula)];
         if (formula) element.innerHTML = renderFormula(formula.text, formula.displayMode);
         element.removeAttribute('data-formula');
+    }
+    for (const element of fragment.querySelectorAll<HTMLElement>('[data-plot]')) {
+        const text = plots[Number(element.dataset.plot)];
+        if (text !== undefined) element.replaceWith(createPlotElement(text));
+        else element.removeAttribute('data-plot');
     }
     return fragment;
 }

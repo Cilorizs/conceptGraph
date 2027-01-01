@@ -42,7 +42,7 @@
     <div class="background" bind:clientWidth={width}>
         <div class="card" style:zoom={zoom} style:--node-max-width="{maxWidth}px"><div bind:this={card}></div></div>
     </div>
-    <p class="error" role="status">{error ? `Formule invalide : ${error}` : ''}</p>
+    <p class="error" role="status">{error ? `Erreur : ${error}` : ''}</p>
 </section>
 
 <style>
