@@ -1,10 +1,8 @@
 import type { Node } from '$lib/db/schema';
 import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
 import type { CardSize, CardStyle } from './cardMetrics';
-import { LINE_CARD_HEIGHT, MIN_TEXT_SHARE, parseColor, TEXT_SIZE } from './cardMetrics';
+import { isReadable, largestText, MIN_TEXT_SHARE, parseColor, TEXT_SIZE } from './cardMetrics';
 
-/** Below this height in pixels, a line of text is only noise. Above it, the closest nodes come first. */
-const MIN_READABLE_HEIGHT = 4;
 const BUILD_BUDGET_MS = 5;
 
 /** Screen projection of the nodes; `depth` is the distance to the camera (1 in 2D). */
@@ -91,7 +89,7 @@ export class LabelLayer {
         isCovered: (index: number) => boolean, onMeasured: (index: number, size: CardSize) => void, onToggled: (index: number) => void): boolean {
         const readable: number[] = [];
         for (let i = 0; i < nodes.length; i++) {
-            if ((p.height[i] * LINE_CARD_HEIGHT) / sizes[i].height < MIN_READABLE_HEIGHT || p.depth[i] <= 0 || p.depth[i] > maxDepth) continue;
+            if (!isReadable(p.height[i], sizes[i]) || p.depth[i] <= 0 || p.depth[i] > maxDepth) continue;
             if (Math.abs(p.x[i] - viewWidth / 2) > (viewWidth + p.width[i]) / 2) continue;
             if (Math.abs(p.y[i] - viewHeight / 2) > (viewHeight + p.height[i]) / 2) continue;
             if (isCovered(i)) continue;
@@ -127,7 +125,9 @@ export class LabelLayer {
         fitText(unmeasured.map(([, element]) => element));
         // Every read happens before the writes below: the browser computes the layout once.
         for (const [index, element] of unmeasured) {
-            const size = { width: element.offsetWidth, height: Math.max(1, element.offsetHeight) };
+            const size = { width: element.offsetWidth, height: Math.max(1, element.offsetHeight), text: 0 };
+            // The titles are reduced with the rest, see `fitText`.
+            size.text = largestText(nodes[index]) * (parseFloat(element.style.fontSize) || TEXT_SIZE) / TEXT_SIZE;
             this.naturalSizes.set(element, size);
             onMeasured(index, size);
         }

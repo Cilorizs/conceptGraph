@@ -2,17 +2,17 @@ import { cssClassName } from '$lib/db/classStyle';
 import { DATA_ADDRESS } from '../../embeddedFiles';
 import { formulasToText, formulaToText } from '../../formulaText';
 import type { GraphCamera } from '../cameras';
-import { LINE_CARD_HEIGHT } from '../cardMetrics';
+import { LINE_CARD_HEIGHT, MIN_READABLE_TEXT, TEXT_SIZE } from '../cardMetrics';
 import { GroupLayer } from '../GroupLayer';
 import { GroupLayout, type Box, type Group } from '../groupLayout';
 import { ArrangedConfiguration } from './ArrangedConfiguration';
 import type { GraphHost } from './Configuration';
 
-/** Height in pixels of a line of text below which the nodes cannot be aimed at: the title of their group replaces them. */
-const MIN_CLICKABLE_HEIGHT = 6;
+/** Height in pixels of a line below which its text cannot be read: the title of their group replaces the nodes. Larger titles in the nodes do not count, or some groups would open far too small. */
+const MIN_LINE_HEIGHT = (MIN_READABLE_TEXT * LINE_CARD_HEIGHT) / TEXT_SIZE;
 /** Size in pixels of the subgroups from which the titles of most of them can be read: they appear. */
 const MIN_SUBGROUP_WIDTH = 110, MIN_SUBGROUP_HEIGHT = 44;
-const LINE = { width: 0, height: LINE_CARD_HEIGHT };
+const LINE = { width: 0, height: LINE_CARD_HEIGHT, text: TEXT_SIZE };
 
 /**
  * Groups of closely linked nodes, divided into subgroups that appear when zooming.
@@ -103,7 +103,7 @@ export class GroupsConfiguration extends ArrangedConfiguration {
             this.contentZooms.set(group, children.length
                 // The nodes of a subgroup may be large enough before its title.
                 ? Math.min(Math.max(MIN_SUBGROUP_WIDTH / median(children.map(({ width }) => width)), MIN_SUBGROUP_HEIGHT / median(children.map(({ height }) => height))), ...children.map((child) => this.contentZooms.get(child)!))
-                : MIN_CLICKABLE_HEIGHT / median(members.map((index) => this.cardHeight(growths[index], LINE))));
+                : MIN_LINE_HEIGHT / median(members.map((index) => this.cardHeight(growths[index], LINE))));
         }
     }
 

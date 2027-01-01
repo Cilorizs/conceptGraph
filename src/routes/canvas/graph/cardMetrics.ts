@@ -12,12 +12,31 @@ export type CardStyle = {
     lineHeight: number;
     font: string;
 };
-export type CardSize = { width: number; height: number };
+/** Before scaling. `text` is the size of the largest text of the card. */
+export type CardSize = { width: number; height: number; text: number };
 
 /** The size of the nodes is the height of a card this high before scaling: about one line of text, 1.5 x 100px, and a thin frame. */
 export const LINE_CARD_HEIGHT = 180;
 /** Size of the text of a card, before scaling. */
 export const TEXT_SIZE = 100;
+/** Size in pixels below which a text cannot be read: a dot takes the place of its card. */
+export const MIN_READABLE_TEXT = 8;
+/** Diameter of a dot in pixels. The largest is for a text that can almost be read: about as high as a card of one line. */
+export const MIN_DOT = 3, MAX_DOT = 7;
+
+/** Whether the largest text of a card, `pixels` high on the screen, can be read. */
+export const isReadable = (pixels: number, { height, text }: CardSize) => (pixels * text) / height >= MIN_READABLE_TEXT;
+
+/** How much larger than the text the titles of Markdown are, from the first level, as in the style of the nodes. The others are not. */
+const TITLE_SCALES = [1.5, 1.25, 1.1];
+
+/** Size of the largest text of a node, before scaling. The letters of a formula look as large as the text around it. */
+export function largestText({ type, data }: Pick<Node, 'type' | 'data'>) {
+    if (type !== 'md') return TEXT_SIZE;
+    const levels = [...(data ?? '').matchAll(/^ {0,3}(#{1,3})[ \t]+\S/gm)].map(([, signs]) => signs.length);
+    return TEXT_SIZE * (levels.length ? TITLE_SCALES[Math.min(...levels) - 1] : 1);
+}
+
 /** The text is reduced for a long word to fit, but not below this share of its size: the word is then cut. */
 export const MIN_TEXT_SHARE = 0.5;
 
@@ -55,8 +74,8 @@ function wrap(text: string, width: number, measureText: (text: string) => number
 export function estimateCardSize(node: Pick<Node, 'type' | 'data'>, style: CardStyle, measureText: (text: string) => number): CardSize {
     const { minWidth, maxWidth } = style;
     const frame = 2 * (style.padding + style.borderWidth);
-    if (node.type === 'img') return { width: maxWidth, height: maxWidth / 2 };
-    if (node.type === 'audio') return { width: maxWidth, height: style.lineHeight + frame };
+    if (node.type === 'img') return { width: maxWidth, height: maxWidth / 2, text: TEXT_SIZE };
+    if (node.type === 'audio') return { width: maxWidth, height: style.lineHeight + frame, text: TEXT_SIZE };
 
     let text = (node.data ?? '').replace(DATA_ADDRESS, '');
     // LaTeX commands are far longer than what they draw.
@@ -66,6 +85,7 @@ export function estimateCardSize(node: Pick<Node, 'type' | 'data'>, style: CardS
     const rows = wrapped.reduce((total, { lines }) => total + lines, 0);
     return {
         width: Math.max(minWidth, ...wrapped.map(({ width }) => width + frame)),
-        height: Math.max(1, rows) * style.lineHeight + frame
+        height: Math.max(1, rows) * style.lineHeight + frame,
+        text: largestText(node)
     };
 }

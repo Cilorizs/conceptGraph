@@ -1,4 +1,5 @@
 import type * as Three from 'three';
+import { MAX_DOT, MIN_DOT, MIN_READABLE_TEXT } from './cardMetrics';
 
 const TEXTURE_WIDTH = 256;
 const QUAD = [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0];
@@ -26,11 +27,13 @@ const CARD_VERTEX = /* glsl */ `${COMMON}
     ${HALO}
     ${SHADOW}
     uniform float uHiddenDistance;
+    uniform float uTextDistance;
+    uniform vec3 uBackground;
     attribute float aIndex;
     attribute vec2 aSize;
     attribute vec4 aFill;
     attribute vec4 aBorder; // rgb + thickness relative to the height
-    attribute vec2 aCorner; // radius, then one pixel of the card before scaling, both relative to the height
+    attribute vec3 aCorner; // radius, one pixel of the card before scaling, then its largest text, all relative to the height
     uniform bool uScreenDoor;
     attribute float aOpacity; // of the whole card, on top of the one of the fill
     attribute vec4 aHalo; // same, around the card. No halo when the thickness is 0
@@ -46,7 +49,10 @@ const CARD_VERTEX = /* glsl */ `${COMMON}
         vec4 center = projectionMatrix * viewMatrix * vec4(nodePosition(aIndex), 1.0);
         vec2 pixels = aSize * uPixelScale / center.w;
         // The size is fixed in the world. One pixel is only the least that can be drawn without flickering.
-        pixels = max(pixels, vec2(1.0));
+        float text = aCorner.z * pixels.y; // size of the largest one
+        // As isReadable() decides it: a text that cannot be read only tires the eye, and a dot takes its place.
+        bool isDot = text < ${MIN_READABLE_TEXT.toFixed(1)} || center.w > uTextDistance;
+        pixels = isDot ? vec2(clamp(text * ${(MAX_DOT / MIN_READABLE_TEXT).toFixed(2)}, ${MIN_DOT.toFixed(1)}, ${MAX_DOT.toFixed(1)})) : max(pixels, vec2(1.0));
         vFill = vec4(aFill.rgb, aFill.a * aOpacity);
         vBorder = vec4(aBorder.rgb, aOpacity);
         vThickness = aBorder.a * pixels.y;
@@ -54,8 +60,15 @@ const CARD_VERTEX = /* glsl */ `${COMMON}
         vHalo = vec4(aHalo.rgb, aHalo.a > 0.0 ? max(aHalo.a * pixels.y, 4.0) : 0.0);
         vHalf = pixels * 0.5;
         vRadius = min(aCorner.x * pixels.y, min(vHalf.x, vHalf.y)); // as in CSS
+        if (isDot) {
+            vec3 seen = mix(uBackground, aFill.rgb, aFill.a);
+            // A dot has no room for a border, which may be all that can be seen of the card.
+            vFill = vec4(aBorder.a > 0.0 && distance(seen, uBackground) < 0.3 ? aBorder.rgb : seen, aOpacity);
+            vThickness = 0.0;
+            vRadius = vHalf.x;
+        }
         // Blending would need sorting with a depth buffer: no shadow there.
-        vShadow = uScreenDoor ? 0.0 : SHADOW * aCorner.y * pixels.y;
+        vShadow = uScreenDoor || isDot ? 0.0 : SHADOW * aCorner.y * pixels.y;
         pixels += 2.0 * max(vHalo.a * (1.0 + HALO_GLOW), vShadow * 1.5);
         vPixel = position.xy * pixels;
         gl_Position = center;
@@ -161,7 +174,7 @@ export class GraphScene {
     sizes!: Float32Array;
     fills!: Float32Array;
     borders!: Float32Array;
-    /** Two numbers per card, see `aCorner`. */
+    /** Three numbers per card, see `aCorner`. */
     corners!: Float32Array;
     halos!: Float32Array;
     opacities!: Float32Array;
@@ -187,6 +200,8 @@ export class GraphScene {
             uViewport: { value: new THREE.Vector2(1, 1) },
             uPixelScale: { value: 1 },
             uHiddenDistance: { value: Infinity },
+            uTextDistance: { value: Infinity },
+            uBackground: { value: new THREE.Vector3() },
             uScreenDoor: { value: depth },
             uSegments: { value: 1 }
         };
@@ -203,7 +218,7 @@ export class GraphScene {
         this.sizes = new Float32Array(nodeCount * 2);
         this.fills = new Float32Array(nodeCount * 4);
         this.borders = new Float32Array(nodeCount * 4);
-        this.corners = new Float32Array(nodeCount * 2);
+        this.corners = new Float32Array(nodeCount * 3);
         this.halos = new Float32Array(nodeCount * 4);
         this.opacities = new Float32Array(nodeCount);
         this.linkWidths = new Float32Array(linkCount);
@@ -215,7 +230,7 @@ export class GraphScene {
             { aEnds: [Float32Array.from(links), 2], aWidth: [this.linkWidths, 1], aColor: [this.linkColors, 4] }, segments);
         this.cards = this.quads(nodeCount, CARD_VERTEX, CARD_FRAGMENT, this.depth, {
             aIndex: [Float32Array.from({ length: nodeCount }, (_, i) => i), 1],
-            aSize: [this.sizes, 2], aFill: [this.fills, 4], aBorder: [this.borders, 4], aCorner: [this.corners, 2], aHalo: [this.halos, 4], aOpacity: [this.opacities, 1]
+            aSize: [this.sizes, 2], aFill: [this.fills, 4], aBorder: [this.borders, 4], aCorner: [this.corners, 3], aHalo: [this.halos, 4], aOpacity: [this.opacities, 1]
         });
         // three draws opaque objects first, so that cards hide the links behind them in 3D.
         this.cards.renderOrder = 1;
@@ -237,7 +252,9 @@ export class GraphScene {
 
     setBackground(color: number) {
         // Written untouched, like the other colors.
-        this.renderer.setClearColor(new this.THREE.Color().setRGB((color >> 16) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255));
+        const [red, green, blue] = [color >> 16, (color >> 8) & 255, color & 255].map((channel) => channel / 255);
+        this.renderer.setClearColor(new this.THREE.Color().setRGB(red, green, blue));
+        this.uniforms.uBackground.value.set(red, green, blue);
     }
 
     resize(width: number, height: number) {
@@ -245,9 +262,10 @@ export class GraphScene {
         this.uniforms.uViewport.value.set(width, height);
     }
 
-    render(camera: Three.Camera, pixelScale: number, hiddenDistance: number) {
+    render(camera: Three.Camera, pixelScale: number, hiddenDistance: number, textDistance: number) {
         this.uniforms.uPixelScale.value = pixelScale;
         this.uniforms.uHiddenDistance.value = hiddenDistance;
+        this.uniforms.uTextDistance.value = textDistance;
         this.renderer.render(this.scene, camera);
     }
 

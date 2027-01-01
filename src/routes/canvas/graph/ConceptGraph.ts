@@ -5,7 +5,7 @@ import { onNodeClickEvent, onNodeDoubleClickEvent } from '../eventDispacher.ts';
 import { clearSelection, selectSources } from '../nodeSelection.ts';
 import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
 import type { GraphCamera, Vec3 } from './cameras';
-import { estimateCardSize, type CardSize } from './cardMetrics';
+import { estimateCardSize, isReadable, type CardSize } from './cardMetrics';
 import { createConfiguration } from './configurations';
 import type { Configuration, GraphHost } from './configurations/Configuration';
 import { GraphScene } from './GraphScene';
@@ -32,6 +32,8 @@ const HALO_COLORS = { source: [0.435, 0.659, 0.863], target: [0.925, 0.416, 0.32
 const LINK_TINT = 0.55;
 /** The nodes are measured with the font of the page, which must be there. Longest wait for it, in milliseconds. */
 const FONT_DELAY = 3000;
+/** Distance in pixels from which a dot can be clicked. */
+const DOT_REACH = 7;
 /** In the pixels of the node before scaling, like its border. */
 const HALO_WIDTH = 45;
 
@@ -431,7 +433,7 @@ export class ConceptGraph implements GraphHost {
         if (toggled) this.scene.cardsChanged();
         if (waiting) this.redraw = true;
         this.active.drawOverlay();
-        this.scene.render(this.view.camera, this.view.pixelScale(), Math.min(1e30, this.active.visibleDistance));
+        this.scene.render(this.view.camera, this.view.pixelScale(), Math.min(1e30, this.active.visibleDistance), Math.min(1e30, this.active.textDistance));
     };
 
     private resize() {
@@ -483,8 +485,7 @@ export class ConceptGraph implements GraphHost {
         opacities[index] = height && !isReplaced ? this.drawer.getOpacity(node.id) : 0;
         borders.set(style.border, 4 * index);
         borders[4 * index + 3] = style.borderWidth / size.height;
-        corners[2 * index] = style.borderRadius / size.height;
-        corners[2 * index + 1] = 1 / size.height;
+        corners.set([style.borderRadius / size.height, 1 / size.height, size.text / size.height], 3 * index);
         const selection = this.drawer.getSelection(node.id);
         halos.set(selection && height ? [...HALO_COLORS[selection], HALO_WIDTH / size.height] : [0, 0, 0, 0], 4 * index);
     }
@@ -528,18 +529,29 @@ export class ConceptGraph implements GraphHost {
         }
     }
 
+    /** Whether a dot takes the place of a card, as the shader decides it. */
+    private isDot(index: number) {
+        const { height, depth } = this.projection;
+        return !isReadable(height[index], this.sizeOf(index)) || depth[index] > this.active.textDistance;
+    }
+
     private pick(x: number, y: number): number {
         const p = this.projection;
-        let found = -1;
+        let found = -1, foundAway = 0;
         const maxDepth = this.active.visibleDistance;
         for (let i = 0; i < p.x.length; i++) {
             if (p.depth[i] <= 0 || p.depth[i] > maxDepth || this.active.isHidden(i) || this.active.isCovered(i)) continue;
-            // Tiny nodes keep a clickable area of a few pixels.
-            if (Math.abs(p.x[i] - x) > Math.max(4, p.width[i] / 2) || Math.abs(p.y[i] - y) > Math.max(4, p.height[i] / 2)) continue;
-            // HTML is displayed above the cards.
-            const above = found < 0 || (this.labels.isShown(i) !== this.labels.isShown(found)
+            // A dot has a clickable area a little larger than itself, but not as large as its card.
+            const isDot = this.isDot(i);
+            if (Math.abs(p.x[i] - x) > (isDot ? DOT_REACH : p.width[i] / 2) || Math.abs(p.y[i] - y) > (isDot ? DOT_REACH : p.height[i] / 2)) continue;
+            const away = isDot ? Math.hypot(p.x[i] - x, p.y[i] - y) : 0;
+            // Between several dots, the closest to the pointer. HTML is displayed above the cards.
+            const above = isDot && found >= 0 && this.isDot(found) ? away < foundAway : found < 0 || (this.labels.isShown(i) !== this.labels.isShown(found)
                 ? this.labels.isShown(i) : p.depth[i] <= p.depth[found]);
-            if (above) found = i;
+            if (above) {
+                found = i;
+                foundAway = away;
+            }
         }
         return found;
     }
@@ -578,9 +590,10 @@ export class ConceptGraph implements GraphHost {
     /** Selects the nodes that touch a rectangle of the view, except those faded by a subgraph. */
     private selectIn(left: number, top: number, right: number, bottom: number, isExtending: boolean) {
         const { x, y, width, height } = this.projection;
+        const half = (size: Float32Array, index: number) => this.isDot(index) ? 0 : size[index] / 2;
         selectSources(this.nodes.filter((node, i) => !this.active.isHidden(i) && !this.active.isCovered(i) && this.drawer.getOpacity(node.id) === 1
-            && x[i] + width[i] / 2 >= left && x[i] - width[i] / 2 <= right
-            && y[i] + height[i] / 2 >= top && y[i] - height[i] / 2 <= bottom), isExtending);
+            && x[i] + half(width, i) >= left && x[i] - half(width, i) <= right
+            && y[i] + half(height, i) >= top && y[i] - half(height, i) <= bottom), isExtending);
     }
 
     private listen(root: HTMLElement) {

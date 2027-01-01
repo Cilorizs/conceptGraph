@@ -89,6 +89,7 @@ function showExternalMedia() {
 
     .md {
         h1, h2, h3, h4, h5, h6 { font-weight: 850; line-height: 1.3; text-align: center; text-wrap: balance; }
+        /* The sizes of the titles are also in cardMetrics.ts. */
         h2 { font-size: 1.25em; }
         h3 { font-size: 1.1em; }
         /* A line between the title of a node and its content. */
