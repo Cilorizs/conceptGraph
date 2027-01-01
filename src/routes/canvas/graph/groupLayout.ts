@@ -27,8 +27,6 @@ const MIN_GROUP_HEIGHT = 420;
 /** Share of the height of a group taken by its title. */
 const HEADER_SHARE = 0.13;
 const MIN_HEADER = 380;
-/** How many nodes a focused view shows at most, beyond the direct neighbors. */
-const MAX_FOCUSED = 45;
 
 type Tree = { index: number; children: Tree[]; span: number };
 
@@ -90,16 +88,14 @@ function layoutMindMap(root: Tree, sizes: Size[], place: (index: number, x: numb
 }
 
 /** Breadth-first tree: every node hangs from the closest one to the root. */
-function buildTree(root: number, neighbors: number[][], accept: (index: number, depth: number) => boolean) {
+function buildTree(root: number, neighbors: number[][], accept: (index: number) => boolean) {
     const tree: Tree = { index: root, children: [], span: 0 };
     const seen = new Set([root]);
-    let depth = 0;
     for (let row = [tree]; row.length; ) {
-        depth++;
         const next: Tree[] = [];
         for (const parent of row)
             for (const index of neighbors[parent.index]) {
-                if (seen.has(index) || !accept(index, depth)) continue;
+                if (seen.has(index) || !accept(index)) continue;
                 seen.add(index);
                 const child: Tree = { index, children: [], span: 0 };
                 parent.children.push(child);
@@ -154,49 +150,6 @@ export class GroupLayout {
                 positions[3 * index + 1] = group.y + local[2 * index + 1];
             }
         }
-    }
-
-    /**
-     * Places a node in the middle of its neighborhood, around its current position.
-     * Shows as many levels of neighbors as `fits` accepts, and at least the direct ones.
-     * Returns the nodes shown and their bounds.
-     */
-    focus(index: number, sizes: Size[], positions: Float32Array, fits: (box: Box) => boolean = () => true): { shown: Set<number>; box: Box } {
-        const depths = new Map([[index, 0]]);
-        const byDepth = [1];
-        for (let row = [index], depth = 1; row.length && depth < 4; depth++) {
-            const next: number[] = [];
-            for (const from of row) for (const to of this.neighbors[from]) {
-                if (depths.has(to)) continue;
-                depths.set(to, depth);
-                next.push(to);
-            }
-            byDepth.push(byDepth[depth - 1] + next.length);
-            row = next;
-        }
-        let maxDepth = 1;
-        while (maxDepth + 1 < byDepth.length && byDepth[maxDepth + 1] <= MAX_FOCUSED) maxDepth++;
-
-        const x = positions[3 * index], y = positions[3 * index + 1];
-        for (; ; maxDepth--) {
-            const focused = this.layoutNeighborhood(index, maxDepth, x, y, sizes, positions);
-            if (maxDepth <= 1 || fits(focused.box)) return focused;
-        }
-    }
-
-    private layoutNeighborhood(index: number, maxDepth: number, x: number, y: number, sizes: Size[], positions: Float32Array) {
-        const { tree, seen } = buildTree(index, this.neighbors, (_, depth) => depth <= maxDepth);
-        const bounds = layoutMindMap(tree, sizes, (i, dx, dy) => {
-            positions[3 * i] = x + dx;
-            positions[3 * i + 1] = y + dy;
-        });
-        return {
-            shown: seen,
-            box: {
-                x: x + (bounds.left + bounds.right) / 2, y: y + (bounds.top + bounds.bottom) / 2,
-                width: bounds.right - bounds.left, height: bounds.bottom - bounds.top
-            }
-        };
     }
 
     /** Places the subgroups relatively to the middle of their group. */

@@ -26,21 +26,3 @@ test('lays out every group without overlap, named after its highest node', () =>
     expect(overlaps([0, 1, 2, 3, 4, 5, 6], positions)).toBe(false);
     for (const i of levels.keys()) expect(Number.isFinite(positions[3 * i] + positions[3 * i + 1])).toBe(true);
 });
-
-test('focuses on a node: it stays in place, with its neighborhood around it', () => {
-    const layout = new GroupLayout(7, ends, levels, { maxMembers: 30, maxDepth: 4 });
-    const positions = new Float32Array(21);
-    layout.overview(sizes, positions);
-    const before = positions.slice(6, 8);
-    const { shown } = layout.focus(2, sizes, positions);
-    expect(positions.slice(6, 8)).toEqual(before);
-    expect([...shown].sort()).toEqual([0, 1, 2, 3, 4, 5]);
-    expect(overlaps([...shown], positions)).toBe(false);
-});
-
-test('shows fewer levels of neighbors when they do not fit, but always the direct ones', () => {
-    const layout = new GroupLayout(7, ends, levels, { maxMembers: 30, maxDepth: 4 });
-    const positions = new Float32Array(21);
-    layout.overview(sizes, positions);
-    expect([...layout.focus(0, sizes, positions, () => false).shown].sort()).toEqual([0, 1, 2]);
-});

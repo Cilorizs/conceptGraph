@@ -47,10 +47,8 @@ export class GroupLayer {
         this.element.append(this.path);
     }
 
-    /** `toScreen` gives the pixels of a world box; null hides the groups. A closed group hides what it contains. */
-    update(toScreen: ((box: Box) => Box) | null, viewWidth: number, viewHeight: number, isClosed: (group: Group) => boolean) {
-        this.element.style.display = toScreen ? 'block' : 'none';
-        if (!toScreen) return;
+    /** `toScreen` gives the pixels of a world box. A closed group hides what it contains. */
+    update(toScreen: (box: Box) => Box, viewWidth: number, viewHeight: number, isClosed: (group: Group) => boolean) {
         const hidden = new Set<Group>();
         const path: string[] = [];
         for (const { group, frame, fill, title } of this.frames) {
