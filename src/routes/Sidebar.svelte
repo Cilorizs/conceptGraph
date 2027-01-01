@@ -3,12 +3,11 @@
     import { addNode } from './canvas/nodeAddition.ts';
     import { deleteSelectedNodes } from './canvas/nodeDeletion.ts';
     import { areAllLinked, makeLinks } from './canvas/links.ts';
-    import { MAX_LEVEL, shiftSelectedNodesLvl, updateSelectedNodesLvl } from './canvas/nodeEditing.ts';
+    import { shiftSelectedNodesLvl, updateSelectedNodesLvl } from './canvas/nodeEditing.ts';
     import { restoreSubgraphMode, setSubgraphMode, subgraphModes, type SubgraphMode } from './canvas/subgraph.ts';
     import ClassList from './ClassList.svelte';
     import ConfigurationSettings from './ConfigurationSettings.svelte';
     import Section from './ui/Section.svelte';
-    import Slider from './ui/Slider.svelte';
 
     restoreSubgraphMode();
     const modes = Object.entries(subgraphModes) as [SubgraphMode, (typeof subgraphModes)[SubgraphMode]][];
@@ -18,6 +17,14 @@
     let sourceCount = $derived(global.selectedNode.sources.size), targetCount = $derived(global.selectedNode.targets.size);
     let canLink = $derived(sourceCount > 0 && targetCount > 0);
     let isLinked = $derived(canLink && areAllLinked(global.data.links, global.selectedNode.sources, global.selectedNode.targets));
+
+    function changeLevel(event : Event & { currentTarget : HTMLInputElement }) {
+        const lvl = event.currentTarget.valueAsNumber;
+        if(Number.isSafeInteger(lvl) && lvl >= 0) updateSelectedNodesLvl(lvl);
+    }
+    /** An empty field, or a wrong number, changed nothing. */
+    const restoreLevel = (event : Event & { currentTarget : HTMLInputElement }) => event.currentTarget.value = firstSource ? String(firstSource.lvl ?? 1) : "";
+
     const count = (n : number, name : string) => `${n} ${name}${n > 1 ? 's' : ''}`;
 </script>
 
@@ -32,10 +39,13 @@
             <button class="ui-btn" title="Supprimer les sources (Suppr)" disabled={!sourceCount} onclick={deleteSelectedNodes}>Supprimer</button>
         </div>
         <div class="level">
-            <Slider label="Niveau" value={firstSource?.lvl ?? 1} min={0} max={MAX_LEVEL} disabled={!firstSource} onchange={updateSelectedNodesLvl}/>
+            <label class={{ disabled : !firstSource }}>
+                <span>Niveau</span>
+                <input type="number" min="0" step="1" disabled={!firstSource} value={firstSource ? firstSource.lvl ?? 1 : ""} oninput={changeLevel} onblur={restoreLevel}/>
+            </label>
             <div class="ui-group">
                 <button class="ui-btn" title="Descendre d'un niveau" aria-label="Descendre d'un niveau" disabled={!levels.some((lvl) => lvl > 0)} onclick={() => shiftSelectedNodesLvl(-1)}>▼</button>
-                <button class="ui-btn" title="Monter d'un niveau" aria-label="Monter d'un niveau" disabled={!levels.some((lvl) => lvl < MAX_LEVEL)} onclick={() => shiftSelectedNodesLvl(1)}>▲</button>
+                <button class="ui-btn" title="Monter d'un niveau" aria-label="Monter d'un niveau" disabled={!firstSource} onclick={() => shiftSelectedNodesLvl(1)}>▲</button>
             </div>
         </div>
         <ClassList/>
@@ -55,7 +65,11 @@
 <style>
     aside { width: 240px; min-height: 0; overflow-y: auto; border-right: 1px solid var(--ui-line); }
     p { color: var(--ui-muted); }
-    .level { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; --slider-label: 48px; --slider-value: 20px; }
+    .level { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+    .level label { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 6px; }
+    .level label.disabled { opacity: 0.5; }
+    .level input { width: 100%; height: 24px; padding: 0 6px; border: 1px solid var(--ui-line); border-radius: 6px; background: var(--ui-raised); color: inherit; font: inherit; }
+    .level input:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
     .level button { width: 24px; height: 24px; padding: 0; font-size: 9px; }
     .counts { display: flex; gap: 14px; color: var(--ui-text); }
     .counts > span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }

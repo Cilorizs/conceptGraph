@@ -25,14 +25,14 @@ export abstract class SimulatedConfiguration extends Configuration {
     }
 
     graphChanged() {
-        const { nodes, levels, target, ends } = this.graph;
+        const { nodes, growths, target, ends } = this.graph;
         this.send({
             type: 'data', version: ++this.version, dims: this.hasDepth ? 3 : 2,
-            ids: nodes.map((node) => node.id), levels, positions: target, links: ends
+            ids: nodes.map((node) => node.id), levels: growths, positions: target, links: ends
         });
     }
 
-    levelsChanged() { this.send({ type: 'levels', levels: this.graph.levels }); }
+    levelsChanged() { this.send({ type: 'levels', levels: this.graph.growths }); }
     setRunning(running: boolean) { this.send({ type: 'running', running }); }
     nodeDragged(index: number, position: Vec3) { this.send({ type: 'drag', index, position }); }
     nodeReleased(index: number) { this.send({ type: 'release', index }); }

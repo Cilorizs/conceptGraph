@@ -110,7 +110,7 @@ test('what a file holds in place of the expected values is replaced', () => {
     db.run(`INSERT OR REPLACE INTO View2D_Settings VALUES ('nodeSize', 1e12), ('background', 12.4)`);
     db.run(`INSERT INTO View2D_Positions VALUES (1, 'a', 2), (2, 3, 4)`);
     const { nodes, classes, configurations } = loadGraph(db);
-    expect(nodes.map(({ type, lvl, class: name }) => [type, lvl, name])).toEqual([['text', null, '3'], ['md', 100, null]]);
+    expect(nodes.map(({ type, lvl, class: name }) => [type, lvl, name])).toEqual([['text', null, '3'], ['md', Number.MAX_SAFE_INTEGER, null]]);
     expect(typeof nodes[0].data).toBe('string');
     expect(classes.find(({ name }) => name === 'default')).toMatchObject({ background: '#ffffffff', color: '#000000', borderColor: '#0000ff', borderWidth: 0, borderRadius: 20 });
     expect(configurations['2d'].settings.nodeSize).toBeLessThan(1e6);

@@ -23,14 +23,13 @@ export function createTables(db: Database) {
 }
 
 const NODE_TYPES: readonly string[] = nodesTable.type.enumValues;
-const MAX_LEVEL = 100;
 
 // SQLite does not enforce the types of the columns: a file may hold anything in them.
 const cleanNode = ({ id, type, data, lvl, class: name }: Node): Node => ({
     id,
     type: NODE_TYPES.includes(type) ? type : 'text',
     data: data === null ? null : String(data),
-    lvl: Number.isFinite(lvl) ? Math.min(MAX_LEVEL, Math.max(0, Math.round(lvl!))) : null,
+    lvl: Number.isFinite(lvl) ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.round(lvl!))) : null,
     class: name === null ? null : String(name)
 });
 const cleanClass = (cls: Class): Class => ({ ...cleanStyle(cls), name: String(cls.name), position: Number(cls.position) || 0 });

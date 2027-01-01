@@ -10,6 +10,7 @@ import { createConfiguration } from './configurations';
 import type { Configuration, GraphHost } from './configurations/Configuration';
 import { GraphScene } from './GraphScene';
 import { LabelLayer, type Projection } from './LabelLayer';
+import { levelGrowths } from './levelGrowth';
 import { placeNewNodes } from './placement';
 
 type GraphData = { nodes: Node[]; links: GraphLink[]; classes: Class[] };
@@ -50,6 +51,7 @@ export class ConceptGraph implements GraphHost {
     active: Configuration = createConfiguration('2d');
     nodes: Node[] = [];
     levels: number[] = [];
+    growths: number[] = [];
     ends = new Uint32Array(0);
     target = new Float32Array(0);
     /** Called with the name of what `back` does, or null when it does nothing. */
@@ -204,6 +206,7 @@ export class ConceptGraph implements GraphHost {
         this.nodes = [...data.nodes];
         this.indexes = new Map(this.nodes.map((node, i) => [node.id, i]));
         this.levels = this.nodes.map((node) => node.lvl ?? 1);
+        this.growths = levelGrowths(this.levels);
 
         // The database stores ids; the rest of the application follows references.
         this.links = data.links.filter((link) => this.indexes.has(this.idOf(link.source)) && this.indexes.has(this.idOf(link.target)));
@@ -372,6 +375,8 @@ export class ConceptGraph implements GraphHost {
 
         if (this.levelsDirty) {
             this.levelsDirty = false;
+            this.growths = levelGrowths(this.levels);
+            this.restyle(); // a new highest level changes the size of every node
             this.active.levelsChanged();
         }
         this.active.beforeFrame();
@@ -450,7 +455,7 @@ export class ConceptGraph implements GraphHost {
         const node = this.nodes[index];
         const style = this.labels.getStyle(this.drawer.getClassName(node));
         const size = this.sizeOf(index);
-        const height = this.active.isHidden(index) ? 0 : this.active.cardHeight(this.levels[index], size);
+        const height = this.active.isHidden(index) ? 0 : this.active.cardHeight(this.growths[index], size);
         const { sizes, fills, borders, corners, halos, opacities } = this.scene;
         sizes[2 * index] = (height * size.width) / size.height;
         sizes[2 * index + 1] = height;
@@ -474,7 +479,7 @@ export class ConceptGraph implements GraphHost {
             let opacity = this.active.linkOpacity(source, target);
             if (opacity && highlighted) opacity = 1;
             else if (this.subgraphLinks && !this.subgraphLinks.has(link)) opacity = Math.min(opacity, FADED_LINK_OPACITY);
-            linkWidths[i] = this.active.linkWidth(this.levels[source], this.levels[target]) * (highlighted ? 2.5 : 1);
+            linkWidths[i] = this.active.linkWidth(this.growths[source], this.growths[target]) * (highlighted ? 2.5 : 1);
             linkColors.set([...(highlighted ? this.highlightColor : this.tint(source)), opacity], 4 * i);
         });
         this.scene.linksChanged();

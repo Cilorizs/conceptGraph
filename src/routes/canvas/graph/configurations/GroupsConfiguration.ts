@@ -94,7 +94,7 @@ export class GroupsConfiguration extends ArrangedConfiguration {
 
     /** Measures from which zoom what each group contains is large enough. */
     private measureContent() {
-        const { levels } = this.graph;
+        const { growths } = this.graph;
         const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
         this.contentZooms.clear();
         // The subgroups come after their group.
@@ -103,7 +103,7 @@ export class GroupsConfiguration extends ArrangedConfiguration {
             this.contentZooms.set(group, children.length
                 // The nodes of a subgroup may be large enough before its title.
                 ? Math.min(Math.max(MIN_SUBGROUP_WIDTH / median(children.map(({ width }) => width)), MIN_SUBGROUP_HEIGHT / median(children.map(({ height }) => height))), ...children.map((child) => this.contentZooms.get(child)!))
-                : MIN_CLICKABLE_HEIGHT / median(members.map((index) => this.cardHeight(levels[index], LINE))));
+                : MIN_CLICKABLE_HEIGHT / median(members.map((index) => this.cardHeight(growths[index], LINE))));
         }
     }
 

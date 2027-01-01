@@ -8,6 +8,8 @@ import { LINE_CARD_HEIGHT, linkWidth, type CardSize } from '../cardMetrics';
 export interface GraphHost {
     readonly nodes: Node[];
     readonly levels: number[];
+    /** What the sizes and the forces use instead of the levels. */
+    readonly growths: number[];
     /** Indexes of the two nodes of each link. */
     readonly ends: Uint32Array;
     /** Where the nodes go, as x, y, z triplets. Call `move` after writing to it. */
@@ -72,11 +74,11 @@ export abstract class Configuration {
     /** Called after the camera or the nodes moved. */
     drawOverlay() {}
 
-    /** Height of a card in the world. Its scale, hence its largest width, only depends on the level: the height follows the text. */
-    cardHeight(level: number, size: CardSize) {
-        return (this.settings.nodeSize * Math.pow(this.settings.levelMultiplier, level) * size.height) / LINE_CARD_HEIGHT;
+    /** Height of a card in the world. Its scale, hence its largest width, only depends on the growth of its level: the height follows the text. */
+    cardHeight(growth: number, size: CardSize) {
+        return (this.settings.nodeSize * Math.pow(this.settings.levelMultiplier, growth) * size.height) / LINE_CARD_HEIGHT;
     }
-    linkWidth(sourceLevel: number, targetLevel: number) { return linkWidth(sourceLevel, targetLevel); }
+    linkWidth(sourceGrowth: number, targetGrowth: number) { return linkWidth(sourceGrowth, targetGrowth); }
     linkOpacity(_source: number, _target: number) { return 0.4; }
     isHidden(_index: number) { return false; }
     /** Distances to the camera beyond which the text, then the whole card, disappear. */

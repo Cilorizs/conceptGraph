@@ -39,9 +39,9 @@ export abstract class ArrangedConfiguration extends Configuration {
     }
 
     protected worldSizes(): Size[] {
-        const { nodes, levels } = this.graph;
+        const { nodes, growths } = this.graph;
         return nodes.map((_, i) => {
-            const size = this.graph.sizeOf(i), height = this.cardHeight(levels[i], size);
+            const size = this.graph.sizeOf(i), height = this.cardHeight(growths[i], size);
             return { width: (height * size.width) / size.height, height };
         });
     }
