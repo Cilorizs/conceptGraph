@@ -4,7 +4,7 @@
     import { SvelteMap } from 'svelte/reactivity';
     import type { Database } from 'sql.js';
     import { configurationIds, getDefinition, type ConfigurationId, type SavedPosition } from '$lib/configurations';
-    import { exportDatabase, importDatabase, ReplacedDatabaseError, updateDatabase } from '$lib/db/browserDatabase';
+    import { exportDatabase, importDatabase, ReplacedDatabaseError, resetDatabase, updateDatabase } from '$lib/db/browserDatabase';
     import { savePositions, saveSettings } from '$lib/db/configurationStore';
     import { applyModification } from '$lib/db/graphStore';
     import { InvalidDatabaseError } from '$lib/db/migrate';
@@ -220,8 +220,7 @@
 
     /** Replaces the database by the one of the file, once the user agrees to lose what was not exported. */
     export async function openFile(file : File){
-        const unsafe = hasChanges() || !global.data.database.exported;
-        if(unsafe && !confirm(`« ${global.data.database.fileName} » a des changements qui n'ont pas été exportés. Les remplacer par « ${file.name} » ?`)) return;
+        if(isUnsafe() && !confirm(`« ${global.data.database.fileName} » a des changements qui n'ont pas été exportés. Les remplacer par « ${file.name} » ?`)) return;
         try {
             await enqueue(() => importDatabase(file));
         } catch(cause) {
@@ -229,6 +228,29 @@
             fail(`« ${file.name} » refusée : ${cause instanceof InvalidDatabaseError ? cause.message : 'fichier illisible'}`);
             return;
         }
+        showReplacement();
+    }
+
+    async function startNewDatabase(){
+        const { fileName } = global.data.database;
+        // Even when it was exported: a click by mistake would close it at once.
+        const question = isUnsafe() ? `« ${fileName} » a des changements qui n'ont pas été exportés. Les perdre et commencer une nouvelle base ?`
+            : `Fermer « ${fileName} » et commencer une nouvelle base ?`;
+        if((isUnsafe() || global.data.nodes.length) && !confirm(question)) return;
+        try {
+            await enqueue(resetDatabase);
+        } catch(cause) {
+            console.error(cause);
+            fail("La nouvelle base n'a pas pu être créée");
+            return;
+        }
+        showReplacement();
+    }
+
+    /** Whether the user would lose changes with the database. */
+    const isUnsafe = () => hasChanges() || !global.data.database.exported;
+
+    function showReplacement(){
         // What remains belongs to the former database.
         isReplaced = true;
         pendingModifStorer.clear();
@@ -273,6 +295,7 @@
         {:else if status === "saved"}Enregistré{/if}
     </span>
     <input type="file" accept=".db,.sqlite,.sqlite3" hidden bind:this={fileInput} onchange={openChosenFile}/>
+    <button class="ui-btn" title="Fermer cette base et repartir d'un graphe vide" onclick={startNewDatabase}>Nouvelle base</button>
     <button class="ui-btn" title="Ouvrir une base depuis cet ordinateur" onclick={chooseFile}>Importer</button>
     <button class={["ui-btn", { "ui-btn-primary" : !global.data.database.exported }]} title="Télécharger {global.data.database.fileName} sur cet ordinateur" onclick={exportFile}>Exporter</button>
     <button class="ui-btn" title="Raccourcis (?)" aria-label="Raccourcis" onclick={() => global.showHelp = true}>?</button>

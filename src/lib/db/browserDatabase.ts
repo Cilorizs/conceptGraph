@@ -68,13 +68,15 @@ function withDatabase<Result>(SQL: SqlJsStatic, bytes: Uint8Array | undefined, u
 
 const newId = () => `${Date.now()}-${Math.random()}`;
 
+const createDatabase = (SQL: SqlJsStatic): StoredDatabase => ({
+    id: newId(), fileName: NEW_FILE_NAME, exported: true,
+    bytes: withDatabase(SQL, undefined, (db) => { createTables(db); return db.export(); })
+});
+
 /** The stored database, or a new one on the first visit. */
 export async function loadDatabase() {
     const SQL = await loadSqlJs();
-    const stored = (await transact((stored) => stored ? undefined : {
-        id: newId(), fileName: NEW_FILE_NAME, exported: true,
-        bytes: withDatabase(SQL, undefined, (db) => { createTables(db); return db.export(); })
-    }))!;
+    const stored = (await transact((stored) => stored ? undefined : createDatabase(SQL)))!;
     const graph = withDatabase(SQL, stored.bytes, (db) => { prepareDatabase(db); return loadGraph(db); });
     return { ...graph, database: { id: stored.id, fileName: stored.fileName, exported: stored.exported } };
 }
@@ -103,6 +105,12 @@ export async function updateDatabase(id: string, change: (db: Database) => void,
         });
         return { ...stored, bytes, exported: minor && stored.exported };
     });
+}
+
+/** Replaces the stored database by an empty one. The page must then be reloaded. */
+export async function resetDatabase() {
+    const SQL = await loadSqlJs();
+    await transact(() => createDatabase(SQL));
 }
 
 /** Replaces the stored database by a file of the user. The page must then be reloaded. */

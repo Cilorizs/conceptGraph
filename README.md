@@ -10,6 +10,7 @@ Il n'y a ni compte ni serveur de données. La base est un fichier SQLite de l'ut
 
 - `Importer`, ou déposer le fichier sur la page, ouvre un fichier `.db` de l'ordinateur et en garde une copie dans le navigateur (IndexedDB).
 - Tout est enregistré automatiquement dans cette copie, pas dans le fichier d'origine : le contenu et les réglages après chaque modification, les positions toutes les 5 secondes si elles ont changé.
+- `Nouvelle base` ferme la base ouverte, après confirmation, et repart d'un graphe vide. Le navigateur ne garde qu'une base à la fois.
 - `Exporter` télécharge cette copie. Le navigateur peut l'effacer : exportez régulièrement.
 - Les fichiers dont les classes sont écrites en CSS sont convertis à l'import : seules les couleurs et la bordure sont gardées.
 
