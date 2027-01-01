@@ -61,7 +61,7 @@ function setData(message: Extract<SimulationMessage, { type: 'data' }>) {
     link = forceLink(links);
     charge = forceManyBody();
     simulation?.stop();
-    simulation = forceSimulation(nodes, dims).stop().alphaMin(0).velocityDecay(dims === 3 ? 0.4 : 0.08);
+    simulation = forceSimulation(nodes, dims).stop().alphaMin(0).velocityDecay(0.4);
     applyForces();
     simulation
         .force('link', link)

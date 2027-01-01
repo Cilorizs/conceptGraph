@@ -17,7 +17,7 @@ function layOut(stars: number[], dims: Dims, { isPulled = true, start = 1, steps
         }
     }
     const links = Array.from({ length: ends.length / 2 }, (_, i) => ({ source: nodes[ends[2 * i]], target: nodes[ends[2 * i + 1]] }));
-    const simulation = forceSimulation(nodes, dims).stop().alphaMin(0).alphaDecay(0).velocityDecay(dims === 3 ? 0.4 : 0.08)
+    const simulation = forceSimulation(nodes, dims).stop().alphaMin(0).alphaDecay(0).velocityDecay(0.4)
         .force('link', forceLink(links).distance((l: any) => linkDistance(1, l.source.lvl, l.target.lvl)))
         .force('charge', forceManyBody().strength((n: any) => nodeCharge(8, n.lvl))).force('center', forceCenter());
     if (isPulled) simulation.force('parts', createCenterForce(nodes, ends, dims, () => params));
