@@ -83,11 +83,20 @@ function showExternalMedia() {
         user-select: none;
     }
 
-    .text, .md > p:only-child {
+    .text, .md > p:only-child, .md > :is(h1, h2, h3, h4, h5, h6):first-child + p:is(:last-child, :has(+ div:last-child)) {
         text-align: center;
     }
 
     .md {
+        h1, h2, h3, h4, h5, h6 { font-weight: 850; line-height: 1.3; text-align: center; text-wrap: balance; }
+        h2 { font-size: 1.25em; }
+        h3 { font-size: 1.1em; }
+        /* A line between the title of a node and its content. */
+        > :is(h1, h2, h3, h4, h5, h6):first-child:not(:last-child) {
+            margin-bottom: 0.25em;
+            padding-bottom: 0.2em;
+            border-bottom: 5px solid color-mix(in srgb, currentColor 30%, transparent);
+        }
         ol, ul, li, menu {
           list-style: disc inside;
         }
