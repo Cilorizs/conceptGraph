@@ -23,6 +23,14 @@ export function getAllLinksOfNode(links : GraphLink[], sourceId : number){
     return getAllLinksIndexOfNode(links, sourceId).map(i => links[i]);
 }
 
+/** Whether `makeLinks` would remove the links between these nodes rather than add some. */
+export function areAllLinked(links : GraphLink[], sources : Iterable<Node>, targets : Iterable<Node>){
+    const targetIds = [...targets].map(({ id }) => id);
+    if(!targetIds.length) return false;
+    const linked = new Set(links.flatMap(({ source, target }) => [`${source.id},${target.id}`, `${target.id},${source.id}`]));
+    return [...sources].every(({ id }) => targetIds.every((targetId) => linked.has(`${id},${targetId}`)));
+}
+
 /** Adds the links missing between the sources and the targets or, if there are none, removes them all. */
 export function makeLinks(sourceNodes : Iterable<Node>, targetNodes : Iterable<Node>){
     const targets = [...targetNodes];
