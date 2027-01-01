@@ -88,12 +88,13 @@ export class LabelLayer {
      * `onToggled` the nodes whose HTML appears or disappears.
      */
     update(nodes: Node[], sizes: CardSize[], p: Projection, viewWidth: number, viewHeight: number, maxDepth: number, maxLabels: number,
-        onMeasured: (index: number, size: CardSize) => void, onToggled: (index: number) => void): boolean {
+        isCovered: (index: number) => boolean, onMeasured: (index: number, size: CardSize) => void, onToggled: (index: number) => void): boolean {
         const readable: number[] = [];
         for (let i = 0; i < nodes.length; i++) {
             if ((p.height[i] * LINE_CARD_HEIGHT) / sizes[i].height < MIN_READABLE_HEIGHT || p.depth[i] <= 0 || p.depth[i] > maxDepth) continue;
             if (Math.abs(p.x[i] - viewWidth / 2) > (viewWidth + p.width[i]) / 2) continue;
             if (Math.abs(p.y[i] - viewHeight / 2) > (viewHeight + p.height[i]) / 2) continue;
+            if (isCovered(i)) continue;
             readable.push(i);
         }
         // Also the order in which the missing HTML is built.

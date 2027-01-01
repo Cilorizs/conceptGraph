@@ -390,7 +390,7 @@ export class ConceptGraph implements GraphHost {
 
         this.project();
         let toggled = false;
-        const waiting = this.labels.update(this.nodes, this.sizes, this.projection, this.width, this.height, this.active.textDistance, this.active.settings[MAX_LABELS_KEY], (index, size) => {
+        const waiting = this.labels.update(this.nodes, this.sizes, this.projection, this.width, this.height, this.active.textDistance, this.active.settings[MAX_LABELS_KEY], (index) => this.active.isCovered(index), (index, size) => {
             this.active.cardMeasured(this.sizes[index], size);
             this.sizes[index] = size;
             this.dirtyCards.add(index);
@@ -493,10 +493,9 @@ export class ConceptGraph implements GraphHost {
     private pick(x: number, y: number): number {
         const p = this.projection;
         let found = -1;
-        if (!this.active.arePickable) return found;
         const maxDepth = this.active.visibleDistance;
         for (let i = 0; i < p.x.length; i++) {
-            if (p.depth[i] <= 0 || p.depth[i] > maxDepth || this.active.isHidden(i)) continue;
+            if (p.depth[i] <= 0 || p.depth[i] > maxDepth || this.active.isHidden(i) || this.active.isCovered(i)) continue;
             // Tiny nodes keep a clickable area of a few pixels.
             if (Math.abs(p.x[i] - x) > Math.max(4, p.width[i] / 2) || Math.abs(p.y[i] - y) > Math.max(4, p.height[i] / 2)) continue;
             // HTML is displayed above the cards.
@@ -541,7 +540,7 @@ export class ConceptGraph implements GraphHost {
     /** Selects the nodes that touch a rectangle of the view, except those faded by a subgraph. */
     private selectIn(left: number, top: number, right: number, bottom: number, isExtending: boolean) {
         const { x, y, width, height } = this.projection;
-        selectSources(this.nodes.filter((node, i) => !this.active.isHidden(i) && this.drawer.getOpacity(node.id) === 1
+        selectSources(this.nodes.filter((node, i) => !this.active.isHidden(i) && !this.active.isCovered(i) && this.drawer.getOpacity(node.id) === 1
             && x[i] + width[i] / 2 >= left && x[i] - width[i] / 2 <= right
             && y[i] + height[i] / 2 >= top && y[i] - height[i] / 2 <= bottom), isExtending);
     }
@@ -574,7 +573,7 @@ export class ConceptGraph implements GraphHost {
             // The graph would take their click. A handler of Svelte on them could not prevent it: it is only called after this one.
             if ((event.target as HTMLElement).closest('audio, .media')) return;
             const [x, y] = local(event);
-            const canSelect = event.shiftKey && !this.active.hasDepth && this.active.arePickable;
+            const canSelect = event.shiftKey && !this.active.hasDepth && this.nodes.some((_, i) => !this.active.isCovered(i));
             pointer = { id: event.pointerId, x, y, node: this.pick(x, y), version: this.version, moved: false, rectangleFrom: canSelect ? [x, y] : null };
             root.setPointerCapture(event.pointerId);
         }, { signal });

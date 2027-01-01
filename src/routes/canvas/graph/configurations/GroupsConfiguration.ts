@@ -1,15 +1,17 @@
 import { cssClassName } from '$lib/db/classStyle';
 import { DATA_ADDRESS } from '../../embeddedFiles';
 import type { GraphCamera } from '../cameras';
+import { LINE_CARD_HEIGHT } from '../cardMetrics';
 import { GroupLayer } from '../GroupLayer';
 import { GroupLayout, type Box, type Group } from '../groupLayout';
 import { ArrangedConfiguration } from './ArrangedConfiguration';
 import type { GraphHost } from './Configuration';
 
-/** Below this height the cards cannot be aimed at: the title of the groups replaces them. */
+/** Height in pixels of a line of text below which the nodes cannot be aimed at: the title of their group replaces them. */
 const MIN_CLICKABLE_HEIGHT = 6;
 /** Height in pixels of the subgroups from which most of them can be read: they appear. */
 const MIN_SUBGROUP_HEIGHT = 32;
+const LINE = { width: 0, height: LINE_CARD_HEIGHT };
 
 /**
  * Groups of closely linked nodes, divided into subgroups that appear when zooming.
@@ -20,6 +22,11 @@ export class GroupsConfiguration extends ArrangedConfiguration {
     private layout!: GroupLayout;
     /** Groups the nodes again before the next frame. */
     private groupingDirty = false;
+    /** Zoom from which what a group contains is large enough. */
+    private contentZooms = new Map<Group, number>();
+    private covered = new Set<Group>();
+    /** The view for which `covered` was computed. */
+    private coveredKey = '';
 
     attach(graph: GraphHost, overlay: HTMLElement) {
         super.attach(graph, overlay);
@@ -54,8 +61,7 @@ export class GroupsConfiguration extends ArrangedConfiguration {
         // The links between groups would cover everything.
         return this.layout.groupOf[source] !== this.layout.groupOf[target] ? 0.1 : 0.4;
     }
-    get textDistance() { return this.areNodesHidden ? 0 : Infinity; }
-    get arePickable() { return !this.areNodesHidden; }
+    isCovered(index: number) { return this.coveredGroups().has(this.layout.groups[this.layout.groupOf[index]]); }
 
     drawOverlay() {
         const { width, height } = this.graph;
@@ -70,37 +76,56 @@ export class GroupsConfiguration extends ArrangedConfiguration {
         else super.fitNodes(camera, indexes, isWhole);
     }
 
-    /** Only the closed groups answer: a click on a node selects it, as in the other views. */
-    click(_index: number, x: number, y: number) {
-        if (!this.areNodesHidden) return false;
-        const group = this.groupAt(x, y);
-        if (group) this.open(group);
-        return group !== undefined;
+    /** Only the groups that show no node answer: a click on a node selects it, as in the other views. */
+    click(index: number, x: number, y: number) {
+        const group = index < 0 ? this.groupAt(x, y) : undefined;
+        if (!group?.members.every((member) => this.isCovered(member))) return false;
+        this.open(group);
+        return true;
     }
-
-    /** From afar, only the titles of the groups are shown. */
-    private get areNodesHidden() { return this.settings.nodeSize * this.camera.pixelScale() < MIN_CLICKABLE_HEIGHT; }
 
     /** Shows a group, from close enough to see what it contains. */
     private open(group: Group) {
-        const zoom = this.openingZoom(group);
+        const zoom = this.contentZooms.get(group)!;
         if (this.zoomFor(group) > zoom) this.showBox(group);
         else this.camera.moveTo(group.x, group.y, zoom * 1.01);
     }
 
-    /** Zoom from which a group shows what it contains. */
-    private openingZoom({ children }: Group) {
-        if (!children.length) return (1.3 * MIN_CLICKABLE_HEIGHT) / this.settings.nodeSize;
-        const heights = children.map((child) => child.height).sort((a, b) => a - b);
-        return MIN_SUBGROUP_HEIGHT / heights[heights.length >> 1];
+    /** Measures from which zoom what each group contains is large enough. */
+    private measureContent() {
+        const { levels } = this.graph;
+        const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
+        this.contentZooms.clear();
+        // The subgroups come after their group.
+        for (const group of [...this.layout.groups].reverse()) {
+            const { children, members } = group;
+            this.contentZooms.set(group, children.length
+                // The nodes of a subgroup may be large enough before its title.
+                ? Math.min(MIN_SUBGROUP_HEIGHT / median(children.map(({ height }) => height)), ...children.map((child) => this.contentZooms.get(child)!))
+                : MIN_CLICKABLE_HEIGHT / median(members.map((index) => this.cardHeight(levels[index], LINE))));
+        }
     }
 
-    private isClosed(group: Group) {
-        return this.areNodesHidden && (!group.children.length || this.camera.pixelScale() < this.openingZoom(group));
+    /** A group can always be seen whole with what it contains, however small: it only closes further away. */
+    private isClosed(group: Group) { return this.camera.pixelScale() < 0.99 * Math.min(this.contentZooms.get(group)!, this.zoomFor(group)); }
+
+    /** The groups hidden by their own title, or by the one of a group around them. */
+    private coveredGroups() {
+        const { width, height } = this.graph, zoom = this.camera.pixelScale();
+        const key = `${zoom} ${width} ${height}`;
+        if (key !== this.coveredKey) {
+            this.coveredKey = key;
+            this.covered.clear();
+            for (const group of this.layout.groups)
+                if ((group.parent && this.covered.has(group.parent)) || this.isClosed(group)) this.covered.add(group);
+        }
+        return this.covered;
     }
 
     protected arrange() {
         this.layout.overview(this.worldSizes(), this.graph.target);
+        this.measureContent();
+        this.coveredKey = '';
         this.graph.move();
         this.graph.restyle();
     }

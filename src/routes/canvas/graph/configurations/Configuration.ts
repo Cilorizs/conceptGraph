@@ -82,8 +82,8 @@ export abstract class Configuration {
     /** Distances to the camera beyond which the text, then the whole card, disappear. */
     get textDistance() { return Infinity; }
     get visibleDistance() { return Infinity; }
-    /** Whether the nodes can be pointed at. */
-    get arePickable() { return true; }
+    /** Whether something is drawn over a node: it has no text and cannot be pointed at. */
+    isCovered(_index: number) { return false; }
 
     fit(camera: GraphCamera, positions: Float32Array) { camera.fit(positions); }
     /** Shows these nodes entirely. `isWhole`: they are all the nodes that are not hidden. */
