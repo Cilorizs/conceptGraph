@@ -13,6 +13,8 @@ export type GroupOptions = {
     maxMembers: number;
     /** How many groups can be inside each other. */
     maxDepth: number;
+    /** Whether a node has a text that can name its group. By default, all do. */
+    canName?: (index: number) => boolean;
 };
 
 /** More groups side by side are gathered into larger ones. */
@@ -24,7 +26,7 @@ const minMembersFor = (maxMembers: number) => Math.min(5, Math.max(2, Math.ceil(
 type Part = { members: number[]; children: Part[]; isIsolated?: boolean };
 
 /** Divides the graph into groups of closely linked nodes, and these into subgroups. */
-export function buildGroupTree(levels: number[], ends: ArrayLike<number>, { maxMembers, maxDepth }: GroupOptions): GroupNode[] {
+export function buildGroupTree(levels: number[], ends: ArrayLike<number>, { maxMembers, maxDepth, canName = () => true }: GroupOptions): GroupNode[] {
     const count = levels.length, minMembers = minMembersFor(maxMembers);
     const neighbors = buildAdjacency(count, ends);
     // The most general node stands for the group.
@@ -84,8 +86,8 @@ export function buildGroupTree(levels: number[], ends: ArrayLike<number>, { maxM
     const name = ({ members, children, isIsolated }: Part, depth: number, usedNames: Set<number>): GroupNode => {
         if (isIsolated) return { hub: -1, members, children: [] };
         // A subgroup does not repeat the name of the group around it.
-        const candidates = members.filter((index) => !usedNames.has(index));
-        const hub = (candidates.length ? candidates : members).reduce((best, index) => (importance(index) > importance(best) ? index : best));
+        const named = members.filter(canName), unused = named.filter((index) => !usedNames.has(index));
+        const hub = [unused, named, members].find(({ length }) => length)!.reduce((best, index) => (importance(index) > importance(best) ? index : best));
         const names = new Set([...usedNames, hub]);
         return { hub, members, children: depth < maxDepth ? children.map((child) => name(child, depth + 1, names)) : [] };
     };

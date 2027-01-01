@@ -34,6 +34,15 @@ test('the subgroups share the nodes of their group, under another name', () => {
     expect(buildGroupTree([], [], options)).toEqual([]);
 });
 
+test('a node that cannot name a group only does when there is no other', () => {
+    // The most general nodes, which would name the groups.
+    const canName = (index: number) => levels[index] < 5;
+    const all = flatten(buildGroupTree(levels, ends, { ...options, canName }));
+    expect(all.filter(({ hub }) => hub >= 0).every(({ hub }) => canName(hub))).toBe(true);
+    const none = flatten(buildGroupTree(levels, ends, { ...options, canName: () => false }));
+    expect(none.every(({ hub, members }) => members.length === 1 || members.includes(hub))).toBe(true);
+});
+
 test('every group is inside its parent, under the title, and overlaps no other', () => {
     const layout = new GroupLayout(levels.length, ends, levels, options);
     const positions = new Float32Array(3 * levels.length);

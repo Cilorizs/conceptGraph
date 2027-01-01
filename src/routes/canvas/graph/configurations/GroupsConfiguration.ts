@@ -40,7 +40,7 @@ export class GroupsConfiguration extends ArrangedConfiguration {
 
     graphChanged() {
         const { nodes, ends, levels } = this.graph;
-        this.layout = new GroupLayout(nodes.length, ends, levels, { maxMembers: this.settings.groupSize, maxDepth: this.settings.groupDepth });
+        this.layout = new GroupLayout(nodes.length, ends, levels, { maxMembers: this.settings.groupSize, maxDepth: this.settings.groupDepth, canName: (index) => nodes[index].type !== 'plot' });
         this.layer!.setGroups(this.layout.groups, (group) => this.nameOf(group), (group) => this.classNameOf(group));
         this.arrange();
     }
@@ -167,6 +167,7 @@ export class GroupsConfiguration extends ArrangedConfiguration {
         const { type, data } = this.graph.nodes[group.hub];
         if (type === 'img') return 'Image';
         if (type === 'audio') return 'Son';
+        if (type === 'plot') return 'Graphe';
         if (type === 'latex') return formulaToText(data ?? '') || 'Sans nom';
         const text = data?.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').replace(DATA_ADDRESS, '') ?? '';
         // The signs of Markdown disappear, but not the `_` that a formula keeps before an index.
