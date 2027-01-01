@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { forceCenter, forceLink, forceManyBody, forceSimulation } from 'd3-force-3d';
 import { throttleForce } from '../throttleForce';
+import { createCenterForce } from './centerForce';
 import { createGroupForce } from './groupForce';
 import { defaultSimulationParams, linkDistance, nodeCharge, type SimulationParams } from './forces';
 
@@ -64,6 +65,7 @@ function setData(message: Extract<SimulationMessage, { type: 'data' }>) {
     simulation
         .force('link', link)
         .force('group', group.force)
+        .force('parts', createCenterForce(nodes, message.links, dims, () => params))
         .force('charge', throttleForce(charge, () => params.chargeTicksSkipped))
         .force('center', forceCenter());
     freeBuffers = [new ArrayBuffer(nodes.length * 12), new ArrayBuffer(nodes.length * 12)];
