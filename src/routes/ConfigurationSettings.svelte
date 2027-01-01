@@ -17,6 +17,7 @@
     const formats = {
         multiplier : (value : number) => `×${value.toFixed(2)}`,
         thousands : (value : number) => `${Math.round(value / 1000)}k`,
+        pixels : (value : number) => `${value} px`,
         degrees : (value : number) => `${value}°/s`,
         precise : (value : number) => value.toFixed(4)
     };

@@ -85,11 +85,11 @@ export class LabelLayer {
      * `onMeasured` receives the exact size of the nodes displayed for the first time,
      * `onToggled` the nodes whose HTML appears or disappears.
      */
-    update(nodes: Node[], sizes: CardSize[], p: Projection, viewWidth: number, viewHeight: number, maxDepth: number, maxLabels: number,
+    update(nodes: Node[], sizes: CardSize[], p: Projection, viewWidth: number, viewHeight: number, maxDepth: number, minText: number, maxLabels: number,
         isCovered: (index: number) => boolean, onMeasured: (index: number, size: CardSize) => void, onToggled: (index: number) => void): boolean {
         const readable: number[] = [];
         for (let i = 0; i < nodes.length; i++) {
-            if (!isReadable(p.height[i], sizes[i]) || p.depth[i] <= 0 || p.depth[i] > maxDepth) continue;
+            if (!isReadable(p.height[i], sizes[i], minText) || p.depth[i] <= 0 || p.depth[i] > maxDepth) continue;
             if (Math.abs(p.x[i] - viewWidth / 2) > (viewWidth + p.width[i]) / 2) continue;
             if (Math.abs(p.y[i] - viewHeight / 2) > (viewHeight + p.height[i]) / 2) continue;
             if (isCovered(i)) continue;

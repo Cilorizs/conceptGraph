@@ -1,15 +1,14 @@
+import { MIN_TEXT_KEY } from '$lib/configurations';
 import { cssClassName } from '$lib/db/classStyle';
 import { DATA_ADDRESS } from '../../embeddedFiles';
 import { formulasToText, formulaToText } from '../../formulaText';
 import type { GraphCamera } from '../cameras';
-import { LINE_CARD_HEIGHT, MIN_READABLE_TEXT, TEXT_SIZE } from '../cardMetrics';
+import { LINE_CARD_HEIGHT, TEXT_SIZE } from '../cardMetrics';
 import { GroupLayer } from '../GroupLayer';
 import { GroupLayout, type Box, type Group } from '../groupLayout';
 import { ArrangedConfiguration } from './ArrangedConfiguration';
 import type { GraphHost } from './Configuration';
 
-/** Height in pixels of a line below which its text cannot be read: the title of their group replaces the nodes. Larger titles in the nodes do not count, or some groups would open far too small. */
-const MIN_LINE_HEIGHT = (MIN_READABLE_TEXT * LINE_CARD_HEIGHT) / TEXT_SIZE;
 /** Size in pixels of the subgroups from which the titles of most of them can be read: they appear. */
 const MIN_SUBGROUP_WIDTH = 110, MIN_SUBGROUP_HEIGHT = 44;
 const LINE = { width: 0, height: LINE_CARD_HEIGHT, text: TEXT_SIZE };
@@ -25,6 +24,8 @@ export class GroupsConfiguration extends ArrangedConfiguration {
     private groupingDirty = false;
     /** Zoom from which what a group contains is large enough. */
     private contentZooms = new Map<Group, number>();
+    /** The smallest text that can be read for which `contentZooms` was computed. */
+    private measuredText = 0;
     private covered = new Set<Group>();
     /** The view for which `covered` was computed. */
     private coveredKey = '';
@@ -56,6 +57,7 @@ export class GroupsConfiguration extends ArrangedConfiguration {
             this.graph.fitView(); // the groups are elsewhere now
         }
         super.beforeFrame();
+        if (this.measuredText !== this.settings[MIN_TEXT_KEY]) this.measureContent();
     }
 
     linkOpacity(source: number, target: number) {
@@ -95,6 +97,10 @@ export class GroupsConfiguration extends ArrangedConfiguration {
     /** Measures from which zoom what each group contains is large enough. */
     private measureContent() {
         const { growths } = this.graph;
+        this.measuredText = this.settings[MIN_TEXT_KEY];
+        this.coveredKey = '';
+        // Below this height of a line, the title of their group replaces the nodes. Larger titles in the nodes do not count, or some groups would open far too small.
+        const minLineHeight = (this.measuredText * LINE_CARD_HEIGHT) / TEXT_SIZE;
         const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
         this.contentZooms.clear();
         // The subgroups come after their group.
@@ -103,7 +109,7 @@ export class GroupsConfiguration extends ArrangedConfiguration {
             this.contentZooms.set(group, children.length
                 // The nodes of a subgroup may be large enough before its title.
                 ? Math.min(Math.max(MIN_SUBGROUP_WIDTH / median(children.map(({ width }) => width)), MIN_SUBGROUP_HEIGHT / median(children.map(({ height }) => height))), ...children.map((child) => this.contentZooms.get(child)!))
-                : MIN_LINE_HEIGHT / median(members.map((index) => this.cardHeight(growths[index], LINE))));
+                : minLineHeight / median(members.map((index) => this.cardHeight(growths[index], LINE))));
         }
     }
 
@@ -126,7 +132,6 @@ export class GroupsConfiguration extends ArrangedConfiguration {
     protected arrange() {
         this.layout.overview(this.worldSizes(), this.graph.target);
         this.measureContent();
-        this.coveredKey = '';
         this.graph.move();
         this.graph.restyle();
     }

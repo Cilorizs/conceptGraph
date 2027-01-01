@@ -1,5 +1,5 @@
 import type * as Three from 'three';
-import { MAX_DOT, MIN_DOT, MIN_READABLE_TEXT } from './cardMetrics';
+import { MAX_DOT, MIN_DOT } from './cardMetrics';
 
 const TEXTURE_WIDTH = 256;
 const QUAD = [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0];
@@ -28,6 +28,7 @@ const CARD_VERTEX = /* glsl */ `${COMMON}
     ${SHADOW}
     uniform float uHiddenDistance;
     uniform float uTextDistance;
+    uniform float uMinText;
     uniform vec3 uBackground;
     attribute float aIndex;
     attribute vec2 aSize;
@@ -51,8 +52,8 @@ const CARD_VERTEX = /* glsl */ `${COMMON}
         // The size is fixed in the world. One pixel is only the least that can be drawn without flickering.
         float text = aCorner.z * pixels.y; // size of the largest one
         // As isReadable() decides it: a text that cannot be read only tires the eye, and a dot takes its place.
-        bool isDot = text < ${MIN_READABLE_TEXT.toFixed(1)} || center.w > uTextDistance;
-        pixels = isDot ? vec2(clamp(text * ${(MAX_DOT / MIN_READABLE_TEXT).toFixed(2)}, ${MIN_DOT.toFixed(1)}, ${MAX_DOT.toFixed(1)})) : max(pixels, vec2(1.0));
+        bool isDot = uMinText > 0.0 && (text < uMinText || center.w > uTextDistance);
+        pixels = isDot ? vec2(clamp(text / uMinText * ${MAX_DOT.toFixed(1)}, ${MIN_DOT.toFixed(1)}, ${MAX_DOT.toFixed(1)})) : max(pixels, vec2(1.0));
         vFill = vec4(aFill.rgb, aFill.a * aOpacity);
         vBorder = vec4(aBorder.rgb, aOpacity);
         vThickness = aBorder.a * pixels.y;
@@ -201,6 +202,7 @@ export class GraphScene {
             uPixelScale: { value: 1 },
             uHiddenDistance: { value: Infinity },
             uTextDistance: { value: Infinity },
+            uMinText: { value: 1 },
             uBackground: { value: new THREE.Vector3() },
             uScreenDoor: { value: depth },
             uSegments: { value: 1 }
@@ -262,10 +264,11 @@ export class GraphScene {
         this.uniforms.uViewport.value.set(width, height);
     }
 
-    render(camera: Three.Camera, pixelScale: number, hiddenDistance: number, textDistance: number) {
+    render(camera: Three.Camera, pixelScale: number, hiddenDistance: number, textDistance: number, minText: number) {
         this.uniforms.uPixelScale.value = pixelScale;
         this.uniforms.uHiddenDistance.value = hiddenDistance;
         this.uniforms.uTextDistance.value = textDistance;
+        this.uniforms.uMinText.value = minText;
         this.renderer.render(this.scene, camera);
     }
 

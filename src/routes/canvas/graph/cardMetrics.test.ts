@@ -1,13 +1,13 @@
 import { expect, test } from 'vitest';
-import { estimateCardSize, isReadable, largestText, MIN_READABLE_TEXT, type CardStyle } from './cardMetrics';
+import { estimateCardSize, isReadable, largestText, type CardStyle } from './cardMetrics';
 
 test('a card can be read once its largest text is large enough, whatever its own height', () => {
-    for (const height of [180, 900]) {
+    for (const [height, minText] of [[180, 8], [900, 8], [180, 20]]) {
         // Height of the card on the screen when a text of 100 has the smallest size that can be read.
-        const limit = (MIN_READABLE_TEXT / 100) * height;
-        expect(isReadable(1.01 * limit, { width: 0, height, text: 100 })).toBe(true);
-        expect(isReadable(0.9 * limit, { width: 0, height, text: 100 })).toBe(false);
-        expect(isReadable(0.9 * limit, { width: 0, height, text: 150 })).toBe(true);
+        const limit = (minText / 100) * height;
+        expect(isReadable(1.01 * limit, { width: 0, height, text: 100 }, minText)).toBe(true);
+        expect(isReadable(0.9 * limit, { width: 0, height, text: 100 }, minText)).toBe(false);
+        expect(isReadable(0.9 * limit, { width: 0, height, text: 150 }, minText)).toBe(true);
     }
 });
 

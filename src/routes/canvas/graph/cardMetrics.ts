@@ -19,13 +19,11 @@ export type CardSize = { width: number; height: number; text: number };
 export const LINE_CARD_HEIGHT = 180;
 /** Size of the text of a card, before scaling. */
 export const TEXT_SIZE = 100;
-/** Size in pixels below which a text cannot be read: a dot takes the place of its card. */
-export const MIN_READABLE_TEXT = 8;
 /** Diameter of a dot in pixels. The largest is for a text that can almost be read: about as high as a card of one line. */
 export const MIN_DOT = 3, MAX_DOT = 7;
 
-/** Whether the largest text of a card, `pixels` high on the screen, can be read. */
-export const isReadable = (pixels: number, { height, text }: CardSize) => (pixels * text) / height >= MIN_READABLE_TEXT;
+/** Whether the largest text of a card, `pixels` high on the screen, has at least the size `minText`. Otherwise, a dot takes the place of the card. */
+export const isReadable = (pixels: number, { height, text }: CardSize, minText: number) => (pixels * text) / height >= minText;
 
 /** How much larger than the text the titles of Markdown are, from the first level, as in the style of the nodes. The others are not. */
 const TITLE_SCALES = [1.5, 1.25, 1.1];
