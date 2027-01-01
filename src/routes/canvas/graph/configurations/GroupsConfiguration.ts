@@ -1,3 +1,4 @@
+import { cssClassName } from '$lib/db/classStyle';
 import { DATA_ADDRESS } from '../../embeddedFiles';
 import type { CardSize } from '../cardMetrics';
 import type { GraphCamera } from '../cameras';
@@ -41,7 +42,7 @@ export class GroupsConfiguration extends ArrangedConfiguration {
     graphChanged() {
         const { nodes, ends, levels } = this.graph;
         this.layout = new GroupLayout(nodes.length, ends, levels, { maxMembers: this.settings.groupSize, maxDepth: this.settings.groupDepth });
-        this.layer!.setGroups(this.layout.groups, (group) => this.nameOf(group));
+        this.layer!.setGroups(this.layout.groups, (group) => this.nameOf(group), (group) => this.classNameOf(group));
         this.arrange();
     }
 
@@ -173,6 +174,12 @@ export class GroupsConfiguration extends ArrangedConfiguration {
         for (const group of this.layout.groups)
             if (group.parent === (found ?? null) && (!found || !this.isClosed(found)) && contains(group)) found = group;
         return found;
+    }
+
+    /** The style of the node that names the group. */
+    private classNameOf({ hub }: Group) {
+        const name = this.graph.nodes[hub]?.class;
+        return name ? cssClassName(name) : '';
     }
 
     private nameOf(group: Group) {

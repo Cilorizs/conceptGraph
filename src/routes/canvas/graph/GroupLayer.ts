@@ -1,13 +1,17 @@
 import type { Box, Group } from './groupLayout';
 
 const MIN_FONT_SIZE = 10;
-/** The deeper the group, the lighter. */
+/** For the groups without a style. The deeper the group, the lighter. */
 const CLOSED_COLORS = ['#2d3036', '#3b4049', '#4a505b', '#59606d', '#68707f'];
 
-/** Frames and titles of the groups and of their subgroups. The titles keep a readable size at any zoom. */
+/** How much of the background of its style an open group takes: what it contains must stand out. */
+const OPEN_OPACITY = 0.14;
+
+/** Frames and titles of the groups and of their subgroups, in the style of the node that names them. The titles keep a readable size at any zoom. */
 export class GroupLayer {
     readonly element = document.createElement('div');
-    private frames: { group: Group; frame: HTMLElement; title: HTMLElement }[] = [];
+    private frames: { group: Group; frame: HTMLElement; fill: HTMLElement; title: HTMLElement }[] = [];
+    private getClassName: (group: Group) => string = () => '';
 
     /** Names the open groups around the middle of the view whose title is out of it. */
     private path = document.createElement('div');
@@ -20,22 +24,25 @@ export class GroupLayer {
         });
     }
 
-    setGroups(groups: Group[], getName: (group: Group) => string) {
+    /** `getClassName` gives the CSS class of the style of a group, or nothing. It is read again at each update. */
+    setGroups(groups: Group[], getName: (group: Group) => string, getClassName: (group: Group) => string) {
+        this.getClassName = getClassName;
         this.element.replaceChildren();
         this.frames = groups.map((group) => {
-            const frame = document.createElement('div'), title = document.createElement('div');
+            const frame = document.createElement('div'), title = document.createElement('div'), fill = document.createElement('div');
             Object.assign(frame.style, {
-                position: 'absolute', left: '0', top: '0', border: '1px solid color-mix(in srgb, var(--graph-ink) 25%, transparent)', borderRadius: '8px',
+                position: 'absolute', left: '0', top: '0', borderWidth: '1px', borderStyle: 'solid', borderRadius: '8px',
                 display: 'flex', justifyContent: 'center', overflow: 'hidden'
             });
+            Object.assign(fill.style, { position: 'absolute', inset: '0', border: 'none', borderRadius: '0' });
             Object.assign(title.style, {
-                fontWeight: '600', textAlign: 'center',
+                position: 'relative', fontWeight: '600', textAlign: 'center',
                 maxWidth: '100%', maxHeight: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '0 4px'
             });
             title.textContent = getName(group);
-            frame.append(title);
+            frame.append(fill, title);
             this.element.append(frame);
-            return { group, frame, title };
+            return { group, frame, fill, title };
         });
         this.element.append(this.path);
     }
@@ -46,7 +53,7 @@ export class GroupLayer {
         if (!toScreen) return;
         const hidden = new Set<Group>();
         const path: string[] = [];
-        for (const { group, frame, title } of this.frames) {
+        for (const { group, frame, fill, title } of this.frames) {
             const { x, y, width, height } = toScreen(group);
             const isInside = group.parent !== null && hidden.has(group.parent);
             const visible = !isInside && Math.abs(x - viewWidth / 2) < (viewWidth + width) / 2 && Math.abs(y - viewHeight / 2) < (viewHeight + height) / 2;
@@ -59,9 +66,15 @@ export class GroupLayer {
             frame.style.height = `${height}px`;
             // Closed, the title stands for the group; open, it leaves room for what the group contains.
             frame.style.alignItems = closed ? 'center' : 'flex-start';
-            frame.style.background = closed ? CLOSED_COLORS[Math.min(group.depth, CLOSED_COLORS.length - 1)] : 'color-mix(in srgb, var(--graph-ink) 4%, transparent)';
-            title.style.color = closed ? 'white' : 'var(--graph-ink)';
-            title.style.textShadow = closed ? '0 0 4px black, 0 0 4px black' : '0 0 4px var(--graph-halo), 0 0 4px var(--graph-halo)';
+            const className = this.getClassName(group);
+            if (frame.className !== className) frame.className = fill.className = className;
+            // Opaque even when the style is not: the nodes of a closed group are drawn behind it.
+            frame.style.backgroundColor = closed ? 'var(--graph-background)' : 'transparent';
+            frame.style.borderColor = className ? '' : 'color-mix(in srgb, var(--graph-ink) 25%, transparent)';
+            fill.style.backgroundColor = className ? '' : closed ? CLOSED_COLORS[Math.min(group.depth, CLOSED_COLORS.length - 1)] : 'var(--graph-ink)';
+            fill.style.opacity = String(closed ? 1 : className ? OPEN_OPACITY : 0.04);
+            title.style.color = !closed ? 'var(--graph-ink)' : className ? '' : 'white';
+            title.style.textShadow = closed ? 'none' : '0 0 4px var(--graph-halo), 0 0 4px var(--graph-halo)';
             const header = (group.header * height) / group.height;
             const fontSize = closed ? Math.min(22, Math.max(MIN_FONT_SIZE, Math.min(height * 0.45, width / 9)))
                 : group.children.length ? Math.min(26, Math.max(MIN_FONT_SIZE, Math.min(header * 0.75, width / (0.6 * title.textContent!.length)))) : 14;
