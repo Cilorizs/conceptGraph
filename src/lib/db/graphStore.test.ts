@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import initSqlJs, { type Database } from 'sql.js';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { DEFAULT_STYLE } from './classStyle';
 import { savePositions } from './configurationStore';
 import { applyModification, createTables, loadGraph, type Modification } from './graphStore';
+import { examples } from '../examples';
 import { checkDatabase, prepareDatabase } from './migrate';
 
 const SQL = await initSqlJs();
@@ -31,8 +32,12 @@ test('a new database is valid, empty and ready for a first node', () => {
     expect(graph.classes.map(({ name }) => name)).toEqual(['default']);
 });
 
-test('the example can be opened', () => {
-    const example = new SQL.Database(readFileSync('static/physique-lycee.db'));
+test('every database of the site is offered as an example', () => {
+    expect(examples.map(({ file }) => file).sort()).toEqual(readdirSync('static').filter((name) => name.endsWith('.db')).sort());
+});
+
+test.each(examples)('the example $file can be opened', ({ file }) => {
+    const example = new SQL.Database(readFileSync(`static/${file}`));
     checkDatabase(example);
     prepareDatabase(example);
     expect(loadGraph(example).nodes.length).toBeGreaterThan(100);

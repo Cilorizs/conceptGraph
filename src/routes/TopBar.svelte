@@ -9,12 +9,15 @@
     import { applyModification } from '$lib/db/graphStore';
     import { InvalidDatabaseError } from '$lib/db/migrate';
     import type { Node } from '$lib/db/schema';
+    import type { Example } from '$lib/examples';
     import { ConceptGraph } from './canvas/graph/ConceptGraph';
     import { graphHistory, redo, showConfiguration, undo } from './canvas/undo';
     import { isNodeHidden } from './canvas/hiddenClasses';
+    import ExampleList from './ExampleList.svelte';
     import { conceptGraph, global, pendingModifStorer } from './global.svelte';
     import { createMatcher, toSearchable } from './search';
     import { isKeyTaken } from './shortcuts';
+    import Dialog from './ui/Dialog.svelte';
 
     let { panelOpen = $bindable() } : { panelOpen : boolean } = $props();
 
@@ -205,21 +208,26 @@
         if(file) openFile(file);
     }
 
-    const EXAMPLE = "physique-lycee.db";
+    let showExamples = $state(false);
 
     /** Opened like a file of the user, who can then modify and export it. */
-    export async function openExample(){
+    export async function openExample({ file : name, title } : Example){
         let file : File;
         try {
-            const response = await fetch(asset(`/${EXAMPLE}`));
+            const response = await fetch(asset(`/${name}`));
             if(!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-            file = new File([await response.blob()], EXAMPLE);
+            file = new File([await response.blob()], name);
         } catch(cause) {
             console.error(cause);
-            fail("L'exemple n'a pas pu être téléchargé");
+            fail(`L'exemple « ${title} » n'a pas pu être téléchargé`);
             return;
         }
         await openFile(file);
+    }
+
+    async function chooseExample(example : Example){
+        await openExample(example);
+        showExamples = false; // what failed is told in the bar
     }
 
     /** Replaces the database by the one of the file, once the user agrees to lose what was not exported. */
@@ -301,9 +309,17 @@
     <input type="file" accept=".db,.sqlite,.sqlite3" hidden bind:this={fileInput} onchange={openChosenFile}/>
     <button class="ui-btn" title="Fermer cette base et repartir d'un graphe vide" onclick={startNewDatabase}>Nouvelle base</button>
     <button class="ui-btn" title="Ouvrir une base depuis cet ordinateur" onclick={chooseFile}>Importer</button>
+    <button class="ui-btn" title="Ouvrir une base d'exemple" onclick={() => showExamples = true}>Exemples</button>
     <button class={["ui-btn", { "ui-btn-primary" : !global.data.database.exported }]} title="Télécharger {global.data.database.fileName} sur cet ordinateur" onclick={exportFile}>Exporter</button>
     <button class="ui-btn" title="Raccourcis (?)" aria-label="Raccourcis" onclick={() => global.showHelp = true}>?</button>
 </header>
+
+{#if showExamples}
+<Dialog title="Ouvrir un exemple" compact oncancel={() => showExamples = false}>
+    <p>L'exemple remplace la base ouverte. Vous pouvez ensuite le modifier et l'exporter.</p>
+    <ExampleList onchoose={chooseExample}/>
+</Dialog>
+{/if}
 
 <style>
     header { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px; border-bottom: 1px solid var(--ui-line); }

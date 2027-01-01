@@ -59,7 +59,7 @@
         <div class={panelOpen ? "flex" : "hidden"}><Sidebar/></div>
         <div class="relative flex min-w-0 flex-1">
             <Canvas/>
-            {#if !global.data.nodes.length}<Welcome onexample={() => topBar.openExample()} onimport={() => topBar.chooseFile()}/>{/if}
+            {#if !global.data.nodes.length}<Welcome onexample={(example) => topBar.openExample(example)} onimport={() => topBar.chooseFile()}/>{/if}
             {#if isDragging}<div class="drop">Déposez le fichier .db pour l'ouvrir</div>{/if}
         </div>
     </div>

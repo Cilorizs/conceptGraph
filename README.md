@@ -14,7 +14,9 @@ Il n'y a ni compte ni serveur de données. La base est un fichier SQLite de l'ut
 - `Exporter` télécharge cette copie. Le navigateur peut l'effacer : exportez régulièrement.
 - Les fichiers dont les classes sont écrites en CSS sont convertis à l'import : seules les couleurs et la bordure sont gardées.
 
-Quand le graphe est vide, l'application propose de créer un premier nœud, d'ouvrir l'exemple (`static/physique-lycee.db`) ou d'importer un fichier.
+Quand le graphe est vide, l'application propose de créer un premier nœud, d'ouvrir un exemple ou d'importer un fichier. Le bouton `Exemples` les propose aussi à tout moment.
+
+Pour ajouter un exemple : mettre son fichier `.db` dans `static`, l'autoriser dans `.gitignore`, et le décrire dans `src/lib/examples.ts`.
 
 | Action | Commande |
 |---|---|
