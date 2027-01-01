@@ -1,5 +1,6 @@
 import { cssClassName } from '$lib/db/classStyle';
 import { DATA_ADDRESS } from '../../embeddedFiles';
+import { formulasToText, formulaToText } from '../../formulaText';
 import type { GraphCamera } from '../cameras';
 import { LINE_CARD_HEIGHT } from '../cardMetrics';
 import { GroupLayer } from '../GroupLayer';
@@ -161,7 +162,11 @@ export class GroupsConfiguration extends ArrangedConfiguration {
         const { type, data } = this.graph.nodes[group.hub];
         if (type === 'img') return 'Image';
         if (type === 'audio') return 'Son';
-        const name = data?.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').replace(DATA_ADDRESS, '').replace(/[#*_`$]/g, '').split('\n').find((line) => line.trim())?.trim();
-        return name || 'Sans nom';
+        if (type === 'latex') return formulaToText(data ?? '') || 'Sans nom';
+        const text = data?.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').replace(DATA_ADDRESS, '') ?? '';
+        // The signs of Markdown disappear, but not the `_` that a formula keeps before an index.
+        const lines = formulasToText(text).replace(/[#*`$]|(?<![^\s(])_|_(?=\s|$)/g, '').split('\n').map((line) => line.trim()).filter(Boolean);
+        // « … is equal to: » says nothing without the formula that follows.
+        return (lines[0]?.endsWith(':') ? lines.slice(0, 2).join(' ') : lines[0]) || 'Sans nom';
     }
 }
