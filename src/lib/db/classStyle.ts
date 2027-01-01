@@ -5,6 +5,9 @@ export type ClassStyle = Omit<Class, 'name' | 'position'>;
 /** The style of a class that defines nothing: the one of a bare node. */
 export const DEFAULT_STYLE: ClassStyle = { background: '#ffffffff', color: '#000000', borderColor: '#000000', borderWidth: 0, borderRadius: 20 };
 
+/** The look of a class that the user has just created. */
+export const NEW_CLASS_STYLE: ClassStyle = { background: '#fff9efff', color: '#33261d', borderColor: '#d8c7ae', borderWidth: 4, borderRadius: 35 };
+
 export const MAX_BORDER_WIDTH = 40;
 /** Enough for a card with one line of text to have round ends. */
 export const MAX_BORDER_RADIUS = 100;

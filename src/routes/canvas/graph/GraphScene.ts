@@ -3,6 +3,11 @@ import type * as Three from 'three';
 const TEXTURE_WIDTH = 256;
 const QUAD = [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0];
 
+/** Parts of a curved link. */
+const LINK_SEGMENTS = 32;
+/** From this many links, they are straight: each one is drawn several times less. */
+const MAX_CURVED_LINKS = 10000;
+
 const COMMON = /* glsl */ `
     uniform highp sampler2D uPositions;
     uniform vec2 uViewport;
@@ -14,15 +19,19 @@ const COMMON = /* glsl */ `
 
 /** Size of the glow around the ring of a halo, relative to it. */
 const HALO = 'const float HALO_GLOW = 1.0;';
+/** Size of the shadow of a card, in its pixels before scaling. */
+const SHADOW = 'const float SHADOW = 36.0;';
 
 const CARD_VERTEX = /* glsl */ `${COMMON}
     ${HALO}
+    ${SHADOW}
     uniform float uHiddenDistance;
     attribute float aIndex;
     attribute vec2 aSize;
     attribute vec4 aFill;
     attribute vec4 aBorder; // rgb + thickness relative to the height
-    attribute float aRadius; // of the corners, relative to the height
+    attribute vec2 aCorner; // radius, then one pixel of the card before scaling, both relative to the height
+    uniform bool uScreenDoor;
     attribute float aOpacity; // of the whole card, on top of the one of the fill
     attribute vec4 aHalo; // same, around the card. No halo when the thickness is 0
     varying vec4 vFill;
@@ -31,6 +40,7 @@ const CARD_VERTEX = /* glsl */ `${COMMON}
     varying vec2 vHalf;
     varying float vThickness;
     varying float vRadius;
+    varying float vShadow;
     varying vec4 vHalo;
     void main() {
         vec4 center = projectionMatrix * viewMatrix * vec4(nodePosition(aIndex), 1.0);
@@ -43,8 +53,10 @@ const CARD_VERTEX = /* glsl */ `${COMMON}
         // From afar the halo stays thick enough to find the node.
         vHalo = vec4(aHalo.rgb, aHalo.a > 0.0 ? max(aHalo.a * pixels.y, 4.0) : 0.0);
         vHalf = pixels * 0.5;
-        vRadius = min(aRadius * pixels.y, min(vHalf.x, vHalf.y)); // as in CSS
-        pixels += 2.0 * vHalo.a * (1.0 + HALO_GLOW);
+        vRadius = min(aCorner.x * pixels.y, min(vHalf.x, vHalf.y)); // as in CSS
+        // Blending would need sorting with a depth buffer: no shadow there.
+        vShadow = uScreenDoor ? 0.0 : SHADOW * aCorner.y * pixels.y;
+        pixels += 2.0 * max(vHalo.a * (1.0 + HALO_GLOW), vShadow * 1.5);
         vPixel = position.xy * pixels;
         gl_Position = center;
         gl_Position.xy += position.xy * pixels * 2.0 / uViewport * center.w;
@@ -60,6 +72,7 @@ const CARD_FRAGMENT = /* glsl */ `
     varying vec2 vHalf;
     varying float vThickness;
     varying float vRadius;
+    varying float vShadow;
     varying vec4 vHalo;
     void main() {
         // Distance to the edge of the card, negative inside.
@@ -75,7 +88,15 @@ const CARD_FRAGMENT = /* glsl */ `
             gl_FragColor = vec4(outside < 0.3 ? vec3(1.0) : vHalo.rgb, alpha);
             return;
         }
-        if (edge > 0.0) discard;
+        if (edge > 0.0) {
+            // Lower than the card, as if the light came from above.
+            vec2 shifted = abs(vPixel + vec2(0.0, 0.4 * vShadow)) - vHalf + vRadius;
+            float away = length(max(shifted, 0.0)) + min(max(shifted.x, shifted.y), 0.0) - vRadius;
+            float shade = vShadow > 0.5 ? 0.4 * vBorder.a * pow(clamp(1.0 - away / vShadow, 0.0, 1.0), 2.0) : 0.0;
+            if (shade < 0.004) discard;
+            gl_FragColor = vec4(0.06, 0.04, 0.03, shade);
+            return;
+        }
         vec4 color = -edge < vThickness ? vBorder : vFill;
         // Only the corners need to be smoothed: a straight side ends with its row of pixels. A halo already surrounds a selected card.
         if (vHalo.a == 0.0 && min(corner.x, corner.y) > 0.0) color.a *= min(0.5 - edge, 1.0);
@@ -86,6 +107,9 @@ const CARD_FRAGMENT = /* glsl */ `
     }`;
 
 const LINK_VERTEX = /* glsl */ `${COMMON}
+    uniform bool uScreenDoor;
+    uniform float uSegments;
+    const float BEND = 0.06; // how far from the straight line, relative to the length
     attribute vec2 aEnds;
     attribute float aWidth;
     attribute vec4 aColor;
@@ -93,16 +117,25 @@ const LINK_VERTEX = /* glsl */ `${COMMON}
     varying float vOffset;
     varying float vHalfWidth;
     void main() {
-        vec4 a = projectionMatrix * viewMatrix * vec4(nodePosition(aEnds.x), 1.0);
-        vec4 b = projectionMatrix * viewMatrix * vec4(nodePosition(aEnds.y), 1.0);
+        vec3 from = nodePosition(aEnds.x), to = nodePosition(aEnds.y), way = to - from;
+        // Bent sideways, in the plane of the flat views, horizontally in space.
+        vec3 bend = uScreenDoor ? cross(way, vec3(0.0, 1.0, 0.0)) : vec3(-way.y, way.x, 0.0);
+        bend *= uSegments > 1.0 ? 4.0 * BEND : 0.0;
+        // This quad is one part of the link.
+        float start = position.z / uSegments, end = (position.z + 1.0) / uSegments;
+        mat4 toClip = projectionMatrix * viewMatrix;
+        vec4 a = toClip * vec4(from + way * start + bend * start * (1.0 - start), 1.0);
+        vec4 b = toClip * vec4(from + way * end + bend * end * (1.0 - end), 1.0);
         const float NEAR = 0.5;
         if (a.w < NEAR && b.w < NEAR) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         if (a.w < NEAR) a = mix(a, b, (NEAR - a.w) / (b.w - a.w));
         if (b.w < NEAR) b = mix(b, a, (NEAR - b.w) / (a.w - b.w));
-        vec2 along = (b.xy / b.w - a.xy / a.w) * uViewport;
+        vec4 p = mix(a, b, position.x + 0.5);
+        // The direction of the curve at this point, the same for the next part: there is no gap between them.
+        vec4 slope = toClip * vec4(way + bend * (1.0 - 2.0 * mix(start, end, position.x + 0.5)), 0.0);
+        vec2 along = (slope.xy * p.w - p.xy * slope.w) * uViewport;
         float len = length(along);
         along = len > 1e-5 ? along / len : vec2(1.0, 0.0);
-        vec4 p = mix(a, b, position.x + 0.5);
         // The width is fixed in the world. Links thinner than a pixel fade instead, but stay perceptible.
         float trueWidth = aWidth * uPixelScale / p.w;
         float width = max(1.0, trueWidth);
@@ -128,7 +161,8 @@ export class GraphScene {
     sizes!: Float32Array;
     fills!: Float32Array;
     borders!: Float32Array;
-    radii!: Float32Array;
+    /** Two numbers per card, see `aCorner`. */
+    corners!: Float32Array;
     halos!: Float32Array;
     opacities!: Float32Array;
     linkWidths!: Float32Array;
@@ -153,7 +187,8 @@ export class GraphScene {
             uViewport: { value: new THREE.Vector2(1, 1) },
             uPixelScale: { value: 1 },
             uHiddenDistance: { value: Infinity },
-            uScreenDoor: { value: depth }
+            uScreenDoor: { value: depth },
+            uSegments: { value: 1 }
         };
     }
 
@@ -168,17 +203,19 @@ export class GraphScene {
         this.sizes = new Float32Array(nodeCount * 2);
         this.fills = new Float32Array(nodeCount * 4);
         this.borders = new Float32Array(nodeCount * 4);
-        this.radii = new Float32Array(nodeCount);
+        this.corners = new Float32Array(nodeCount * 2);
         this.halos = new Float32Array(nodeCount * 4);
         this.opacities = new Float32Array(nodeCount);
         this.linkWidths = new Float32Array(linkCount);
         this.linkColors = new Float32Array(linkCount * 4);
 
+        const segments = linkCount > MAX_CURVED_LINKS ? 1 : LINK_SEGMENTS;
+        this.uniforms.uSegments.value = segments;
         this.links = this.quads(linkCount, LINK_VERTEX, LINK_FRAGMENT, false,
-            { aEnds: [Float32Array.from(links), 2], aWidth: [this.linkWidths, 1], aColor: [this.linkColors, 4] });
+            { aEnds: [Float32Array.from(links), 2], aWidth: [this.linkWidths, 1], aColor: [this.linkColors, 4] }, segments);
         this.cards = this.quads(nodeCount, CARD_VERTEX, CARD_FRAGMENT, this.depth, {
             aIndex: [Float32Array.from({ length: nodeCount }, (_, i) => i), 1],
-            aSize: [this.sizes, 2], aFill: [this.fills, 4], aBorder: [this.borders, 4], aRadius: [this.radii, 1], aHalo: [this.halos, 4], aOpacity: [this.opacities, 1]
+            aSize: [this.sizes, 2], aFill: [this.fills, 4], aBorder: [this.borders, 4], aCorner: [this.corners, 2], aHalo: [this.halos, 4], aOpacity: [this.opacities, 1]
         });
         // three draws opaque objects first, so that cards hide the links behind them in 3D.
         this.cards.renderOrder = 1;
@@ -195,7 +232,7 @@ export class GraphScene {
         this.positions.needsUpdate = true;
     }
 
-    cardsChanged() { this.touch(this.cards, ['aSize', 'aFill', 'aBorder', 'aRadius', 'aHalo', 'aOpacity']); }
+    cardsChanged() { this.touch(this.cards, ['aSize', 'aFill', 'aBorder', 'aCorner', 'aHalo', 'aOpacity']); }
     linksChanged() { this.touch(this.links, ['aWidth', 'aColor']); }
 
     setBackground(color: number) {
@@ -221,11 +258,13 @@ export class GraphScene {
         this.canvas.remove();
     }
 
-    private quads(count: number, vertexShader: string, fragmentShader: string, depthWrite: boolean, attributes: Record<string, [Float32Array, number]>) {
+    private quads(count: number, vertexShader: string, fragmentShader: string, depthWrite: boolean, attributes: Record<string, [Float32Array, number]>, segments = 1) {
         const THREE = this.THREE;
         const geometry = new THREE.InstancedBufferGeometry();
-        geometry.setAttribute('position', new THREE.Float32BufferAttribute(QUAD, 3));
-        geometry.setIndex([0, 1, 2, 0, 2, 3]);
+        // One quad per segment, whose number is the third coordinate.
+        const numbers = Array.from({ length: segments }, (_, i) => i);
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(numbers.flatMap((n) => QUAD.map((value, i) => (i % 3 === 2 ? n : value))), 3));
+        geometry.setIndex(numbers.flatMap((n) => [0, 1, 2, 0, 2, 3].map((corner) => 4 * n + corner)));
         geometry.instanceCount = count;
         for (const [name, [array, size]] of Object.entries(attributes))
             geometry.setAttribute(name, new THREE.InstancedBufferAttribute(array, size));

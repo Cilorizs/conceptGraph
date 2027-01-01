@@ -14,7 +14,7 @@ export type CardStyle = {
 };
 export type CardSize = { width: number; height: number };
 
-/** Height of a card with one line of text, before scaling: 1.5 x 100px, plus the padding and a border. */
+/** The size of the nodes is the height of a card this high before scaling: about one line of text, 1.5 x 100px, and a thin frame. */
 export const LINE_CARD_HEIGHT = 180;
 /** Size of the text of a card, before scaling. */
 export const TEXT_SIZE = 100;

@@ -26,7 +26,11 @@ const DOUBLE_CLICK_TOLERANCE = 8;
 const SMOOTHING = 0.35;
 const SMOOTHING_FRAMES = 20;
 /** Around the selected nodes, which keep the style of their class. */
-const HALO_COLORS = { source: [0.18, 0.48, 1], target: [1, 0.23, 0.19] };
+const HALO_COLORS = { source: [0.435, 0.659, 0.863], target: [0.925, 0.416, 0.322] };
+/** How much a link takes the color of its source node. */
+const LINK_TINT = 0.55;
+/** The nodes are measured with the font of the page, which must be there. Longest wait for it, in milliseconds. */
+const FONT_DELAY = 3000;
 /** In the pixels of the node before scaling, like its border. */
 const HALO_WIDTH = 45;
 
@@ -101,7 +105,9 @@ export class ConceptGraph implements GraphHost {
     }
 
     public async draw(container: HTMLElement, data: GraphData) {
+        const font = document.fonts?.load(`600 100px ${getComputedStyle(container).fontFamily}`).catch(() => {});
         this.THREE = await import('three');
+        await Promise.race([font, new Promise((resolve) => setTimeout(resolve, FONT_DELAY))]);
         this.root = container;
         this.cleanup = new AbortController();
         this.text = document.createElement('canvas').getContext('2d');
@@ -166,17 +172,17 @@ export class ConceptGraph implements GraphHost {
         for (const { id } of changed) this.onSettingChange(id, key, value);
     }
 
-    /** What is drawn on the background is white or black, to be seen on it. */
+    /** What is drawn on the background is light or dark, to be seen on it. */
     private applyBackground() {
         const color = this.active.settings[BACKGROUND_KEY], light = isLight(color);
         const { style } = document.documentElement;
         style.setProperty('--graph-background', toHexColor(color));
-        style.setProperty('--graph-ink', light ? 'black' : 'white');
-        style.setProperty('--graph-halo', light ? 'white' : 'black');
+        style.setProperty('--graph-ink', light ? '#33261d' : '#f6ecdf');
+        style.setProperty('--graph-halo', light ? '#fffaf2' : '#16110e');
         if (!this.root) return;
         this.scene.setBackground(color);
-        this.linkColor = light ? [0, 0, 0] : [1, 1, 1];
-        this.highlightColor = light ? [0.85, 0.4, 0] : [1, 1, 0];
+        this.linkColor = light ? [0.35, 0.25, 0.17] : [0.91, 0.84, 0.74];
+        this.highlightColor = light ? [0.77, 0.38, 0.1] : [0.96, 0.74, 0.34];
         this.linksDirty = true;
     }
 
@@ -433,6 +439,7 @@ export class ConceptGraph implements GraphHost {
         this.labels.invalidate(this.nodes[index]);
         delete this.sizes[index];
         this.dirtyCards.add(index);
+        this.linksDirty = true; // they have the color of their source
     }
 
     private isTransparent(index: number) {
@@ -444,7 +451,7 @@ export class ConceptGraph implements GraphHost {
         const style = this.labels.getStyle(this.drawer.getClassName(node));
         const size = this.sizeOf(index);
         const height = this.active.isHidden(index) ? 0 : this.active.cardHeight(this.levels[index], size);
-        const { sizes, fills, borders, radii, halos, opacities } = this.scene;
+        const { sizes, fills, borders, corners, halos, opacities } = this.scene;
         sizes[2 * index] = (height * size.width) / size.height;
         sizes[2 * index + 1] = height;
         fills.set(style.fill, 4 * index);
@@ -453,7 +460,8 @@ export class ConceptGraph implements GraphHost {
         opacities[index] = height && !isReplaced ? this.drawer.getOpacity(node.id) : 0;
         borders.set(style.border, 4 * index);
         borders[4 * index + 3] = style.borderWidth / size.height;
-        radii[index] = style.borderRadius / size.height;
+        corners[2 * index] = style.borderRadius / size.height;
+        corners[2 * index + 1] = 1 / size.height;
         const selection = this.drawer.getSelection(node.id);
         halos.set(selection && height ? [...HALO_COLORS[selection], HALO_WIDTH / size.height] : [0, 0, 0, 0], 4 * index);
     }
@@ -467,9 +475,16 @@ export class ConceptGraph implements GraphHost {
             if (opacity && highlighted) opacity = 1;
             else if (this.subgraphLinks && !this.subgraphLinks.has(link)) opacity = Math.min(opacity, FADED_LINK_OPACITY);
             linkWidths[i] = this.active.linkWidth(this.levels[source], this.levels[target]) * (highlighted ? 2.5 : 1);
-            linkColors.set([...(highlighted ? this.highlightColor : this.linkColor), opacity], 4 * i);
+            linkColors.set([...(highlighted ? this.highlightColor : this.tint(source)), opacity], 4 * i);
         });
         this.scene.linksChanged();
+    }
+
+    private tint(source: number) {
+        const { border, borderWidth, fill } = this.labels.getStyle(this.drawer.getClassName(this.nodes[source]));
+        // The fills are light: on a light background, the borders are easier to see.
+        const color = borderWidth && (fill[3] < 0.5 || isLight(this.active.settings[BACKGROUND_KEY])) ? border : fill;
+        return this.linkColor.map((value, i) => value + (color[i] - value) * LINK_TINT);
     }
 
     private project() {

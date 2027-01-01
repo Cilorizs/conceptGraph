@@ -1,20 +1,26 @@
 @import "tailwindcss";
+@import "@fontsource-variable/nunito";
+@import "@fontsource-variable/nunito/wght-italic.css";
+
+@theme {
+    --font-sans: "Nunito Variable", ui-rounded, system-ui, sans-serif;
+}
 
 /* Shared look of the interface. Everything is prefixed and scoped to `ui-` classes: node
    classes are written by the user, and nodes inherit the text style of the page. */
 :root {
-    --ui-bg: #1f2125;
-    --ui-raised: #2d3036;
-    --ui-hover: #3a3e46;
-    --ui-line: #3f434b;
-    --ui-text: #e6e8eb;
-    --ui-muted: #a3a9b3;
-    --ui-accent: #3b82f6;
-    --ui-danger: #f87171;
+    --ui-bg: #211c19;
+    --ui-raised: #332b26;
+    --ui-hover: #423730;
+    --ui-line: #4c4038;
+    --ui-text: #f3eadf;
+    --ui-muted: #b8a898;
+    --ui-accent: #b5562f;
+    --ui-danger: #f28b78;
     /* Replaced by the color the user chooses, and those that can be seen on it. */
-    --graph-background: #404040;
-    --graph-ink: white;
-    --graph-halo: black;
+    --graph-background: #2b2622;
+    --graph-ink: #f6ecdf;
+    --graph-halo: #16110e;
 }
 
 body {
@@ -45,7 +51,7 @@ body {
 }
 .ui-btn:hover { background: var(--ui-hover); }
 .ui-btn[aria-pressed="true"], .ui-btn-primary { background: var(--ui-accent); border-color: var(--ui-accent); color: white; }
-.ui-btn-primary:hover { background: #2563eb; }
+.ui-btn-primary:hover { background: #9a4726; }
 .ui-btn:disabled, .ui-btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }
 
 .ui-group { display: inline-flex; }

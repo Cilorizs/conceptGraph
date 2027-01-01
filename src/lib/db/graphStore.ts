@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/sql-js';
 import type { Database } from 'sql.js';
-import { cleanStyle, DEFAULT_CLASS, DEFAULT_STYLE } from './classStyle';
+import { cleanStyle, DEFAULT_CLASS, DEFAULT_STYLE, NEW_CLASS_STYLE } from './classStyle';
 import { deleteOrphanPositions, loadConfigurations } from './configurationStore';
 import { prepareDatabase, query, CLASS_COLUMNS } from './migrate';
 import { classesTable, linksTable, nodesTable, type Class, type Link, type Node } from './schema';
@@ -19,7 +19,7 @@ export function createTables(db: Database) {
     db.run(`CREATE TABLE Links (source integer NOT NULL, target integer NOT NULL, type text NOT NULL, data text)`);
     db.run(`CREATE TABLE Classes (name text NOT NULL, ${CLASS_COLUMNS})`);
     prepareDatabase(db);
-    drizzle(db).insert(classesTable).values({ ...DEFAULT_STYLE, name: DEFAULT_CLASS, borderWidth: 5 }).run();
+    drizzle(db).insert(classesTable).values({ ...NEW_CLASS_STYLE, name: DEFAULT_CLASS }).run();
 }
 
 const NODE_TYPES: readonly string[] = nodesTable.type.enumValues;

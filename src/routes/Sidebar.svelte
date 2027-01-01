@@ -60,8 +60,8 @@
     .counts { display: flex; gap: 14px; color: var(--ui-text); }
     .counts > span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
     /* As the halos of the nodes. */
-    .source::before { background: rgb(46 122 255); }
-    .target::before { background: rgb(255 59 48); }
+    .source::before { background: #6fa8dc; }
+    .target::before { background: #ec6a52; }
     .actions > button { flex: auto; min-width: 0; padding: 0 6px; }
     .modes > button { flex: 1; min-width: 0; padding: 0 6px; }
 </style>

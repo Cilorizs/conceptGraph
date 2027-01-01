@@ -47,7 +47,7 @@ const display = (nodeSize: number, levelMultiplier: number): SettingDefinition[]
     { key: 'levelMultiplier', label: 'Par niveau', section: 'Affichage', default: levelMultiplier, min: 1, max: 2.5, step: 0.05, format: 'multiplier' },
     { key: MAX_WIDTH_KEY, label: 'Largeur max', section: 'Affichage', default: 1000, min: 300, max: 3000, step: 50 },
     { key: MAX_LABELS_KEY, label: 'Textes max', section: 'Affichage', default: 300, min: 0, max: 1000, step: 50 },
-    { key: BACKGROUND_KEY, label: 'Fond', section: 'Affichage', default: 0x404040, min: 0, max: 0xffffff, isColor: true, isShared: true }
+    { key: BACKGROUND_KEY, label: 'Fond', section: 'Affichage', default: 0x2b2622, min: 0, max: 0xffffff, isColor: true, isShared: true }
 ];
 
 /** How the keyboard moves the camera, per second. Read by the camera at each frame. */

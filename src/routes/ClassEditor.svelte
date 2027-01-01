@@ -1,6 +1,6 @@
 <script lang="ts">
     import { untrack } from 'svelte';
-    import { DEFAULT_CLASS, DEFAULT_STYLE, joinAlpha, splitAlpha, toCss, MAX_BORDER_RADIUS, MAX_BORDER_WIDTH } from '$lib/db/classStyle';
+    import { DEFAULT_CLASS, joinAlpha, splitAlpha, toCss, MAX_BORDER_RADIUS, MAX_BORDER_WIDTH, NEW_CLASS_STYLE } from '$lib/db/classStyle';
     import type { Class, Node } from '$lib/db/schema';
     import { global, nodeHTMLElementDrawer, pendingModifStorer } from './global.svelte';
     import ColorField from './ui/ColorField.svelte';
@@ -12,7 +12,7 @@
 
     // Nothing changes in the graph until the user validates.
     const cls = untrack(() => edited) ?? {
-        ...DEFAULT_STYLE, name : '', borderWidth : 5,
+        ...NEW_CLASS_STYLE, name : '',
         position : Math.max(-1, ...global.data.classes.map((other : Class) => other.position)) + 1
     };
     const isNew = untrack(() => !edited), isDefault = cls.name === DEFAULT_CLASS;
@@ -118,5 +118,5 @@
         border-radius: 6px;
         background: repeating-linear-gradient(120deg, var(--graph-background) 0 22px, color-mix(in srgb, var(--graph-ink) 45%, var(--graph-background)) 22px 24px);
     }
-    .card { zoom: 0.35; padding: 10px; min-width: 100px; max-width: 1000px; font-size: 100px; font-weight: 500; line-height: 1.5; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card { zoom: 0.35; padding: 30px; min-width: 100px; max-width: 1000px; font-size: 100px; font-weight: 600; line-height: 1.5; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

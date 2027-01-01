@@ -2,10 +2,11 @@ import type { Box, Group } from './groupLayout';
 
 const MIN_FONT_SIZE = 10;
 /** For the groups without a style. The deeper the group, the lighter. */
-const CLOSED_COLORS = ['#2d3036', '#3b4049', '#4a505b', '#59606d', '#68707f'];
+const CLOSED_COLORS = ['#3a302a', '#483c34', '#564840', '#65564c', '#746459'];
 
-/** How much of the background of its style an open group takes: what it contains must stand out. */
-const OPEN_OPACITY = 0.14;
+/** How much of the background of its style an open group takes: what it contains must stand out.
+ * Less at each depth, because the groups are on top of each other. */
+const openOpacity = (depth: number) => 0.14 * 0.5 ** depth;
 
 /** Frames and titles of the groups and of their subgroups, in the style of the node that names them. The titles keep a readable size at any zoom. */
 export class GroupLayer {
@@ -19,7 +20,7 @@ export class GroupLayer {
     constructor() {
         Object.assign(this.element.style, { position: 'absolute', inset: '0', overflow: 'hidden', pointerEvents: 'none' });
         Object.assign(this.path.style, {
-            position: 'absolute', left: '8px', top: '8px', maxWidth: 'calc(100% - 16px)', padding: '3px 10px', borderRadius: '6px', background: '#1f2125',
+            position: 'absolute', left: '8px', top: '8px', maxWidth: 'calc(100% - 16px)', padding: '3px 10px', borderRadius: '6px', background: '#211c19',
             color: 'white', fontSize: '13px', fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
         });
     }
@@ -70,7 +71,7 @@ export class GroupLayer {
             frame.style.backgroundColor = closed ? 'var(--graph-background)' : 'transparent';
             frame.style.borderColor = className ? '' : 'color-mix(in srgb, var(--graph-ink) 25%, transparent)';
             fill.style.backgroundColor = className ? '' : closed ? CLOSED_COLORS[Math.min(group.depth, CLOSED_COLORS.length - 1)] : 'var(--graph-ink)';
-            fill.style.opacity = String(closed ? 1 : className ? OPEN_OPACITY : 0.04);
+            fill.style.opacity = String(closed ? 1 : className ? openOpacity(group.depth) : 0.04);
             title.style.color = !closed ? 'var(--graph-ink)' : className ? '' : 'white';
             title.style.textShadow = closed ? 'none' : '0 0 4px var(--graph-halo), 0 0 4px var(--graph-halo)';
             const header = (group.header * height) / group.height;

@@ -64,7 +64,7 @@ function showExternalMedia() {
 :global  {
 
     .node {
-        padding: 10px;
+        padding: 30px;
         border-radius: 20px;
         position: absolute;
         left: 0;
@@ -75,11 +75,11 @@ function showExternalMedia() {
         min-width: 100px;
         max-width: var(--node-max-width);
         font-size: 100px;
-        font-weight: 500;
+        font-weight: 600;
         h1 { font-size: 1.5em; }
         > audio { width: 900px; max-width: 100%; }
         flex-shrink: 0;
-        background-color: rgb(255,255,255);
+        background-color: #fff9ef;
         user-select: none;
     }
 
