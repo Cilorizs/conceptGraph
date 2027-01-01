@@ -37,13 +37,14 @@ test('the subgroups share the nodes of their group, under another name', () => {
 test('every group is inside its parent, under the title, and overlaps no other', () => {
     const layout = new GroupLayout(levels.length, ends, levels, options);
     const positions = new Float32Array(3 * levels.length);
-    layout.overview(levels.map(() => ({ width: 120, height: 20 })), positions);
+    const sizes = levels.map((_, i) => ({ width: 60 + 20 * (i % 7), height: i % 5 ? 20 : 50 }));
+    layout.overview(sizes, positions);
     const sides = ({ x, y, width, height }: Group) => ({ left: x - width / 2, right: x + width / 2, top: y - height / 2, bottom: y + height / 2 });
     for (const group of layout.groups) {
         const a = sides(group);
         if (group.parent) {
             const p = sides(group.parent);
-            expect(a.left > p.left && a.right < p.right && a.top >= p.top + group.parent.header && a.bottom < p.bottom).toBe(true);
+            expect(a.left > p.left && a.right < p.right && a.top >= p.top + group.parent.header - 1e-6 && a.bottom < p.bottom).toBe(true);
         }
         for (const other of layout.groups) {
             if (other === group || other.parent !== group.parent) continue;
@@ -52,10 +53,26 @@ test('every group is inside its parent, under the title, and overlaps no other',
         }
     }
     levels.forEach((_, i) => {
-        const box = sides(layout.groups[layout.groupOf[i]]);
-        expect(layout.groups[layout.groupOf[i]].children).toEqual([]);
-        expect(positions[3 * i] > box.left && positions[3 * i] < box.right && positions[3 * i + 1] > box.top && positions[3 * i + 1] < box.bottom).toBe(true);
+        const group = layout.groups[layout.groupOf[i]], box = sides(group);
+        expect(group.children).toEqual([]);
+        const card = sides({ ...sizes[i], x: positions[3 * i], y: positions[3 * i + 1] } as Group);
+        expect(card.left > box.left && card.right < box.right && card.top >= box.top + group.header - 1e-3 && card.bottom < box.bottom).toBe(true);
     });
+});
+
+test('the groups share the whole area, and their nodes fill a good part of it', () => {
+    for (const scale of [1, 30]) {
+        const layout = new GroupLayout(levels.length, ends, levels, options);
+        const sizes = levels.map((_, i) => ({ width: scale * (60 + 20 * (i % 7)), height: scale * (i % 5 ? 20 : 50) }));
+        layout.overview(sizes, new Float32Array(3 * levels.length));
+        const area = (boxes: { width: number; height: number }[]) => boxes.reduce((sum, { width, height }) => sum + width * height, 0);
+        const roots = layout.groups.filter(({ parent }) => !parent);
+        const left = Math.min(...roots.map((g) => g.x - g.width / 2)), right = Math.max(...roots.map((g) => g.x + g.width / 2));
+        const top = Math.min(...roots.map((g) => g.y - g.height / 2)), bottom = Math.max(...roots.map((g) => g.y + g.height / 2));
+        const whole = (right - left) * (bottom - top);
+        expect(area(roots) / whole).toBeGreaterThan(0.9);
+        expect(area(sizes) / whole).toBeGreaterThan(0.15);
+    }
 });
 
 test('gathers many groups into fewer, and follows the size and the depth asked', () => {

@@ -9,8 +9,8 @@ import type { GraphHost } from './Configuration';
 
 /** Height in pixels of a line of text below which the nodes cannot be aimed at: the title of their group replaces them. */
 const MIN_CLICKABLE_HEIGHT = 6;
-/** Height in pixels of the subgroups from which most of them can be read: they appear. */
-const MIN_SUBGROUP_HEIGHT = 32;
+/** Size in pixels of the subgroups from which the titles of most of them can be read: they appear. */
+const MIN_SUBGROUP_WIDTH = 110, MIN_SUBGROUP_HEIGHT = 44;
 const LINE = { width: 0, height: LINE_CARD_HEIGHT };
 
 /**
@@ -101,7 +101,7 @@ export class GroupsConfiguration extends ArrangedConfiguration {
             const { children, members } = group;
             this.contentZooms.set(group, children.length
                 // The nodes of a subgroup may be large enough before its title.
-                ? Math.min(MIN_SUBGROUP_HEIGHT / median(children.map(({ height }) => height)), ...children.map((child) => this.contentZooms.get(child)!))
+                ? Math.min(Math.max(MIN_SUBGROUP_WIDTH / median(children.map(({ width }) => width)), MIN_SUBGROUP_HEIGHT / median(children.map(({ height }) => height))), ...children.map((child) => this.contentZooms.get(child)!))
                 : MIN_CLICKABLE_HEIGHT / median(members.map((index) => this.cardHeight(levels[index], LINE))));
         }
     }

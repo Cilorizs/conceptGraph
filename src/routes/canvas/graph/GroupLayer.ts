@@ -76,7 +76,7 @@ export class GroupLayer {
             title.style.textShadow = closed ? 'none' : '0 0 4px var(--graph-halo), 0 0 4px var(--graph-halo)';
             const header = (group.header * height) / group.height;
             const fontSize = closed ? Math.min(22, Math.max(MIN_FONT_SIZE, Math.min(height * 0.45, width / 9)))
-                : group.children.length ? Math.min(26, Math.max(MIN_FONT_SIZE, Math.min(header * 0.75, width / (0.6 * title.textContent!.length)))) : 14;
+                : Math.min(26, Math.max(MIN_FONT_SIZE, Math.min(header * 0.75, width / (0.6 * title.textContent!.length))));
             title.style.fontSize = `${fontSize}px`;
             title.style.lineHeight = '1.15';
             // Long titles use a second line when there is room for it.
