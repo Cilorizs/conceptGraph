@@ -5,6 +5,7 @@ export type CardStyle = {
     fill: [number, number, number, number];
     border: [number, number, number];
     borderWidth: number;
+    borderRadius: number;
     padding: number;
     minWidth: number;
     maxWidth: number;

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { untrack } from 'svelte';
-    import { DEFAULT_CLASS, DEFAULT_STYLE, joinAlpha, splitAlpha, toCss, MAX_BORDER_WIDTH } from '$lib/db/classStyle';
+    import { DEFAULT_CLASS, DEFAULT_STYLE, joinAlpha, splitAlpha, toCss, MAX_BORDER_RADIUS, MAX_BORDER_WIDTH } from '$lib/db/classStyle';
     import type { Class, Node } from '$lib/db/schema';
     import { global, nodeHTMLElementDrawer, pendingModifStorer } from './global.svelte';
     import ColorField from './ui/ColorField.svelte';
@@ -23,7 +23,8 @@
     let color = $state(cls.color);
     let borderColor = $state(cls.borderColor);
     let borderWidth = $state(cls.borderWidth);
-    let style = $derived({ background : joinAlpha(backgroundColor, opacity), color, borderColor, borderWidth });
+    let borderRadius = $state(cls.borderRadius);
+    let style = $derived({ background : joinAlpha(backgroundColor, opacity), color, borderColor, borderWidth, borderRadius });
 
     let isSubmitted = $state(false);
     let error = $derived.by(() => {
@@ -96,6 +97,7 @@
         <h3>Bordure</h3>
         <ColorField label="Couleur" bind:value={borderColor}/>
         <Slider label="Épaisseur" value={borderWidth} min={0} max={MAX_BORDER_WIDTH} onchange={(value) => borderWidth = value}/>
+        <Slider label="Arrondi" value={borderRadius} min={0} max={MAX_BORDER_RADIUS} onchange={(value) => borderRadius = value}/>
     </section>
 </Dialog>
 
@@ -116,5 +118,5 @@
         border-radius: 6px;
         background: repeating-linear-gradient(120deg, var(--graph-background) 0 22px, color-mix(in srgb, var(--graph-ink) 45%, var(--graph-background)) 22px 24px);
     }
-    .card { zoom: 0.35; padding: 10px; min-width: 100px; max-width: 1000px; border-radius: 20px; font-size: 100px; font-weight: 500; line-height: 1.5; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card { zoom: 0.35; padding: 10px; min-width: 100px; max-width: 1000px; font-size: 100px; font-weight: 500; line-height: 1.5; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

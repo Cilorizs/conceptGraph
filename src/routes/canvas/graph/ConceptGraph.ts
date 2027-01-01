@@ -444,7 +444,7 @@ export class ConceptGraph implements GraphHost {
         const style = this.labels.getStyle(this.drawer.getClassName(node));
         const size = this.sizeOf(index);
         const height = this.active.isHidden(index) ? 0 : this.active.cardHeight(this.levels[index], size);
-        const { sizes, fills, borders, halos, opacities } = this.scene;
+        const { sizes, fills, borders, radii, halos, opacities } = this.scene;
         sizes[2 * index] = (height * size.width) / size.height;
         sizes[2 * index + 1] = height;
         fills.set(style.fill, 4 * index);
@@ -453,6 +453,7 @@ export class ConceptGraph implements GraphHost {
         opacities[index] = height && !isReplaced ? this.drawer.getOpacity(node.id) : 0;
         borders.set(style.border, 4 * index);
         borders[4 * index + 3] = style.borderWidth / size.height;
+        radii[index] = style.borderRadius / size.height;
         const selection = this.drawer.getSelection(node.id);
         halos.set(selection && height ? [...HALO_COLORS[selection], HALO_WIDTH / size.height] : [0, 0, 0, 0], 4 * index);
     }

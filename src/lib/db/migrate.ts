@@ -86,7 +86,7 @@ function moveSettings(db: Database) {
 }
 
 /** The columns of Classes after its name. */
-export const CLASS_COLUMNS = `background text NOT NULL DEFAULT '${DEFAULT_STYLE.background}', color text NOT NULL DEFAULT '${DEFAULT_STYLE.color}', border_color text NOT NULL DEFAULT '${DEFAULT_STYLE.borderColor}', border_width real NOT NULL DEFAULT ${DEFAULT_STYLE.borderWidth}, position integer NOT NULL DEFAULT 0`;
+export const CLASS_COLUMNS = `background text NOT NULL DEFAULT '${DEFAULT_STYLE.background}', color text NOT NULL DEFAULT '${DEFAULT_STYLE.color}', border_color text NOT NULL DEFAULT '${DEFAULT_STYLE.borderColor}', border_width real NOT NULL DEFAULT ${DEFAULT_STYLE.borderWidth}, border_radius real NOT NULL DEFAULT ${DEFAULT_STYLE.borderRadius}, position integer NOT NULL DEFAULT 0`;
 
 function convertClasses(db: Database) {
     const columns = query(db, `PRAGMA table_info("Classes")`).map((row) => row.name);
@@ -97,8 +97,8 @@ function convertClasses(db: Database) {
     db.run(`UPDATE Classes SET position = (SELECT count(*) FROM Classes other WHERE other.rowid < Classes.rowid) WHERE (SELECT max(position) FROM Classes) = 0`);
     if (!columns.includes('style')) return;
     for (const { rowid, style } of query(db, `SELECT rowid, style FROM Classes`)) {
-        const { background, color, borderColor, borderWidth } = parseCss(String(style ?? ''));
-        db.run(`UPDATE Classes SET background = ?, color = ?, border_color = ?, border_width = ? WHERE rowid = ?`, [background, color, borderColor, borderWidth, rowid]);
+        const { background, color, borderColor, borderWidth, borderRadius } = parseCss(String(style ?? ''));
+        db.run(`UPDATE Classes SET background = ?, color = ?, border_color = ?, border_width = ?, border_radius = ? WHERE rowid = ?`, [background, color, borderColor, borderWidth, borderRadius, rowid]);
     }
     db.run(`ALTER TABLE Classes DROP COLUMN style`);
 }

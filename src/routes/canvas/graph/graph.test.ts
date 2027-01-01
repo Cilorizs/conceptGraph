@@ -5,7 +5,7 @@ import { placeNewNodes } from './placement';
 import { estimateCardSize, linkWidth, parseColor, type CardStyle } from './cardMetrics';
 
 const style: CardStyle = {
-    fill: [1, 1, 1, 1], border: [0, 0, 0], borderWidth: 5, padding: 10,
+    fill: [1, 1, 1, 1], border: [0, 0, 0], borderWidth: 5, borderRadius: 20, padding: 10,
     minWidth: 100, maxWidth: 530, lineHeight: 150, font: ''
 };
 const measure = (text: string) => text.length * 10;

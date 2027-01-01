@@ -25,6 +25,8 @@ export const classesTable = sqliteTable("Classes", {
     borderColor: text("border_color").notNull(),
     /** In pixels, for a text of 100 pixels. */
     borderWidth: real("border_width").notNull(),
+    /** Of the corners, in the same pixels. */
+    borderRadius: real("border_radius").notNull(),
     /** Where the class is in the list, from the lowest. */
     position: integer().notNull().default(0)
 });

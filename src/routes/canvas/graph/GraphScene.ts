@@ -22,6 +22,7 @@ const CARD_VERTEX = /* glsl */ `${COMMON}
     attribute vec2 aSize;
     attribute vec4 aFill;
     attribute vec4 aBorder; // rgb + thickness relative to the height
+    attribute float aRadius; // of the corners, relative to the height
     attribute float aOpacity; // of the whole card, on top of the one of the fill
     attribute vec4 aHalo; // same, around the card. No halo when the thickness is 0
     varying vec4 vFill;
@@ -29,6 +30,7 @@ const CARD_VERTEX = /* glsl */ `${COMMON}
     varying vec2 vPixel;
     varying vec2 vHalf;
     varying float vThickness;
+    varying float vRadius;
     varying vec4 vHalo;
     void main() {
         vec4 center = projectionMatrix * viewMatrix * vec4(nodePosition(aIndex), 1.0);
@@ -41,6 +43,7 @@ const CARD_VERTEX = /* glsl */ `${COMMON}
         // From afar the halo stays thick enough to find the node.
         vHalo = vec4(aHalo.rgb, aHalo.a > 0.0 ? max(aHalo.a * pixels.y, 4.0) : 0.0);
         vHalf = pixels * 0.5;
+        vRadius = min(aRadius * pixels.y, min(vHalf.x, vHalf.y)); // as in CSS
         pixels += 2.0 * vHalo.a * (1.0 + HALO_GLOW);
         vPixel = position.xy * pixels;
         gl_Position = center;
@@ -56,9 +59,13 @@ const CARD_FRAGMENT = /* glsl */ `
     varying vec2 vPixel;
     varying vec2 vHalf;
     varying float vThickness;
+    varying float vRadius;
     varying vec4 vHalo;
     void main() {
-        float outside = length(max(abs(vPixel) - vHalf, 0.0)) / max(vHalo.a, 0.001);
+        // Distance to the edge of the card, negative inside.
+        vec2 corner = abs(vPixel) - vHalf + vRadius;
+        float edge = length(max(corner, 0.0)) + min(max(corner.x, corner.y), 0.0) - vRadius;
+        float outside = edge / max(vHalo.a, 0.001);
         if (vHalo.a > 0.0 && outside > 0.0) {
             // A white line separates the ring from a border of the same color.
             float glow = 0.6 * pow(clamp(1.0 - (outside - 1.0) / HALO_GLOW, 0.0, 1.0), 2.0);
@@ -68,8 +75,10 @@ const CARD_FRAGMENT = /* glsl */ `
             gl_FragColor = vec4(outside < 0.3 ? vec3(1.0) : vHalo.rgb, alpha);
             return;
         }
-        vec2 inside = vHalf - abs(vPixel);
-        vec4 color = min(inside.x, inside.y) < vThickness ? vBorder : vFill;
+        if (edge > 0.0) discard;
+        vec4 color = -edge < vThickness ? vBorder : vFill;
+        // Only the corners need to be smoothed: a straight side ends with its row of pixels. A halo already surrounds a selected card.
+        if (vHalo.a == 0.0 && min(corner.x, corner.y) > 0.0) color.a *= min(0.5 - edge, 1.0);
         // With a depth buffer, transparent cards are dithered: blending would need sorting.
         float threshold = (mod(floor(gl_FragCoord.x) + 3.0 * floor(gl_FragCoord.y), 8.0) + 0.5) / 8.0;
         if (uScreenDoor && color.a < threshold) discard;
@@ -119,6 +128,7 @@ export class GraphScene {
     sizes!: Float32Array;
     fills!: Float32Array;
     borders!: Float32Array;
+    radii!: Float32Array;
     halos!: Float32Array;
     opacities!: Float32Array;
     linkWidths!: Float32Array;
@@ -158,6 +168,7 @@ export class GraphScene {
         this.sizes = new Float32Array(nodeCount * 2);
         this.fills = new Float32Array(nodeCount * 4);
         this.borders = new Float32Array(nodeCount * 4);
+        this.radii = new Float32Array(nodeCount);
         this.halos = new Float32Array(nodeCount * 4);
         this.opacities = new Float32Array(nodeCount);
         this.linkWidths = new Float32Array(linkCount);
@@ -167,7 +178,7 @@ export class GraphScene {
             { aEnds: [Float32Array.from(links), 2], aWidth: [this.linkWidths, 1], aColor: [this.linkColors, 4] });
         this.cards = this.quads(nodeCount, CARD_VERTEX, CARD_FRAGMENT, this.depth, {
             aIndex: [Float32Array.from({ length: nodeCount }, (_, i) => i), 1],
-            aSize: [this.sizes, 2], aFill: [this.fills, 4], aBorder: [this.borders, 4], aHalo: [this.halos, 4], aOpacity: [this.opacities, 1]
+            aSize: [this.sizes, 2], aFill: [this.fills, 4], aBorder: [this.borders, 4], aRadius: [this.radii, 1], aHalo: [this.halos, 4], aOpacity: [this.opacities, 1]
         });
         // three draws opaque objects first, so that cards hide the links behind them in 3D.
         this.cards.renderOrder = 1;
@@ -184,7 +195,7 @@ export class GraphScene {
         this.positions.needsUpdate = true;
     }
 
-    cardsChanged() { this.touch(this.cards, ['aSize', 'aFill', 'aBorder', 'aHalo', 'aOpacity']); }
+    cardsChanged() { this.touch(this.cards, ['aSize', 'aFill', 'aBorder', 'aRadius', 'aHalo', 'aOpacity']); }
     linksChanged() { this.touch(this.links, ['aWidth', 'aColor']); }
 
     setBackground(color: number) {

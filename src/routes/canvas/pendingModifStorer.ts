@@ -124,6 +124,7 @@ export class PendingModifStorer {
             color : classe.color,
             borderColor : classe.borderColor,
             borderWidth : classe.borderWidth,
+            borderRadius : classe.borderRadius,
             position : classe.position,
         });
     }

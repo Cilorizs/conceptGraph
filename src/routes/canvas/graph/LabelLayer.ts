@@ -70,6 +70,7 @@ export class LabelLayer {
                 fill: parseColor(css.backgroundColor),
                 border: [r, g, b],
                 borderWidth: parseFloat(css.borderTopWidth) || 0,
+                borderRadius: parseFloat(css.borderTopLeftRadius) || 0,
                 padding: parseFloat(css.paddingLeft) || 0,
                 minWidth: parseFloat(css.minWidth) || 0,
                 maxWidth: parseFloat(css.maxWidth) || Infinity,

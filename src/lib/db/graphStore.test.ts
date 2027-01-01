@@ -63,7 +63,7 @@ test('a deleted node leaves no position, and its id is not used again', () => {
 });
 
 test('two classes can swap their names', () => {
-    const A = { ...DEFAULT_STYLE, borderWidth: 5, position: 8 }, B = { ...DEFAULT_STYLE, background: '#12345680', position: 9 };
+    const A = { ...DEFAULT_STYLE, borderWidth: 5, position: 8 }, B = { ...DEFAULT_STYLE, background: '#12345680', borderRadius: 60, position: 9 };
     applyModification(db, modification({ classes: { add: ['a', 'b'] } }));
     applyModification(db, modification({ classes: { modify: [{ formerName: 'a', name: 'b', ...A }, { formerName: 'b', name: 'a', ...B }] } }));
     expect(loadGraph(db).classes.slice(-2)).toEqual([{ name: 'b', ...A }, { name: 'a', ...B }]);
@@ -106,13 +106,13 @@ test.each([
 
 test('what a file holds in place of the expected values is replaced', () => {
     db.run(`INSERT INTO Nodes (type, data, lvl, class) VALUES ('script', x'41', 'high', 3), ('md', 'a', 1e300, NULL)`);
-    db.run(`UPDATE Classes SET background = 'url(https://example.com)', color = 'red} body{display:none', border_color = '#00F', border_width = '9px;x' WHERE name = 'default'`);
+    db.run(`UPDATE Classes SET background = 'url(https://example.com)', color = 'red} body{display:none', border_color = '#00F', border_width = '9px;x', border_radius = '9px;x' WHERE name = 'default'`);
     db.run(`INSERT OR REPLACE INTO View2D_Settings VALUES ('nodeSize', 1e12), ('background', 12.4)`);
     db.run(`INSERT INTO View2D_Positions VALUES (1, 'a', 2), (2, 3, 4)`);
     const { nodes, classes, configurations } = loadGraph(db);
     expect(nodes.map(({ type, lvl, class: name }) => [type, lvl, name])).toEqual([['text', null, '3'], ['md', 100, null]]);
     expect(typeof nodes[0].data).toBe('string');
-    expect(classes.find(({ name }) => name === 'default')).toMatchObject({ background: '#ffffffff', color: '#000000', borderColor: '#0000ff', borderWidth: 0 });
+    expect(classes.find(({ name }) => name === 'default')).toMatchObject({ background: '#ffffffff', color: '#000000', borderColor: '#0000ff', borderWidth: 0, borderRadius: 20 });
     expect(configurations['2d'].settings.nodeSize).toBeLessThan(1e6);
     expect(configurations['2d'].settings.background).toBe(12);
     expect(configurations['2d'].positions).toEqual([[2, 3, 4]]);

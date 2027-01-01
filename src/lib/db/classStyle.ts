@@ -3,9 +3,11 @@ import type { Class } from './schema';
 export type ClassStyle = Omit<Class, 'name' | 'position'>;
 
 /** The style of a class that defines nothing: the one of a bare node. */
-export const DEFAULT_STYLE: ClassStyle = { background: '#ffffffff', color: '#000000', borderColor: '#000000', borderWidth: 0 };
+export const DEFAULT_STYLE: ClassStyle = { background: '#ffffffff', color: '#000000', borderColor: '#000000', borderWidth: 0, borderRadius: 20 };
 
 export const MAX_BORDER_WIDTH = 40;
+/** Enough for a card with one line of text to have round ends. */
+export const MAX_BORDER_RADIUS = 100;
 
 /** The class of the new nodes, and of those whose class is deleted. It keeps its name and cannot be deleted. */
 export const DEFAULT_CLASS = 'default';
@@ -13,8 +15,8 @@ export const DEFAULT_CLASS = 'default';
 /** The CSS class of a class of nodes. Its name can be anything, even the one of a class of the page. */
 export const cssClassName = (name: string) => 'class-' + name.replace(/[^a-zA-Z0-9-]/g, (character) => `_${character.charCodeAt(0)}_`);
 
-export const toCss = ({ background, color, borderColor, borderWidth }: ClassStyle) =>
-    `background-color: ${background}; color: ${color}; border: ${borderWidth > 0 ? `${borderWidth}px solid ${borderColor}` : 'none'};`;
+export const toCss = ({ background, color, borderColor, borderWidth, borderRadius }: ClassStyle) =>
+    `background-color: ${background}; color: ${color}; border: ${borderWidth > 0 ? `${borderWidth}px solid ${borderColor}` : 'none'}; border-radius: ${borderRadius}px;`;
 
 /** Splits `#rrggbbaa` into what a color input understands and an opacity from 0 to 100. */
 export function splitAlpha(color: string) {
@@ -74,13 +76,14 @@ function parseCssColor(text: string): string | undefined {
 }
 
 /** Keeps a style read from a file from being anything else than colors and a width: it ends up in the CSS of the page. */
-export function cleanStyle({ background, color, borderColor, borderWidth }: Record<keyof ClassStyle, unknown>): ClassStyle {
+export function cleanStyle({ background, color, borderColor, borderWidth, borderRadius }: Record<keyof ClassStyle, unknown>): ClassStyle {
     const read = (value: unknown, otherwise: string) => parseCssColor(String(value))?.slice(0, otherwise.length) ?? otherwise;
     return {
         background: read(background, DEFAULT_STYLE.background),
         color: read(color, DEFAULT_STYLE.color),
         borderColor: read(borderColor, DEFAULT_STYLE.borderColor),
-        borderWidth: Math.min(MAX_BORDER_WIDTH, Math.max(0, Number(borderWidth) || 0))
+        borderWidth: Math.min(MAX_BORDER_WIDTH, Math.max(0, Number(borderWidth) || 0)),
+        borderRadius: Number.isFinite(Number(borderRadius)) ? Math.min(MAX_BORDER_RADIUS, Math.max(0, Number(borderRadius))) : DEFAULT_STYLE.borderRadius
     };
 }
 
@@ -95,6 +98,7 @@ export function parseCss(css: string): ClassStyle {
         const color = values.map(parseCssColor).find(Boolean);
         const width = values.map((value) => /^([\d.]+)(px)?$/.exec(value)?.[1]).find(Boolean);
         if (property === 'background' || property === 'background-color') style.background = color ?? style.background;
+        else if (property === 'border-radius') style.borderRadius = width ? Math.min(MAX_BORDER_RADIUS, Number(width)) : style.borderRadius;
         else if (property === 'color') style.color = color?.slice(0, 7) ?? style.color;
         else if (/^border(-color|-width|-style)?$/.test(property)) {
             style.borderColor = color?.slice(0, 7) ?? style.borderColor;

@@ -2,7 +2,7 @@ import {expect, test} from "vitest";
 import {PendingModifStorer } from "./pendingModifStorer"
 
 /** A style that only its background tells from the others. */
-const styled = (background : string) => ({background, color : "#000000", borderColor : "#ff0000", borderWidth : 5, position : 0});
+const styled = (background : string) => ({background, color : "#000000", borderColor : "#ff0000", borderWidth : 5, borderRadius : 20, position : 0});
 
 test('no pending modif', () => {
     let p = new PendingModifStorer();
@@ -426,7 +426,7 @@ test('restore puts unsaved changes back, before the newer ones', () => {
 
 test('Class - swap names', () => {
     let p = new PendingModifStorer();
-    const A = {background : "#ffffffff", color : "#000000", borderColor : "#ff0000", borderWidth : 5, position : 0}, B = {...A, borderWidth : 9};
+    const A = {background : "#ffffffff", color : "#000000", borderColor : "#ff0000", borderWidth : 5, borderRadius : 20, position : 0}, B = {...A, borderWidth : 9};
 
     p.modifyClass("a", {name : "temporary", ...A});
     p.modifyClass("b", {name : "a", ...B});
