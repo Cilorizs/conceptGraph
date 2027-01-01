@@ -61,6 +61,7 @@ export const flightKeys = flight.map(({ key }) => key);
 const forces: SettingDefinition[] = [
     { key: 'linkStrength', label: 'Liens', section: 'Forces', default: 1, min: 0.01, max: 100, logarithmic: true },
     { key: 'chargeStrength', label: 'Répulsion', section: 'Forces', default: 8, min: 0.01, max: 1000, logarithmic: true },
+    { key: 'grouping', label: 'Regroupement', section: 'Forces', default: 0, min: 0, max: 1, step: 0.05 },
     { key: 'theta', label: 'Approximation', section: 'Forces', default: 0.9, min: 0.3, max: 5, step: 0.1 },
     { key: 'alphaDecay', label: 'Amortissement', section: 'Forces', default: 0, min: 0, max: 0.2, step: 0.0005, format: 'precise' },
     { key: 'chargeTicksSkipped', label: 'Pas sautés', section: 'Forces', default: 2, min: 0, max: 10 }

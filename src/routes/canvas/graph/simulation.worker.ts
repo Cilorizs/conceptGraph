@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { forceCenter, forceLink, forceManyBody, forceSimulation } from 'd3-force-3d';
 import { throttleForce } from '../throttleForce';
+import { createGroupForce } from './groupForce';
 import { defaultSimulationParams, linkDistance, nodeCharge, type SimulationParams } from './forces';
 
 export type SimulationMessage =
@@ -30,11 +31,11 @@ let version = 0;
 let running = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let freeBuffers: ArrayBuffer[] = [];
-let simulation: any, link: any, charge: any;
+let simulation: any, link: any, charge: any, group: ReturnType<typeof createGroupForce>;
 
 function applyForces() {
     if (!simulation) return;
-    link.distance((l: { source: SimNode; target: SimNode }) => linkDistance(params.linkStrength, l.source.lvl, l.target.lvl));
+    link.distance((l: { source: SimNode; target: SimNode }) => linkDistance(params.linkStrength, l.source.lvl, l.target.lvl)).strength(group.strength);
     charge.strength((n: SimNode) => nodeCharge(params.chargeStrength, n.lvl)).theta(params.theta);
     simulation.alphaDecay(params.alphaDecay);
 }
@@ -54,6 +55,7 @@ function setData(message: Extract<SimulationMessage, { type: 'data' }>) {
     for (let i = 0; i < message.links.length; i += 2)
         links.push({ source: nodes[message.links[i]], target: nodes[message.links[i + 1]] });
 
+    group = createGroupForce(nodes, links, message.links, () => params);
     link = forceLink(links);
     charge = forceManyBody();
     simulation?.stop();
@@ -61,6 +63,7 @@ function setData(message: Extract<SimulationMessage, { type: 'data' }>) {
     applyForces();
     simulation
         .force('link', link)
+        .force('group', group.force)
         .force('charge', throttleForce(charge, () => params.chargeTicksSkipped))
         .force('center', forceCenter());
     freeBuffers = [new ArrayBuffer(nodes.length * 12), new ArrayBuffer(nodes.length * 12)];

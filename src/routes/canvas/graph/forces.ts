@@ -1,6 +1,8 @@
 /** Force formulas shared by the 2D and 3D layouts. */
 export type SimulationParams = {
     linkStrength: number;
+    /** From 0 to 1: how much the nodes of a theme stay together. */
+    grouping: number;
     chargeStrength: number;
     theta: number;
     alphaDecay: number;
@@ -10,6 +12,7 @@ export type SimulationParams = {
 /** Used until the configuration sends its own. */
 export const defaultSimulationParams: SimulationParams = {
     linkStrength: 1,
+    grouping: 0,
     chargeStrength: 8,
     theta: 0.9,
     alphaDecay: 0,
