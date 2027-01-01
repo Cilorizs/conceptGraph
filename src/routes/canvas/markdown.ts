@@ -68,6 +68,7 @@ const ALLOWED_URI_REGEXP = /^(?:https?:|mailto:|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$
 
 /** Why the first wrong formula of a node cannot be drawn, in the words of KaTeX, or else its first wrong plot. */
 export function findFormulaError(type: Node['type'], text: string): string | undefined {
+    if (type === 'plot') return findPlotError(text);
     if (type !== 'md' && type !== 'latex') return;
     formulas = [];
     plots = [];

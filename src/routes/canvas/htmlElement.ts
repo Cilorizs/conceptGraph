@@ -2,6 +2,7 @@ import { cssClassName, toCss } from '$lib/db/classStyle';
 import type { Class, Node } from '$lib/db/schema';
 import { checkMedia, type MediaCheck } from './externalMedia';
 import { renderFormula, renderMarkdown } from './markdown';
+import { createPlotElement } from './plot/plotElement';
 
 export function makeCssFromClassArray(classes : Class[]) : string {
     let textContent : string = "";
@@ -37,6 +38,9 @@ const renderNodeContent: Record<Node['type'], NodeContentRenderer> = {
     },
     latex: (node, element) => {
         element.innerHTML = renderFormula(node.data ?? '', true);
+    },
+    plot: (node, element) => {
+        element.append(createPlotElement(node.data ?? ''));
     },
     img: (node, element, check) => {
         const image = document.createElement('img');

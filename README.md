@@ -2,7 +2,7 @@
 
 **[Ouvrir l'application](https://cilorizs.github.io/conceptGraph/)**
 
-Un éditeur de graphes de concepts, dans le navigateur : des nœuds de texte, de Markdown ou de LaTeX, rangés par niveaux et reliés entre eux. Un même graphe se voit en 2D, en 3D, par niveaux, par groupes ou en arbre.
+Un éditeur de graphes de concepts, dans le navigateur : des nœuds de texte, de Markdown, de LaTeX ou de graphes de fonctions, rangés par niveaux et reliés entre eux. Un même graphe se voit en 2D, en 3D, par niveaux, par groupes ou en arbre.
 
 ## Utilisation
 
@@ -37,7 +37,7 @@ Pour ajouter un exemple : mettre son fichier `.db` dans `static`, l'autoriser da
 
 Dans le Markdown, les formules s'écrivent entre `$` dans le texte et entre `$$` sur leur propre ligne.
 
-Un bloc de code `graphe` dessine des fonctions, avec une formule par ligne, comme dans GeoGebra :
+Un nœud de type « Graphe » dessine des fonctions et des formes, avec une formule par ligne, comme dans GeoGebra. Dans un nœud Markdown, les mêmes lignes se mettent dans un bloc de code `graphe`, au milieu du texte :
 
 ````markdown
 ```graphe
@@ -50,6 +50,10 @@ I = Intégrale(f, 1, 2)
 ````
 
 - Une fonction s'écrit `f(x) = …`, `y = …` ou sans nom. Les autres lignes peuvent se servir des noms déjà définis.
+- `f'(x)` est la dérivée de `f`, et `f''(x)` sa dérivée seconde.
+- `x^2, 0 <= x <= 2` ne dessine la courbe que sur cet intervalle.
+- `x^2 + y^2 = 4` ou `x = 3` dessinent une équation.
+- `Segment(A, B)`, `Droite(A, B)`, `Cercle(A, 2)` et `Polygone(A, B, C)` dessinent des formes.
 - `SommeInférieure(f, 0, 2, 8)`, `SommeSupérieure`, `SommeGauche` et `SommeDroite` dessinent des rectangles sous la courbe.
 - `-1 <= x <= 4` et `0 <= y <= 9` choisissent la partie visible, qui se règle sinon toute seule.
 

@@ -1,9 +1,10 @@
 import DOMPurify from 'dompurify';
 import type JXG from 'jsxgraph';
-import type { Plot, Point } from './plotScript';
+import { traceZeros } from './contour';
+import { intersect, RATIO, type Plot, type Point } from './plotScript';
 
 /** In the pixels of the drawing, which is then enlarged to the size of the card. */
-const WIDTH = 330, HEIGHT = 220, FONT_SIZE = 16;
+const WIDTH = 330, HEIGHT = WIDTH / RATIO, FONT_SIZE = 16;
 
 /**
  * JSXGraph only knows plain colors: these stand for those of the style, which follow the text of the node.
@@ -16,7 +17,7 @@ const colorOf = (color: number) => CURVES[color % CURVES.length];
 let drawingCount = 0;
 
 /** Draws a plot once, as an SVG that holds no more than lines and texts. */
-export function drawPlot(library: typeof JXG, { x, y, curves, areas, sums, tangents, points }: Plot): string {
+export function drawPlot(library: typeof JXG, { x, y, curves, equations, shapes, lines, areas, sums, tangents, points }: Plot): string {
     const container = document.createElement('div');
     // The SVG refers to its own parts by this name, which must be the only one of the page.
     container.id = `plot-${++drawingCount}`;
@@ -64,14 +65,34 @@ export function drawPlot(library: typeof JXG, { x, y, curves, areas, sums, tange
             const highest = Math.max(0, ...heights.filter(Number.isFinite));
             if (text) write(text, [(from + to) / 2, clamp(highest, y) + 12 * pixel[1]], INK, 'middle');
         }
-        for (const { f, name, color } of curves) {
+        for (const { path, isFilled, name, nameAt: [a, b], color } of shapes) {
+            shape(path, colorOf(color), isFilled ? 0.3 : 0, 2.2);
+            if (name) write(name, isFilled ? [a, b] : [a + 6 * pixel[0], b + 11 * pixel[1]], colorOf(color), isFilled ? 'middle' : 'left');
+        }
+        for (const { through: [a, b], name, color } of lines) {
+            create('line', [a, b], { strokeColor: colorOf(color), strokeWidth: 2.2 });
+            if (name) write(name, [(a[0] + b[0]) / 2 + 6 * pixel[0], (a[1] + b[1]) / 2 + 11 * pixel[1]], colorOf(color));
+        }
+        for (const { f, within, color } of equations) {
+            const across = intersect(within.x, x), up = intersect(within.y, y);
+            if (across[0] >= across[1] || up[0] >= up[1]) continue;
+            // In only one curve, cut between its lines.
+            const path = traceZeros(f, across, up, 150, 100).flatMap((line): Point[] => [...line, [NaN, NaN]]);
+            if (path.length) shape(path, colorOf(color), 0, 2.2);
+        }
+        const names: Point[] = [];
+        for (const { f, domain, name, color } of curves) {
+            const [from, to] = intersect(domain, x);
+            if (from >= to) continue;
             // Not a `functiongraph`, which compiles a text: the page forbids it.
-            create('curve', [(a: number) => a, f, x[0], x[1]], { strokeColor: colorOf(color), strokeWidth: 2.2 });
+            create('curve', [(a: number) => a, (a: number) => f(a), from, to], { strokeColor: colorOf(color), strokeWidth: 2.2 });
             if (!name) continue;
             // Beside the curve, where it leaves the view on the right.
-            for (let i = 97; i > 50; i--) {
-                const a = x[0] + ((x[1] - x[0]) * i) / 100, b = f(a);
+            for (let i = 97; i > 3; i--) {
+                const a = from + ((to - from) * i) / 100, b = f(a);
                 if (b < y[0] + 14 * pixel[1] || b > y[1] - 14 * pixel[1] || !Number.isFinite(b)) continue;
+                if (names.some(([c, d]) => Math.abs(c - a) < 24 * pixel[0] && Math.abs(d - b) < 18 * pixel[1])) continue;
+                names.push([a, b]);
                 const rises = f(a + pixel[0]) > b;
                 write(name, [a - 6 * pixel[0], b + (rises ? 10 : 12) * pixel[1]], colorOf(color), 'right');
                 break;

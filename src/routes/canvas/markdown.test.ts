@@ -81,7 +81,7 @@ test('tells the media of other sites', () => {
 
 test('a block of code named « graphe » is drawn, and no other', () => {
     const element = render('# Title\n\n```graphe\nx^2\n```\n\n```js\nx^2\n```\n\n<div data-plot="0">x</div><div data-plot="7">y</div>');
-    expect(element.querySelector('.plot:not(.plot-error)')).not.toBeNull();
+    expect(element.querySelector('.plot-view:not(.plot-error)')).not.toBeNull();
     expect(element.querySelector('pre')?.textContent).toBe('x^2\n');
     expect(element.querySelector('[data-plot]')).toBeNull();
     expect(render('```graphe\n<img src=x onerror=alert(1)>\n```').querySelector('img')).toBeNull();

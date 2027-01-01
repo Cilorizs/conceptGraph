@@ -4,7 +4,7 @@ import { refreshHiddenNodes } from "./nodeFilters";
 import { refreshSubgraph } from "./subgraph";
 
 /** The types offered in the editor. The others of the schema are only displayed, for the databases that already hold some. */
-export const editableTypes : [Node["type"], string][] = [["md", "Markdown"], ["text", "Texte"], ["latex", "LaTeX"]];
+export const editableTypes : [Node["type"], string][] = [["md", "Markdown"], ["text", "Texte"], ["latex", "LaTeX"], ["plot", "Graphe"]];
 
 /** Takes back the addition of the edited node, if it is new. */
 let cancelAddition : (() => void) | undefined;

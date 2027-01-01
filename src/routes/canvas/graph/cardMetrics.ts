@@ -80,6 +80,9 @@ export function estimateCardSize(node: Pick<Node, 'type' | 'data'>, style: CardS
     if (node.type === 'img') return { width: maxWidth, height: maxWidth / 2, text: TEXT_SIZE };
     if (node.type === 'audio') return { width: maxWidth, height: style.lineHeight + frame, text: TEXT_SIZE };
 
+    const plotHeight = Math.min(maxWidth - frame, PLOT_WIDTH) / 1.5;
+    if (node.type === 'plot') return { width: Math.min(maxWidth, PLOT_WIDTH + frame), height: plotHeight + frame, text: TEXT_SIZE };
+
     let text = (node.data ?? '').replace(DATA_ADDRESS, ''), plotCount = 0;
     if (node.type === 'md') text = text.replace(PLOT, () => (plotCount++, '\n'));
     // LaTeX commands are far longer than what they draw.
@@ -89,7 +92,7 @@ export function estimateCardSize(node: Pick<Node, 'type' | 'data'>, style: CardS
     const rows = wrapped.reduce((total, { lines }) => total + lines, 0);
     return {
         width: Math.max(minWidth, plotCount && Math.min(maxWidth, PLOT_WIDTH + frame), ...wrapped.map(({ width }) => width + frame)),
-        height: Math.max(plotCount ? 0 : 1, rows) * style.lineHeight + frame + plotCount * Math.min(maxWidth - frame, PLOT_WIDTH) / 1.5,
+        height: Math.max(plotCount ? 0 : 1, rows) * style.lineHeight + frame + plotCount * plotHeight,
         text: largestText(node)
     };
 }

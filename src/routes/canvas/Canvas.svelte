@@ -87,6 +87,23 @@ function showExternalMedia() {
         text-align: center;
     }
 
+    .plot-view {
+        /* These colors are mixed with the one of the text, to be seen on a light card as on a dark one. */
+        --plot-grid: color-mix(in srgb, currentColor 15%, transparent);
+        --plot-1: color-mix(in srgb, #d2451e 75%, currentColor);
+        --plot-2: color-mix(in srgb, #1f78c8 75%, currentColor);
+        --plot-3: color-mix(in srgb, #2f9a4a 75%, currentColor);
+        --plot-4: color-mix(in srgb, #9a4fc0 75%, currentColor);
+        --plot-5: color-mix(in srgb, #c98a00 75%, currentColor);
+        /* The size is known before the drawing. It is also in cardMetrics.ts. */
+        width: 900px;
+        max-width: 100%;
+        aspect-ratio: 3 / 2;
+        margin-inline: auto;
+        overflow: hidden;
+    }
+    .plot-error { display: grid; place-items: center; border: 4px dashed currentColor; font-size: 0.5em; text-align: center; }
+
     .md {
         h1, h2, h3, h4, h5, h6 { font-weight: 850; line-height: 1.3; text-align: center; text-wrap: balance; }
         /* The sizes of the titles are also in cardMetrics.ts. */
@@ -98,22 +115,6 @@ function showExternalMedia() {
             padding-bottom: 0.2em;
             border-bottom: 5px solid color-mix(in srgb, currentColor 30%, transparent);
         }
-        .plot {
-            /* These colors are mixed with the one of the text, to be seen on a light card as on a dark one. */
-            --plot-grid: color-mix(in srgb, currentColor 15%, transparent);
-            --plot-1: color-mix(in srgb, #d2451e 75%, currentColor);
-            --plot-2: color-mix(in srgb, #1f78c8 75%, currentColor);
-            --plot-3: color-mix(in srgb, #2f9a4a 75%, currentColor);
-            --plot-4: color-mix(in srgb, #9a4fc0 75%, currentColor);
-            --plot-5: color-mix(in srgb, #c98a00 75%, currentColor);
-            /* The size is known before the drawing. It is also in cardMetrics.ts. */
-            width: 900px;
-            max-width: 100%;
-            aspect-ratio: 3 / 2;
-            margin-inline: auto;
-            overflow: hidden;
-        }
-        .plot-error { display: grid; place-items: center; border: 4px dashed currentColor; font-size: 0.5em; text-align: center; }
         ol, ul, li, menu {
           list-style: disc inside;
         }

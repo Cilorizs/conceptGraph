@@ -19,7 +19,7 @@ test('knows what depends on x', () => {
 });
 
 test.each([
-    ['1+', 'incomplète'], ['(1+2', '« ) »'], ['2+*3', 'place'], ['foo(x)', 'inconnu'], ['f', '(x)'], ['x$2', '$'], ["f'(x)", 'dérivées'],
+    ['1+', 'incomplète'], ['(1+2', '« ) »'], ['2+*3', 'place'], ['foo(x)', 'inconnu'], ['f', '(x)'], ['x$2', '$'], ["f''''(x)", 'plus de 3 fois'], ['y', 'inconnu'],
     ['window.alert(1)', 'sens'], ['constructor', 'inconnu'], ['__proto__', 'sens'], ['toString(x)', 'inconnu'], ['x['.repeat(3), 'sens'], ['1'.repeat(600), 'longue']
 ])('refuses %s', (source, message) => expect(() => value(source)).toThrow(message));
 
@@ -28,4 +28,20 @@ test('refuses what would take too long', () => {
     expect(() => {
         for (let i = 0; i < 40; i++) known.functions.set('f', parseFormula('f(x)+f(x)', known));
     }).toThrow('trop de calculs');
+});
+
+test.each([
+    ["f'(x)", 1], ["p'(x)", 12], ["p''(x)", 12], ["p'''(x)", 6], ["sin'(x)", Math.cos(2)], ["p’(2x)+1", 49], ["abs'(x-2)", NaN], ["ln'(x-2)", NaN]
+])('derives %s', (source, expected) => {
+    const known = names();
+    known.functions.set('p', parseFormula('x^3', known));
+    const result = parseFormula(source, known).evaluate(2);
+    if (Number.isNaN(expected)) expect(result).toBeNaN();
+    else expect(result).toBeCloseTo(expected, 2);
+});
+
+test('reads both sides of an equation', () => {
+    const expression = parseFormula('f(2x)+a y^2', names(), 'x', true);
+    expect(expression).toMatchObject({ usesX: true, usesY: true });
+    expect(expression.evaluate(1, 2)).toBe(15);
 });

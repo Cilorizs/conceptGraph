@@ -24,5 +24,6 @@ test('the plots count for the size of their drawing, not of their text', () => {
     const style = { padding: 30, borderWidth: 0, minWidth: 100, maxWidth: 1000, lineHeight: 150 } as CardStyle;
     const estimate = (data: string) => estimateCardSize({ type: 'md', data }, style, (text) => 50 * text.length);
     expect(estimate('```graphe\nf(x) = x^2\ng(x) = 2\n```')).toMatchObject({ width: 960, height: 660 });
+    expect(estimateCardSize({ type: 'plot', data: 'x^2' }, style, () => 0)).toMatchObject({ width: 960, height: 660 });
     expect(estimate('### Title\n\n```graphe\nx\n```\n\nText')).toMatchObject({ width: 960, height: 960 });
 });

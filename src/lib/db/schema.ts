@@ -4,7 +4,7 @@ import { sql, type InferSelectModel } from "drizzle-orm"
 
 export const nodesTable = sqliteTable("Nodes", {
     id: integer().primaryKey({autoIncrement: true}),
-    type: text({enum: ["md","text","latex","img","audio", "3dgs"]}).notNull(),
+    type: text({enum: ["md","text","latex","plot","img","audio", "3dgs"]}).notNull(),
     data: text(),
     lvl: integer(),
     class: text()

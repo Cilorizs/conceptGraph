@@ -30,7 +30,7 @@ async function draw(source: string) {
 /** The place of a plot, at its final size, filled as soon as it is drawn. Its class is styled in Canvas.svelte. */
 export function createPlotElement(source: string): HTMLElement {
     const element = document.createElement('div');
-    element.className = 'plot';
+    element.className = 'plot-view';
     const show = (markup: string) => { element.innerHTML = markup; }; // cleaned by `drawPlot`
     const fail = (message: string) => {
         element.classList.add('plot-error');
