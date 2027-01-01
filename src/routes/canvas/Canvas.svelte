@@ -70,10 +70,13 @@ function showExternalMedia() {
         left: 0;
         top: 0;
         contain: layout style;
-        /* As wide as its text, up to a limit that is the same for all the nodes of a level. */
+        /* As wide as its text, up to a limit that is the same for all the nodes of a level, as their height is. */
         width: max-content;
         min-width: 100px;
         max-width: var(--node-max-width);
+        height: var(--node-height);
+        align-content: safe center;
+        overflow: hidden;
         font-size: 100px;
         font-weight: 600;
         h1 { font-size: 1.5em; }
@@ -95,14 +98,17 @@ function showExternalMedia() {
         --plot-3: color-mix(in srgb, #2f9a4a 75%, currentColor);
         --plot-4: color-mix(in srgb, #9a4fc0 75%, currentColor);
         --plot-5: color-mix(in srgb, #c98a00 75%, currentColor);
-        /* The size is known before the drawing. It is also in cardMetrics.ts. */
-        width: 900px;
+        /* The size is known before the drawing, and follows the one of the text. It is also in cardMetrics.ts. */
+        width: 9em;
         max-width: 100%;
         aspect-ratio: 3 / 2;
         margin-inline: auto;
         overflow: hidden;
     }
-    .plot-error { display: grid; place-items: center; border: 4px dashed currentColor; font-size: 0.5em; text-align: center; }
+    .plot-error { display: grid; place-items: center; border: 4px dashed currentColor; width: 18em; font-size: 0.5em; text-align: center; }
+    .plot > .plot-view { width: auto; height: 100%; }
+    .img > img { max-height: 100%; }
+    .md img { max-height: calc(var(--node-height) / 2); }
 
     .md {
         h1, h2, h3, h4, h5, h6 { font-weight: 850; line-height: 1.3; text-align: center; text-wrap: balance; }

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { untrack } from 'svelte';
-    import { MAX_WIDTH_KEY } from '$lib/configurations';
+    import { HEIGHT_KEY, MAX_WIDTH_KEY } from '$lib/configurations';
     import type { Node } from '$lib/db/schema';
     import { checkMediaOf } from './canvas/externalMedia';
     import { fitText } from './canvas/graph/LabelLayer';
@@ -18,7 +18,7 @@
 
     let shownText = $state(untrack(() => text));
     let card : HTMLDivElement, width = $state(0);
-    const maxWidth = conceptGraph.active.settings[MAX_WIDTH_KEY];
+    const { [MAX_WIDTH_KEY] : maxWidth, [HEIGHT_KEY] : height } = conceptGraph.active.settings;
     // Of the widest card, for the text not to change size at each word.
     let zoom = $derived(Math.max(0.05, Math.min(MAX_ZOOM, (width - 2 * MARGIN) / maxWidth)));
     let error = $derived(findFormulaError(type, shownText));
@@ -40,7 +40,7 @@
 
 <section aria-label="Aperçu">
     <div class="background" bind:clientWidth={width}>
-        <div class="card" style:zoom={zoom} style:--node-max-width="{maxWidth}px"><div bind:this={card}></div></div>
+        <div class="card" style:zoom={zoom} style:--node-max-width="{maxWidth}px" style:--node-height="{height}px"><div bind:this={card}></div></div>
     </div>
     <p class="error" role="status">{error ? `Erreur : ${error}` : ''}</p>
 </section>

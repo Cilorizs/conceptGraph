@@ -37,6 +37,9 @@ export const MIN_TEXT_KEY = 'minText';
 /** Width of a node from which its text goes to the next line, before scaling: the text is 100 high. Every configuration has it too. */
 export const MAX_WIDTH_KEY = 'maxWidth';
 
+/** Height of all the nodes, before scaling: a longer text is reduced to fit. Every configuration has it too. */
+export const HEIGHT_KEY = 'cardHeight';
+
 /** Color behind the graph. */
 export const BACKGROUND_KEY = 'background';
 
@@ -48,6 +51,7 @@ const display = (nodeSize: number, levelMultiplier: number): SettingDefinition[]
     { key: 'nodeSize', label: 'Taille', section: 'Affichage', default: nodeSize, min: 4, max: 40 },
     { key: 'levelMultiplier', label: 'Par niveau', section: 'Affichage', default: levelMultiplier, min: 1, max: 2.5, step: 0.05, format: 'multiplier' },
     { key: MAX_WIDTH_KEY, label: 'Largeur max', section: 'Affichage', default: 1000, min: 300, max: 3000, step: 50 },
+    { key: HEIGHT_KEY, label: 'Hauteur', section: 'Affichage', default: 600, min: 180, max: 1500, step: 20 },
     { key: MAX_LABELS_KEY, label: 'Textes max', section: 'Affichage', default: 300, min: 0, max: 1000, step: 50 },
     { key: MIN_TEXT_KEY, label: 'Lisible dès', section: 'Affichage', default: 8, min: 0, max: 30, format: 'pixels', isShared: true },
     { key: BACKGROUND_KEY, label: 'Fond', section: 'Affichage', default: 0x2b2622, min: 0, max: 0xffffff, isColor: true, isShared: true }

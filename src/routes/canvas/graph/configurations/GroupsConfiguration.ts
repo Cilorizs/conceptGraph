@@ -3,7 +3,7 @@ import { cssClassName } from '$lib/db/classStyle';
 import { DATA_ADDRESS } from '../../embeddedFiles';
 import { formulasToText, formulaToText } from '../../formulaText';
 import type { GraphCamera } from '../cameras';
-import { LINE_CARD_HEIGHT, TEXT_SIZE } from '../cardMetrics';
+import { largestText, TEXT_SIZE } from '../cardMetrics';
 import { GroupLayer } from '../GroupLayer';
 import { GroupLayout, type Box, type Group } from '../groupLayout';
 import { ArrangedConfiguration } from './ArrangedConfiguration';
@@ -11,7 +11,6 @@ import type { GraphHost } from './Configuration';
 
 /** Size in pixels of the subgroups from which the titles of most of them can be read: they appear. */
 const MIN_SUBGROUP_WIDTH = 110, MIN_SUBGROUP_HEIGHT = 44;
-const LINE = { width: 0, height: LINE_CARD_HEIGHT, text: TEXT_SIZE };
 
 /**
  * Groups of closely linked nodes, divided into subgroups that appear when zooming.
@@ -99,8 +98,11 @@ export class GroupsConfiguration extends ArrangedConfiguration {
         const { growths } = this.graph;
         this.measuredText = this.settings[MIN_TEXT_KEY];
         this.coveredKey = '';
-        // Below this height of a line, the title of their group replaces the nodes. Larger titles in the nodes do not count, or some groups would open far too small.
-        const minLineHeight = (this.measuredText * LINE_CARD_HEIGHT) / TEXT_SIZE;
+        // Below the size that can be read, the title of their group replaces the nodes. Larger titles in the nodes do not count, or some groups would open far too small.
+        const textOf = (index: number) => {
+            const size = this.graph.sizeOf(index), text = (TEXT_SIZE * size.text) / largestText(this.graph.nodes[index]);
+            return (this.cardHeight(growths[index], size) * text) / size.height;
+        };
         const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
         this.contentZooms.clear();
         // The subgroups come after their group.
@@ -109,7 +111,7 @@ export class GroupsConfiguration extends ArrangedConfiguration {
             this.contentZooms.set(group, children.length
                 // The nodes of a subgroup may be large enough before its title.
                 ? Math.min(Math.max(MIN_SUBGROUP_WIDTH / median(children.map(({ width }) => width)), MIN_SUBGROUP_HEIGHT / median(children.map(({ height }) => height))), ...children.map((child) => this.contentZooms.get(child)!))
-                : minLineHeight / median(members.map((index) => this.cardHeight(growths[index], LINE))));
+                : this.measuredText / median(members.map(textOf)));
         }
     }
 

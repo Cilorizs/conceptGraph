@@ -6,7 +6,7 @@ import { estimateCardSize, linkWidth, parseColor, type CardStyle } from './cardM
 
 const style: CardStyle = {
     fill: [1, 1, 1, 1], border: [0, 0, 0], borderWidth: 5, borderRadius: 20, padding: 10,
-    minWidth: 100, maxWidth: 530, lineHeight: 150, font: ''
+    minWidth: 100, maxWidth: 530, height: 480, lineHeight: 150, font: ''
 };
 const measure = (text: string) => text.length * 10;
 
@@ -15,14 +15,21 @@ test('parses computed colors', () => {
     expect(parseColor('rgba(0, 0, 0, 0.5)')).toEqual([0, 0, 0, 0.5]);
 });
 
-test('a card is as wide as its text, up to a limit from which its height follows', () => {
+test('a card is as wide as its text, up to a limit from which its text gets smaller, and its height is always the same', () => {
     const estimate = (data: string, type: 'text' | 'md' = 'text') => estimateCardSize({ type, data }, style, measure);
-    expect(estimate('')).toEqual({ width: 100, height: 180, text: 100 });
-    expect(estimate('a'.repeat(20))).toEqual({ width: 230, height: 180, text: 100 });
+    expect(estimate('')).toEqual({ width: 100, height: 480, text: 100 });
+    expect(estimate('a'.repeat(20))).toEqual({ width: 230, height: 480, text: 100 });
     // 50 characters fit in a line. A longer word is not cut: the text gets smaller.
-    expect(estimate('a'.repeat(60))).toEqual({ width: 530, height: 180, text: 100 });
+    expect(estimate('a'.repeat(60))).toEqual({ width: 530, height: 480, text: 100 });
     expect(estimate(Array(6).fill('a'.repeat(20)).join(' '))).toEqual({ width: 530, height: 480, text: 100 });
-    expect(estimate('one\n\nthree', 'md')).toEqual({ width: 100, height: 330, text: 100 });
+    expect(estimate('one\n\nthree', 'md')).toEqual({ width: 100, height: 480, text: 100 });
+    // Three lines of this size fill the height: more text has to be smaller.
+    const sizes = [6, 12, 24, 200].map((count) => estimate(Array(count).fill('a'.repeat(20)).join(' ')));
+    expect(sizes.map(({ width, height }) => [width, height])).toEqual(Array(4).fill([530, 480]));
+    for (let i = 1; i < sizes.length; i++) expect(sizes[i].text).toBeLessThan(sizes[i - 1].text);
+    // 12 words are on 4 lines of 3 at 75% of the size.
+    expect(sizes[1].text).toBeGreaterThan(70);
+    expect(sizes[1].text).toBeLessThanOrEqual(75);
 });
 
 test('frames the bulk of the graph, not its outliers', () => {

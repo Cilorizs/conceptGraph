@@ -1,5 +1,5 @@
 import type * as Three from 'three';
-import { BACKGROUND_KEY, configurationIds, isConfigurationId, isLight, isShared, toHexColor, MAX_LABELS_KEY, MAX_WIDTH_KEY, MIN_TEXT_KEY, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
+import { BACKGROUND_KEY, HEIGHT_KEY, configurationIds, isConfigurationId, isLight, isShared, toHexColor, MAX_LABELS_KEY, MAX_WIDTH_KEY, MIN_TEXT_KEY, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
 import type { Class, GraphLink, Node } from '$lib/db/schema';
 import { onNodeClickEvent, onNodeDoubleClickEvent } from '../eventDispacher.ts';
 import { clearSelection, selectSources } from '../nodeSelection.ts';
@@ -168,8 +168,8 @@ export class ConceptGraph implements GraphHost {
         if (key === BACKGROUND_KEY) this.applyBackground();
         else if (key === MAX_LABELS_KEY || key === MIN_TEXT_KEY) this.redraw = true; // changes nothing in the layout
         else if (this.root) {
-            if (key === MAX_WIDTH_KEY) {
-                this.labels.setMaxWidth(value);
+            if (key === MAX_WIDTH_KEY || key === HEIGHT_KEY) {
+                this.labels.setCardSize(this.active.settings[MAX_WIDTH_KEY], this.active.settings[HEIGHT_KEY]);
                 this.labels.invalidate(null);
                 this.sizes = [];
             }
@@ -373,7 +373,7 @@ export class ConceptGraph implements GraphHost {
         this.view.enabled = this.controlsEnabled;
         this.resize();
         active.attach(this, this.overlay!);
-        this.labels.setMaxWidth(active.settings[MAX_WIDTH_KEY]);
+        this.labels.setCardSize(active.settings[MAX_WIDTH_KEY], active.settings[HEIGHT_KEY]);
         this.indexes.clear(); // start from the positions of this configuration
         this.update(this.data);
         this.move(true);

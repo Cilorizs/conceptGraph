@@ -17,7 +17,7 @@ function open(settings: Record<string, number>) {
     camera.resize(1000, 700);
     const graph = {
         nodes: levels.map((lvl, id) => ({ id, lvl, type: 'text', data: `${id}`, class: null })), levels, growths: levels, ends: Uint32Array.from(pairs),
-        target: new Float32Array(3 * levels.length), width: 1000, height: 700, sizeOf: () => ({ width: 800, height: 180 }),
+        target: new Float32Array(3 * levels.length), width: 1000, height: 700, sizeOf: () => ({ width: 800, height: 180, text: 100 }),
         move() {}, restyle() {}, fitView() {}, setBackLabel() {}
     } as unknown as GraphHost;
     configuration.attach(graph, document.createElement('div'));

@@ -8,6 +8,8 @@ export type CardStyle = {
     borderRadius: number;
     padding: number;
     minWidth: number;
+    /** The same for all the cards. */
+    height: number;
     maxWidth: number;
     lineHeight: number;
     font: string;
@@ -35,8 +37,10 @@ export function largestText({ type, data }: Pick<Node, 'type' | 'data'>) {
     return TEXT_SIZE * (levels.length ? TITLE_SCALES[Math.min(...levels) - 1] : 1);
 }
 
-/** The text is reduced for a long word to fit, but not below this share of its size: the word is then cut. */
-export const MIN_TEXT_SHARE = 0.5;
+/** A long word is cut rather than reducing the text below this share of the size that the height allows. */
+export const MIN_WORD_SHARE = 0.5;
+/** The text is reduced to fit in the height, down to this share of its size. */
+export const MIN_TEXT_SHARE = 0.05;
 
 /** World width of a link. It grows with the lowest level of its two nodes, as fast as the nodes do. */
 export function linkWidth(sourceLvl: number, targetLvl: number) {
@@ -53,11 +57,9 @@ export function parseColor(color: string): [number, number, number, number] {
 const PLOT = /^ {0,3}```[ \t]*graphe[ \t]*\n[^]*?(?:\n {0,3}```[ \t]*$|$(?![^]))/gim, PLOT_WIDTH = 900;
 
 /** Lines and width of a text whose words go to the next line when they do not fit. */
-function wrap(text: string, width: number, measureText: (text: string) => number) {
-    const space = measureText(' ');
+function wrap(words: number[], space: number, width: number) {
     let lines = 1, used = 0, longest = 0;
-    for (const word of text.split(/\s+/)) {
-        const length = measureText(word);
+    for (const length of words) {
         if (used && used + space + length > width) {
             lines++;
             used = length;
@@ -69,28 +71,49 @@ function wrap(text: string, width: number, measureText: (text: string) => number
 }
 
 /**
- * Approximates the size of a node without building its HTML. The exact size replaces
- * it once the node has been displayed.
+ * Approximates the width of a node and the size of its text without building its HTML. The exact size
+ * replaces it once the node has been displayed. The height is always the same.
  */
 export function estimateCardSize(node: Pick<Node, 'type' | 'data'>, style: CardStyle, measureText: (text: string) => number): CardSize {
-    const { minWidth, maxWidth } = style;
+    const { minWidth, maxWidth, height } = style;
     const frame = 2 * (style.padding + style.borderWidth);
-    if (node.type === 'img') return { width: maxWidth, height: maxWidth / 2, text: TEXT_SIZE };
-    if (node.type === 'audio') return { width: maxWidth, height: style.lineHeight + frame, text: TEXT_SIZE };
+    if (node.type === 'img') return { width: maxWidth, height, text: TEXT_SIZE };
+    if (node.type === 'audio') return { width: maxWidth, height, text: TEXT_SIZE };
 
-    const plotHeight = Math.min(maxWidth - frame, PLOT_WIDTH) / 1.5;
-    if (node.type === 'plot') return { width: Math.min(maxWidth, PLOT_WIDTH + frame), height: plotHeight + frame, text: TEXT_SIZE };
+    // As high as its card.
+    if (node.type === 'plot') return { width: Math.min(maxWidth, 1.5 * (height - frame) + frame), height, text: TEXT_SIZE };
 
     let text = (node.data ?? '').replace(DATA_ADDRESS, ''), plotCount = 0;
     if (node.type === 'md') text = text.replace(PLOT, () => (plotCount++, '\n'));
     // LaTeX commands are far longer than what they draw.
     if (node.type !== 'text') text = text.replace(/\\[a-zA-Z]+/g, 'x').replace(/[#*_`${}^\\]/g, '');
     const paragraphs = node.type === 'text' ? [text] : text.split('\n').filter((line) => line.trim());
-    const wrapped = paragraphs.map((line) => wrap(line.trim(), maxWidth - frame, measureText));
-    const rows = wrapped.reduce((total, { lines }) => total + lines, 0);
-    return {
-        width: Math.max(minWidth, plotCount && Math.min(maxWidth, PLOT_WIDTH + frame), ...wrapped.map(({ width }) => width + frame)),
-        height: Math.max(plotCount ? 0 : 1, rows) * style.lineHeight + frame + plotCount * plotHeight,
-        text: largestText(node)
+    const space = measureText(' '), words = paragraphs.map((line) => line.trim().split(/\s+/).map(measureText));
+    /** The card with a text of this share of its size. Rather than the text, the card is enlarged, which is the same. */
+    const layOut = (share: number) => {
+        const room = (maxWidth - frame) / share, plotWidth = plotCount && Math.min(room, PLOT_WIDTH);
+        const wrapped = words.map((line) => wrap(line, space, room));
+        const rows = wrapped.reduce((total, { lines }) => total + lines, 0);
+        return {
+            width: share * Math.max(plotWidth, ...wrapped.map(({ width }) => width)),
+            height: share * (rows * style.lineHeight + plotCount * (plotWidth / 1.5))
+        };
     };
+    const share = largestShare((share) => layOut(share).height <= height - frame);
+    return { width: Math.min(maxWidth, Math.max(minWidth, layOut(share).width + frame)), height, text: share * largestText(node) };
+}
+
+/** How many times the size of a text is tried: the last ones are 2% apart. */
+const SHARE_STEPS = 7;
+
+/** The largest share of its size with which a text fits. */
+function largestShare(fits: (share: number) => boolean) {
+    if (fits(1)) return 1;
+    let low = MIN_TEXT_SHARE, high = 1;
+    for (let step = 0; step < SHARE_STEPS; step++) {
+        const share = Math.sqrt(low * high);
+        if (fits(share)) low = share;
+        else high = share;
+    }
+    return low;
 }

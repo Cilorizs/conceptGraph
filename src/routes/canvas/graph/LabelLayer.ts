@@ -1,7 +1,7 @@
 import type { Node } from '$lib/db/schema';
 import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
 import type { CardSize, CardStyle } from './cardMetrics';
-import { isReadable, largestText, MIN_TEXT_SHARE, parseColor, TEXT_SIZE } from './cardMetrics';
+import { isReadable, largestText, MIN_TEXT_SHARE, MIN_WORD_SHARE, parseColor, TEXT_SIZE } from './cardMetrics';
 
 const BUILD_BUDGET_MS = 5;
 
@@ -38,7 +38,10 @@ export class LabelLayer {
     }
 
     /** Everything already measured must then be invalidated. */
-    setMaxWidth(width: number) { this.element.style.setProperty('--node-max-width', `${width}px`); }
+    setCardSize(maxWidth: number, height: number) {
+        this.element.style.setProperty('--node-max-width', `${maxWidth}px`);
+        this.element.style.setProperty('--node-height', `${height}px`);
+    }
 
     isShown(index: number) { return this.shown.has(index); }
 
@@ -71,6 +74,7 @@ export class LabelLayer {
                 borderRadius: parseFloat(css.borderTopLeftRadius) || 0,
                 padding: parseFloat(css.paddingLeft) || 0,
                 minWidth: parseFloat(css.minWidth) || 0,
+                height: parseFloat(css.height) || 1,
                 maxWidth: parseFloat(css.maxWidth) || Infinity,
                 lineHeight: parseFloat(css.lineHeight) || fontSize * 1.5,
                 font: `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`
@@ -143,24 +147,60 @@ export class LabelLayer {
     }
 }
 
-/** Reduces the text of the nodes where a word or a formula is wider than the card. */
+type Fitted = { element: HTMLElement; share: number };
+
+const resize = ({ element, share }: Fitted) => { element.style.fontSize = `${TEXT_SIZE * share}px`; };
+
+/** The texts only have sizes that are multiples of this share: the browser prepares the fonts of the formulas for each size, which is slow. */
+const SHARE_STEP = 0.04;
+
+/** How many times the height of a text is measured, at most. */
+const MAX_TRIES = 6;
+
+/** Reduces the text of the nodes where it is higher than the card. */
+function fitHeight(items: Fitted[]) {
+    // All the nodes at once: the browser computes the layout only once for each try.
+    for (let left = MAX_TRIES; left && items.length; left--) {
+        items = items.flatMap((item) => {
+            const { scrollHeight, clientHeight } = item.element;
+            if (scrollHeight <= clientHeight + 1) return [];
+            const ratio = clientHeight / scrollHeight;
+            // A smaller text also has fewer lines: about the square root is enough. The last try is sure to fit.
+            const wanted = item.share * (left > 1 ? ratio ** 0.6 : ratio * 0.9);
+            const rounded = Math.min(item.share - SHARE_STEP, Math.floor(wanted / SHARE_STEP) * SHARE_STEP);
+            return [{ item, share: Math.max(MIN_TEXT_SHARE, rounded) }];
+        }).map(({ item, share }) => {
+            item.share = share;
+            resize(item);
+            return item;
+        });
+    }
+}
+
+/** Reduces the text of the nodes where it is higher than the card, or where a word or a formula is wider. */
 export function fitText(elements: HTMLElement[]) {
     for (const { style } of elements) style.fontSize = style.overflowWrap = '';
-    let wide = elements.map((element) => ({ element, share: 1 }));
+    const items = elements.map((element) => ({ element, share: 1 }));
+    fitHeight(items);
+
     // Twice: the second time the longest words are cut, and only a formula may still be too wide.
     for (const isLast of [false, true]) {
-        wide = wide.flatMap(({ element, share }) => {
-            const { clientWidth, scrollWidth } = element;
+        const wide = items.flatMap((item) => {
+            const { clientWidth, scrollWidth } = item.element;
             // The padding is not reduced with the text.
-            return scrollWidth > clientWidth ? [{ element, share: (share * 0.97 * clientWidth) / scrollWidth }] : [];
+            return scrollWidth > clientWidth ? [{ item, share: (item.share * 0.97 * clientWidth) / scrollWidth }] : [];
         });
-        for (const item of wide) {
-            const { style } = item.element;
-            if (!isLast && item.share < MIN_TEXT_SHARE) {
-                item.share = MIN_TEXT_SHARE;
-                style.overflowWrap = 'anywhere';
+        const cut: Fitted[] = [];
+        for (const { item, share } of wide) {
+            const least = MIN_WORD_SHARE * item.share;
+            item.share = share;
+            if (!isLast && share < least) {
+                item.share = least;
+                item.element.style.overflowWrap = 'anywhere';
+                cut.push(item);
             }
-            style.fontSize = `${TEXT_SIZE * item.share}px`;
+            resize(item);
         }
+        fitHeight(cut); // the words that are cut take more lines
     }
 }
