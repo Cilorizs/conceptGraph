@@ -25,4 +25,4 @@ vite.config.ts.timestamp-*
 
 # The databases are personal, except the example
 *.db
-!physique-lycee.db
+!/static/physique-lycee.db

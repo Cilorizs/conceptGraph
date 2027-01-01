@@ -9,6 +9,7 @@
     import Help from "./Help.svelte";
     import Sidebar from "./Sidebar.svelte";
     import TopBar from "./TopBar.svelte";
+    import Welcome from "./Welcome.svelte";
 
     let props : PageProps = $props();
     // Read once: the page is reloaded when another database is imported.
@@ -19,15 +20,51 @@
     watchExternalMedia(data.database.id, () => { global.isMediaBlocked = true; });
 
     let panelOpen = $state(true);
+    let topBar : TopBar;
+
+    let isDragging = $state(false);
+    let dragEnd : ReturnType<typeof setTimeout> | undefined;
+    /** The browser repeats `dragover` more often than that, even if the pointer does not move. */
+    const DRAG_TIMEOUT = 500;
+
+    // Without it, the browser would leave the page to open the file.
+    function dragOver(event : DragEvent){
+        if(!event.dataTransfer?.types.includes("Files")) return;
+        event.preventDefault();
+        const isAccepted = document.querySelector("dialog[open]") === null;
+        event.dataTransfer.dropEffect = isAccepted ? "copy" : "none";
+        isDragging = isAccepted;
+        clearTimeout(dragEnd);
+        dragEnd = setTimeout(() => isDragging = false, DRAG_TIMEOUT);
+    }
+
+    function drop(event : DragEvent){
+        if(!event.dataTransfer?.types.includes("Files")) return;
+        event.preventDefault();
+        clearTimeout(dragEnd);
+        isDragging = false;
+        const [file] = event.dataTransfer.files;
+        if(file && document.querySelector("dialog[open]") === null) topBar.openFile(file);
+    }
 </script>
 
+<svelte:window ondragover={dragOver} ondrop={drop}/>
+
 <div class="fixed inset-0 flex flex-col">
-    <TopBar bind:panelOpen/>
+    <TopBar bind:this={topBar} bind:panelOpen/>
     <div class="flex min-h-0 flex-1">
         <!-- Hidden rather than removed, to keep its settings. -->
         <div class={panelOpen ? "flex" : "hidden"}><Sidebar/></div>
-        <Canvas/>
+        <div class="relative flex min-w-0 flex-1">
+            <Canvas/>
+            {#if !global.data.nodes.length}<Welcome onexample={() => topBar.openExample()} onimport={() => topBar.chooseFile()}/>{/if}
+            {#if isDragging}<div class="drop">Déposez le fichier .db pour l'ouvrir</div>{/if}
+        </div>
     </div>
 </div>
 <Editor/>
 <Help/>
+
+<style>
+    .drop { position: absolute; inset: 8px; z-index: 1; display: grid; place-items: center; border: 2px dashed var(--ui-accent); border-radius: 10px; background: color-mix(in srgb, var(--ui-bg) 80%, transparent); color: var(--ui-text); font-size: 16px; pointer-events: none; }
+</style>

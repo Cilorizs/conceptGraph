@@ -8,12 +8,12 @@ Un éditeur de graphes de concepts, dans le navigateur : des nœuds de texte, de
 
 Il n'y a ni compte ni serveur de données. La base est un fichier SQLite de l'utilisateur ; le serveur n'envoie que l'application.
 
-- `Importer` ouvre un fichier `.db` de l'ordinateur et en garde une copie dans le navigateur (IndexedDB).
+- `Importer`, ou déposer le fichier sur la page, ouvre un fichier `.db` de l'ordinateur et en garde une copie dans le navigateur (IndexedDB).
 - Tout est enregistré automatiquement dans cette copie, pas dans le fichier d'origine : le contenu et les réglages après chaque modification, les positions toutes les 5 secondes si elles ont changé.
 - `Exporter` télécharge cette copie. Le navigateur peut l'effacer : exportez régulièrement.
 - Les fichiers dont les classes sont écrites en CSS sont convertis à l'import : seules les couleurs et la bordure sont gardées.
 
-`physique-lycee.db` est un exemple à importer.
+Quand le graphe est vide, l'application propose de créer un premier nœud, d'ouvrir l'exemple (`static/physique-lycee.db`) ou d'importer un fichier.
 
 | Action | Commande |
 |---|---|

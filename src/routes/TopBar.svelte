@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { asset } from '$app/paths';
     import { SvelteMap } from 'svelte/reactivity';
     import type { Database } from 'sql.js';
     import { configurationIds, getDefinition, type ConfigurationId, type SavedPosition } from '$lib/configurations';
@@ -192,10 +193,33 @@
         }
     }
 
-    async function importFile(){
+    export const chooseFile = () => fileInput.click();
+
+    function openChosenFile(){
         const file = fileInput.files?.[0];
         fileInput.value = ""; // the same file can be chosen again
-        if(!file) return;
+        if(file) openFile(file);
+    }
+
+    const EXAMPLE = "physique-lycee.db";
+
+    /** Opened like a file of the user, who can then modify and export it. */
+    export async function openExample(){
+        let file : File;
+        try {
+            const response = await fetch(asset(`/${EXAMPLE}`));
+            if(!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+            file = new File([await response.blob()], EXAMPLE);
+        } catch(cause) {
+            console.error(cause);
+            fail("L'exemple n'a pas pu être téléchargé");
+            return;
+        }
+        await openFile(file);
+    }
+
+    /** Replaces the database by the one of the file, once the user agrees to lose what was not exported. */
+    export async function openFile(file : File){
         const unsafe = hasChanges() || !global.data.database.exported;
         if(unsafe && !confirm(`« ${global.data.database.fileName} » a des changements qui n'ont pas été exportés. Les remplacer par « ${file.name} » ?`)) return;
         try {
@@ -248,8 +272,8 @@
         {:else if status === "failed"}{error}
         {:else if status === "saved"}Enregistré{/if}
     </span>
-    <input type="file" accept=".db,.sqlite,.sqlite3" hidden bind:this={fileInput} onchange={importFile}/>
-    <button class="ui-btn" title="Ouvrir une base depuis cet ordinateur" onclick={() => fileInput.click()}>Importer</button>
+    <input type="file" accept=".db,.sqlite,.sqlite3" hidden bind:this={fileInput} onchange={openChosenFile}/>
+    <button class="ui-btn" title="Ouvrir une base depuis cet ordinateur" onclick={chooseFile}>Importer</button>
     <button class={["ui-btn", { "ui-btn-primary" : !global.data.database.exported }]} title="Télécharger {global.data.database.fileName} sur cet ordinateur" onclick={exportFile}>Exporter</button>
     <button class="ui-btn" title="Raccourcis (?)" aria-label="Raccourcis" onclick={() => global.showHelp = true}>?</button>
 </header>

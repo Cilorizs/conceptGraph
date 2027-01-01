@@ -97,9 +97,6 @@ function showExternalMedia() {
 </style>
 
 <div bind:this={graphContainer} id="graph" class="relative min-w-0 flex-1 overflow-hidden touch-none">
-    {#if !global.data.nodes.length}
-    <p class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-center" style="color: var(--graph-ink)">Base vide : importez un fichier .db, ou appuyez sur + pour ajouter un nœud.</p>
-    {/if}
     {#if global.isMediaBlocked}
     <div class="media ui-surface" role="status">
         <span>Cette base veut charger des médias d'autres sites, qui sauraient que vous l'ouvrez.</span>

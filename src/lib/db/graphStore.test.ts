@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import initSqlJs, { type Database } from 'sql.js';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { DEFAULT_STYLE } from './classStyle';
 import { savePositions } from './configurationStore';
 import { applyModification, createTables, loadGraph, type Modification } from './graphStore';
-import { checkDatabase } from './migrate';
+import { checkDatabase, prepareDatabase } from './migrate';
 
 const SQL = await initSqlJs();
 let db: Database;
@@ -28,6 +29,14 @@ test('a new database is valid, empty and ready for a first node', () => {
     const graph = loadGraph(db);
     expect(graph).toMatchObject({ nodes: [], links: [], sqliteSequence: [{ seq: 0 }] });
     expect(graph.classes.map(({ name }) => name)).toEqual(['default']);
+});
+
+test('the example can be opened', () => {
+    const example = new SQL.Database(readFileSync('static/physique-lycee.db'));
+    checkDatabase(example);
+    prepareDatabase(example);
+    expect(loadGraph(example).nodes.length).toBeGreaterThan(100);
+    example.close();
 });
 
 test('the changes survive an export, and can be applied twice', () => {
