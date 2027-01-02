@@ -8,8 +8,9 @@ const RULES = `Tu modifies un graphe de concepts dans un éditeur, à la demande
 
 <graphe>
 - Un nœud a un identifiant, un type, un texte, un niveau et une classe.
-- Le niveau est un entier à partir de 0. Plus il est grand, plus le concept est général : ce qui détaille un nœud est à un niveau plus petit que lui.
-- Un lien va du concept général (from) vers celui qui le détaille ou en dépend (to). Il y a au plus un lien entre deux nœuds.
+- Le niveau est un entier à partir de 0.
+- Un lien va d'un nœud (from) à un autre (to). Il y a au plus un lien entre deux nœuds.
+- Le sens des niveaux et des liens est donné par les consignes de l'utilisateur ou, à défaut, par le graphe existant.
 - Une classe donne son style à des nœuds de même nature. Réutilise celles du graphe quand elles conviennent, et crée les autres dans « classes ».
 </graphe>
 

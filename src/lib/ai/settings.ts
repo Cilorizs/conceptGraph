@@ -18,8 +18,8 @@ export const DEFAULT_INSTRUCTIONS = `Un nœud est un concept : soit une seule pr
 - Écris les propositions en Markdown, avec d'abord leur propre titre, court et unique : « ### Nom du théorème ou de l'objet défini ».
 - Une seule proposition par nœud. Préfère beaucoup de petits nœuds à quelques gros.
 - Les titres ont leur propre classe.
-- Le nombre de niveaux n'est pas limité : il suit la profondeur réelle du sujet.
-- Relie chaque concept à ceux dont il dépend directement ou qu'il détaille.
+- Un lien va du nœud qui a besoin vers celui dont il a directement besoin : d'un titre vers ce qu'il regroupe, d'un théorème vers sa démonstration et les définitions qu'il emploie, d'un concept vers ses exemples. Il n'y a jamais de cercle.
+- Le niveau d'un nœud vaut 1 + le plus haut niveau parmi ceux vers lesquels il pointe. Le nombre de niveaux n'est pas limité.
 - N'écris que ce dont tu es sûr.`;
 
 export const getModel = (id = localStorage.getItem(MODEL)): Model => models.find((model) => model.id === id) ?? models[0];
