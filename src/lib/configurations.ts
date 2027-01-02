@@ -17,6 +17,8 @@ export type SettingDefinition = {
     format?: 'multiplier' | 'thousands' | 'precise' | 'degrees' | 'pixels';
     /** A color is a number too: 0xrrggbb. */
     isColor?: boolean;
+    /** Names of the values 0, 1, 2…, shown as buttons. They are saved as numbers: new ones go at the end. */
+    choices?: readonly string[];
     /** Has the same value in every configuration, which all save it. */
     isShared?: boolean;
 };
@@ -71,6 +73,9 @@ const forces: SettingDefinition[] = [
     { key: 'chargeTicksSkipped', label: 'Pas sautés', section: 'Forces', default: 2, min: 0, max: 10 }
 ];
 
+/** How the branches of the tree are placed. `TREE_SHAPES` has the same order. */
+const treeShapes = ['Étoile', 'Horizontal', 'Vertical', '↓ Bas', '↑ Haut', '← Gauche', '→ Droite', 'Par niveau', 'Anneaux', 'Liste'] as const;
+
 export const configurationDefinitions = {
     '2d': { label: '2D', table: 'View2D', axes: ['x', 'y'], settings: [...display(16, 1.6), ...forces] },
     '3d': {
@@ -94,7 +99,11 @@ export const configurationDefinitions = {
     },
     tree: {
         label: 'Arbre', table: 'Tree', axes: [],
-        settings: [{ key: 'depth', label: 'Niveaux', section: 'Affichage', default: 2, min: 1, max: 4 }, ...display(16, 1.12)]
+        settings: [
+            { key: 'shape', label: 'Disposition', section: 'Disposition', default: 0, min: 0, max: treeShapes.length - 1, choices: treeShapes },
+            { key: 'depth', label: 'Niveaux', section: 'Affichage', default: 2, min: 1, max: 6 },
+            ...display(16, 1.12)
+        ]
     }
 } as const satisfies Record<string, ConfigurationDefinition>;
 
@@ -115,8 +124,8 @@ export function pickSettings(definition: ConfigurationDefinition, values: unknow
     const source = (typeof values === 'object' && values !== null ? values : {}) as Record<string, unknown>;
     return Object.fromEntries(definition.settings
         .filter(({ key }) => Number.isFinite(source[key]))
-        .map(({ key, min, max, isColor }) => {
+        .map(({ key, min, max, isColor, choices }) => {
             const value = Math.min(max, Math.max(min, source[key] as number));
-            return [key, isColor ? Math.round(value) : value];
+            return [key, isColor || choices ? Math.round(value) : value];
         }));
 }

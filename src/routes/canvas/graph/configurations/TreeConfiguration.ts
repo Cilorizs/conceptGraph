@@ -5,7 +5,7 @@ import { layoutTree } from '../treeLayout';
 import { ArrangedConfiguration } from './ArrangedConfiguration';
 import type { GraphHost } from './Configuration';
 
-/** Only the surroundings of the selected node, as a tree growing around it. */
+/** Only the surroundings of the selected node, as a tree growing from it. */
 export class TreeConfiguration extends ArrangedConfiguration {
     private neighbors: number[][] = [];
     private centerId?: number;
@@ -52,7 +52,7 @@ export class TreeConfiguration extends ArrangedConfiguration {
 
     fit() {
         const center = this.centerIndex();
-        if (center !== undefined) this.showAround(center, this.box);
+        if (center !== undefined) this.showAround(center, this.box, true);
     }
 
     goTo(_camera: unknown, index: number) {
@@ -98,7 +98,7 @@ export class TreeConfiguration extends ArrangedConfiguration {
         if (center === undefined) return;
         this.centerId = nodes[center].id;
 
-        const { parents, positions, box } = layoutTree(center, this.neighbors, this.worldSizes(), this.settings.depth);
+        const { parents, positions, box } = layoutTree(center, this.neighbors, this.worldSizes(), this.graph.levels, this.settings.depth, this.settings.shape);
         const x = target[3 * center], y = target[3 * center + 1];
         this.parents = parents;
         this.box = { ...box, x: x + box.x, y: y + box.y };

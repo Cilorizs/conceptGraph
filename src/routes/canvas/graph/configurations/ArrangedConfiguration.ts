@@ -51,10 +51,14 @@ export abstract class ArrangedConfiguration extends Configuration {
 
     protected showBox(box: Box) { this.camera.moveTo(box.x, box.y, Math.min(MAX_ZOOM, this.zoomFor(box))); }
 
-    /** Shows the box, or only what surrounds a node when the text would be too small. */
-    protected showAround(index: number, box: Box) {
-        const { target } = this.graph;
-        if (this.zoomFor(box) >= ArrangedConfiguration.MIN_READABLE_ZOOM) this.showBox(box);
-        else this.camera.moveTo(target[3 * index], target[3 * index + 1], ArrangedConfiguration.MIN_READABLE_ZOOM);
+    /** Shows the box, or only what surrounds a node when the text would be too small. `isFilled`: the node leaves the middle rather than showing the outside of the box. */
+    protected showAround(index: number, box: Box, isFilled = false) {
+        const { target, width, height } = this.graph, zoom = ArrangedConfiguration.MIN_READABLE_ZOOM;
+        if (this.zoomFor(box) >= zoom) return this.showBox(box);
+        const place = (node: number, middle: number, size: number, view: number) => {
+            const room = Math.max(0, (size - 0.94 * view / zoom) / 2);
+            return isFilled ? Math.min(middle + room, Math.max(middle - room, node)) : node;
+        };
+        this.camera.moveTo(place(target[3 * index], box.x, box.width, width), place(target[3 * index + 1], box.y, box.height, height), zoom);
     }
 }
