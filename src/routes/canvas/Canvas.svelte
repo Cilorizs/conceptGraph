@@ -1,6 +1,7 @@
 <script lang="ts">
 import 'katex/dist/katex.min.css';
 import {onMount} from 'svelte';
+import {openAi} from '../ai.svelte';
 import {isKeyTaken} from '../shortcuts';
 import {makeLinks} from './links.ts';
 import {deleteSelectedNodes} from './nodeDeletion.ts';
@@ -46,6 +47,10 @@ function handleKeydown(event: KeyboardEvent) {
     if (event.key === '+' || event.code === 'NumpadAdd' || (event.code === 'Equal' && event.shiftKey)) {
         event.preventDefault();
         addNode();
+    }
+    if (key === 'i') {
+        event.preventDefault(); // the field of the request must not receive it
+        openAi();
     }
     if (key === 'o') showSubgraph();
     if (key === 'p') hideSubgraph();

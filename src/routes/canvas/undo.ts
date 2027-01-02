@@ -41,9 +41,16 @@ export function showConfiguration(id : ConfigurationId){
     global.configuration = id;
 }
 
-function commit(){
+function commit(label? : string){
     isScheduled = false;
-    graphHistory.commit(getState());
+    graphHistory.commit(getState(), Date.now(), label);
+}
+
+/** Undoes together all that `change` does, under this name. */
+export function changeAsOne(label : string, change : () => void){
+    commit();
+    change();
+    commit(label);
 }
 
 export function undo(){

@@ -17,6 +17,12 @@ export function allowExternalMedia(databaseId: string) {
     allowed = true;
 }
 
+/** To call before showing a text that the user did not write nor import: its images wait for a new agreement. */
+export function forbidExternalMedia() {
+    localStorage.removeItem(ALLOWED_KEY);
+    allowed = false;
+}
+
 /** The other site a media comes from, null when it comes from the page or from the database itself. */
 export function getExternalHost(source: string, page = location.href): string | null {
     if (/^data:/i.test(source)) return null; // it may be too long to be parsed for nothing

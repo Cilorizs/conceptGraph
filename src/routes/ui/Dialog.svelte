@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount, type Snippet } from 'svelte';
 
-    type Props = { title : string, compact? : boolean, wide? : boolean, /** Without it, there is only something to read. */ onsubmit? : () => void, oncancel : () => void, children : Snippet };
-    let { title, compact = false, wide = false, onsubmit, oncancel, children } : Props = $props();
+    type Props = { title : string, compact? : boolean, wide? : boolean, /** Without it, there is only something to read. */ onsubmit? : () => void, submitLabel? : string, oncancel : () => void, children : Snippet };
+    let { title, compact = false, wide = false, onsubmit, submitLabel = "Valider", oncancel, children } : Props = $props();
 
     let dialog : HTMLDialogElement;
 
@@ -33,9 +33,9 @@
     <div class="content">{@render children()}</div>
     <footer>
         {#if onsubmit}
-        <span>Échap : annuler · Ctrl+Entrée : valider</span>
+        <span>Échap : annuler · Ctrl+Entrée : {submitLabel.toLowerCase()}</span>
         <button type="button" class="ui-btn" onclick={oncancel}>Annuler</button>
-        <button type="button" class="ui-btn ui-btn-primary" onclick={onsubmit}>Valider</button>
+        <button type="button" class="ui-btn ui-btn-primary" onclick={onsubmit}>{submitLabel}</button>
         {:else}
         <span>Échap : fermer</span>
         <button type="button" class="ui-btn" onclick={oncancel}>Fermer</button>

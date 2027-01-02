@@ -19,6 +19,7 @@ export const shortcuts : [string, [string, string][]][] = [
     ["Modification", [
         ["Modifier le nœud sélectionné", "Double-clic, ou Entrée"],
         ["Ajouter un nœud, relié aux sources", "+"],
+        ["Demander des nœuds à l'IA", "I"],
         ["Relier ou délier les sources et les cibles", "L"],
         ["Supprimer les sources", "Suppr"],
         ["Annuler", "Ctrl+Z"],

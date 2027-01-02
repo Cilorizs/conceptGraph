@@ -57,15 +57,15 @@ export class GraphHistory {
 
     touch(kind : Kind, key : Key){ this.touched[kind].add(key); }
 
-    /** Makes one entry of everything that changed since the last call. */
-    commit(data : GraphData, time = Date.now()){
+    /** Makes one entry of everything that changed since the last call. With a label, it is never part of another gesture. */
+    commit(data : GraphData, time = Date.now(), label? : string){
         const changes = Object.fromEntries(KINDS.map((kind) => [kind, this.compare(kind, data)])) as Changes;
         if(isEmpty(changes)) return;
         const last = this.done.at(-1);
-        const isContinued = last && !this.undone.length && continues(last, changes, time);
+        const isContinued = !label && last && !this.undone.length && continues(last, changes, time);
         const merged = isContinued ? merge(last, changes) : changes;
         const others = isContinued ? this.done.slice(0, -1) : this.done;
-        this.done = isEmpty(merged) ? others : [...others, { ...merged, label : describe(merged), time }].slice(-MAX_ENTRIES);
+        this.done = isEmpty(merged) ? others : [...others, { ...merged, label : label ?? describe(merged), time : label ? 0 : time }].slice(-MAX_ENTRIES);
         this.undone = [];
     }
 

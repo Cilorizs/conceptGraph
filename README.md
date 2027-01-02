@@ -25,6 +25,7 @@ Pour ajouter un exemple : mettre son fichier `.db` dans `static`, l'autoriser da
 | Sélectionner dans un rectangle, sauf en 3D | Maj+glisser ; Ctrl+Maj+glisser pour ajouter |
 | Modifier un nœud | Double-clic, ou `Entrée` |
 | Ajouter un nœud, relié aux sources | `+` |
+| Demander des nœuds à l'IA | `I` |
 | Relier ou délier les sources et les cibles | `L` |
 | Supprimer les nœuds sélectionnés | `Suppr` |
 | Montrer le sous-graphe du nœud, tout remontrer | `O`, `P` (ou `Échap`, sans rien de sélectionné) |
@@ -58,6 +59,15 @@ I = Intégrale(f, 1, 2)
 - `SommeInférieure(f, 0, 2, 8)`, `SommeSupérieure`, `SommeGauche` et `SommeDroite` dessinent des rectangles sous la courbe.
 - `-1 <= x <= 4` et `0 <= y <= 9` choisissent la partie visible, qui se règle sinon toute seule.
 
+## IA
+
+Le bouton `IA` envoie une demande à Claude, qui peut ajouter, modifier, relier et supprimer des nœuds : créer un graphe sur un sujet, développer la sélection, découper un cours collé dans la demande… Les changements sont appliqués directement, et un seul `Ctrl+Z` les annule tous.
+
+- Il faut une [clé API d'Anthropic](https://platform.claude.com), à vos frais. Créez-en une réservée à l'application, avec un plafond de dépense. Claude Opus 5.6 demande qu'Anthropic conserve les échanges 30 jours.
+- La demande part du navigateur vers Anthropic, avec tout le graphe ou seulement le sous-graphe de la sélection. Rien n'est envoyé avant.
+- La clé est oubliée à la fermeture de l'onglet, sauf si vous demandez de la garder. Elle n'est jamais dans la base.
+- Les consignes données à chaque demande se modifient dans la fenêtre. Elles restent dans le navigateur.
+
 ## Développement
 
 Avec [Bun](https://bun.sh) :
@@ -76,6 +86,7 @@ Chaque envoi sur la branche `master` de GitHub publie le site sur GitHub Pages, 
 
 - `src/lib/db` : lecture, conversion et enregistrement de la base (sql.js).
 - `src/lib/configurations.ts` : les vues et leurs réglages.
+- `src/lib/ai` : les consignes, l'appel à Claude et la lecture de sa réponse.
 - `src/routes/canvas/graph` : le dessin (three.js, avec du HTML pour les textes lisibles), les dispositions et la simulation.
 
 `DATABASE_URL` ne sert qu'à `drizzle-kit`, pour inspecter un fichier.
@@ -88,7 +99,8 @@ Une base peut venir de n'importe qui : rien de ce qu'elle contient ne doit s'ex�
 - Le HTML des nœuds Markdown est nettoyé par DOMPurify, avec une liste de balises et d'attributs autorisés (`markdown.ts`).
 - Les formules des graphes sont lues par l'application, qui ne connaît que les opérations et les commandes prévues (`plot/formula.ts`). Le dessin est nettoyé lui aussi.
 - Les images et les sons d'autres sites ne sont chargés qu'avec l'accord de l'utilisateur (`externalMedia.ts`).
-- Une politique CSP, dans `vite.config.ts`, n'autorise que les scripts de l'application.
+- Une politique CSP, dans `vite.config.ts`, n'autorise que les scripts de l'application, et n'ouvre de connexion que vers elle et Anthropic.
+- Les réponses de l'IA sont vérifiées en entier avant d'être appliquées (`ai/proposal.ts`). Si elles contiennent une image ou un son, l'accord pour charger ceux d'autres sites est redemandé.
 
 ## Licence
 

@@ -25,7 +25,7 @@ export default defineConfig({
 					'default-src': ['none'],
 					'script-src': ['self', 'wasm-unsafe-eval'], // SQLite is in WebAssembly
 					'worker-src': ['self'],
-					'connect-src': ['self'],
+					'connect-src': ['self', 'https://api.anthropic.com'], // the AI, with the key of the user
 					'style-src': ['self', 'unsafe-inline'], // the formulas and the classes of the nodes
 					'font-src': ['self', 'data:'],
 					// Those of other sites wait for the user to agree: see externalMedia.ts

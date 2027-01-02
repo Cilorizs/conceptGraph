@@ -5,6 +5,9 @@
     import { restoreFilters } from "./canvas/nodeFilters";
     import { startHistory } from "./canvas/undo.js";
     import { watchExternalMedia } from "./canvas/externalMedia";
+    import { ai } from "./ai.svelte";
+    import AiPrompt from "./AiPrompt.svelte";
+    import AiStatus from "./AiStatus.svelte";
     import Canvas from "./canvas/Canvas.svelte";
     import Editor from "./Editor.svelte";
     import Help from "./Help.svelte";
@@ -60,12 +63,14 @@
         <div class="relative flex min-w-0 flex-1">
             <Canvas/>
             {#if !global.data.nodes.length}<Welcome onexample={(example) => topBar.openExample(example)} onimport={() => topBar.chooseFile()}/>{/if}
+            <AiStatus/>
             {#if isDragging}<div class="drop">Déposez le fichier .db pour l'ouvrir</div>{/if}
         </div>
     </div>
 </div>
 <Editor/>
 <Help/>
+{#if ai.isOpen}<AiPrompt/>{/if}
 
 <style>
     .drop { position: absolute; inset: 8px; z-index: 1; display: grid; place-items: center; border: 2px dashed var(--ui-accent); border-radius: 10px; background: color-mix(in srgb, var(--ui-bg) 80%, transparent); color: var(--ui-text); font-size: 16px; pointer-events: none; }

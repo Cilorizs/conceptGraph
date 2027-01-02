@@ -13,6 +13,7 @@
     import { ConceptGraph } from './canvas/graph/ConceptGraph';
     import { graphHistory, redo, showConfiguration, undo } from './canvas/undo';
     import { isNodeHidden } from './canvas/nodeFilters';
+    import { ai, openAi } from './ai.svelte';
     import ExampleList from './ExampleList.svelte';
     import { conceptGraph, global, pendingModifStorer } from './global.svelte';
     import { createMatcher, toSearchable } from './search';
@@ -290,6 +291,7 @@
         <button class="ui-btn ui-btn-primary" title="Échap" onclick={() => conceptGraph.back()}>{global.backLabel}</button>
     {/if}
     <button class="ui-btn" disabled={!isSimulated} aria-pressed={global.isSimulationToggled && isSimulated} onclick={toggleSimulation}>Simulation</button>
+    <button class="ui-btn" title="Demander des nœuds à l'IA (I)" disabled={ai.status === "running"} onclick={openAi}>IA</button>
     <div class="search">
         <input type="search" class="ui-field" placeholder="Rechercher…" title="Ctrl+F" aria-label="Rechercher un nœud" bind:this={searchInput} bind:value={search} oninput={() => showFound(0)} onkeydown={handleSearchKey}/>
         {#if search}
