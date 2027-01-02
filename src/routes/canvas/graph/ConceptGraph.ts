@@ -1,5 +1,5 @@
 import type * as Three from 'three';
-import { BACKGROUND_KEY, HEIGHT_KEY, configurationIds, isConfigurationId, isLight, isShared, toHexColor, MAX_LABELS_KEY, MAX_WIDTH_KEY, MIN_TEXT_KEY, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
+import { BACKGROUND_KEY, HEIGHT_KEY, configurationIds, isConfigurationId, isLight, isShared, toHexColor, MAX_WIDTH_KEY, MIN_TEXT_KEY, type ConfigurationId, type SavedConfiguration } from '$lib/configurations';
 import type { Class, GraphLink, Node } from '$lib/db/schema';
 import { onNodeClickEvent, onNodeDoubleClickEvent } from '../eventDispacher.ts';
 import { clearSelection, selectSources } from '../nodeSelection.ts';
@@ -166,7 +166,7 @@ export class ConceptGraph implements GraphHost {
         const changed = isShared(key) ? [...this.configurations.values()] : [this.active];
         for (const { settings } of changed) settings[key] = value;
         if (key === BACKGROUND_KEY) this.applyBackground();
-        else if (key === MAX_LABELS_KEY || key === MIN_TEXT_KEY) this.redraw = true; // changes nothing in the layout
+        else if (key === MIN_TEXT_KEY) this.redraw = true; // changes nothing in the layout
         else if (this.root) {
             if (key === MAX_WIDTH_KEY || key === HEIGHT_KEY) {
                 this.labels.setCardSize(this.active.settings[MAX_WIDTH_KEY], this.active.settings[HEIGHT_KEY]);
@@ -421,7 +421,7 @@ export class ConceptGraph implements GraphHost {
 
         this.project();
         let toggled = false;
-        const waiting = this.labels.update(this.nodes, this.sizes, this.projection, this.width, this.height, this.active.textDistance, this.active.settings[MIN_TEXT_KEY], this.active.settings[MAX_LABELS_KEY], (index) => this.active.isCovered(index), (index, size) => {
+        const waiting = this.labels.update(this.nodes, this.sizes, this.projection, this.width, this.height, this.active.textDistance, this.active.settings[MIN_TEXT_KEY], (index) => this.active.isCovered(index), (index, size) => {
             this.active.cardMeasured(this.sizes[index], size);
             this.sizes[index] = size;
             this.dirtyCards.add(index);
@@ -533,7 +533,7 @@ export class ConceptGraph implements GraphHost {
     private isDot(index: number) {
         const { height, depth } = this.projection;
         const minText = this.active.settings[MIN_TEXT_KEY];
-        return minText > 0 && (!isReadable(height[index], this.sizeOf(index), minText) || depth[index] > this.active.textDistance);
+        return !isReadable(height[index], this.sizeOf(index), minText) || depth[index] > this.active.textDistance;
     }
 
     private pick(x: number, y: number): number {

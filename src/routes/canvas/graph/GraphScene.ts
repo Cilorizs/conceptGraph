@@ -52,7 +52,7 @@ const CARD_VERTEX = /* glsl */ `${COMMON}
         // The size is fixed in the world. One pixel is only the least that can be drawn without flickering.
         float text = aCorner.z * pixels.y; // size of the largest one
         // As isReadable() decides it: a text that cannot be read only tires the eye, and a dot takes its place.
-        bool isDot = uMinText > 0.0 && (text < uMinText || center.w > uTextDistance);
+        bool isDot = text < uMinText || center.w > uTextDistance;
         pixels = isDot ? vec2(clamp(text / uMinText * ${MAX_DOT.toFixed(1)}, ${MIN_DOT.toFixed(1)}, ${MAX_DOT.toFixed(1)})) : max(pixels, vec2(1.0));
         vFill = vec4(aFill.rgb, aFill.a * aOpacity);
         vBorder = vec4(aBorder.rgb, aOpacity);

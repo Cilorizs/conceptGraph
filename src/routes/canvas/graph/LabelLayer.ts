@@ -89,7 +89,7 @@ export class LabelLayer {
      * `onMeasured` receives the exact size of the nodes displayed for the first time,
      * `onToggled` the nodes whose HTML appears or disappears.
      */
-    update(nodes: Node[], sizes: CardSize[], p: Projection, viewWidth: number, viewHeight: number, maxDepth: number, minText: number, maxLabels: number,
+    update(nodes: Node[], sizes: CardSize[], p: Projection, viewWidth: number, viewHeight: number, maxDepth: number, minText: number,
         isCovered: (index: number) => boolean, onMeasured: (index: number, size: CardSize) => void, onToggled: (index: number) => void): boolean {
         const readable: number[] = [];
         for (let i = 0; i < nodes.length; i++) {
@@ -100,7 +100,7 @@ export class LabelLayer {
             readable.push(i);
         }
         // Also the order in which the missing HTML is built.
-        const wanted = sortByProximity(readable, p, viewWidth / 2, viewHeight / 2).slice(0, maxLabels);
+        const wanted = sortByProximity(readable, p, viewWidth / 2, viewHeight / 2);
 
         const kept = new Set(wanted);
         for (const [index, element] of this.shown) {
