@@ -6,7 +6,6 @@
     import { refreshHiddenNodes } from './canvas/nodeFilters.ts';
     import { shiftSelectedNodesLvl, updateSelectedNodesLvl } from './canvas/nodeEditing.ts';
     import { MAX_DEPTH, restoreSubgraphSettings, setSubgraphAlone, setSubgraphDepth, setSubgraphMode, subgraphModes, type SubgraphMode } from './canvas/subgraph.ts';
-    import ClassFilter from './ClassFilter.svelte';
     import ClassList from './ClassList.svelte';
     import LevelFilter from './LevelFilter.svelte';
     import ConfigurationSettings from './ConfigurationSettings.svelte';
@@ -52,9 +51,8 @@
                 <button class="ui-btn" title="Monter d'un niveau" aria-label="Monter d'un niveau" disabled={!firstSource} onclick={() => shiftSelectedNodesLvl(1)}>▲</button>
             </div>
         </div>
-        <ClassList/>
     </Section>
-    <Section title="Classes affichées" open><ClassFilter/></Section>
+    <Section title="Classes" open><ClassList/></Section>
     <Section title="Niveaux affichés" open><LevelFilter/></Section>
     <Section title="Sous-graphe" open>
         <div class="ui-group modes">
