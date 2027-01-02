@@ -4,6 +4,7 @@ import { configurationIds, isShared, type ConfigurationId } from "$lib/configura
 import { GraphHistory, linkKey, settingKey, type Entry, type Key, type Kind } from "../history.svelte";
 import { refreshHiddenNodes } from "./nodeFilters";
 import { showLinkChanges } from "./links";
+import { useSelectedEnds } from "./pathEnds";
 
 export const graphHistory = new GraphHistory();
 
@@ -35,6 +36,7 @@ export function changeSetting(key : string, value : number){
 }
 
 export function showConfiguration(id : ConfigurationId){
+    if(id === "paths" && id !== global.configuration) useSelectedEnds();
     conceptGraph.setConfiguration(id);
     global.configuration = id;
 }

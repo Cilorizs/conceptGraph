@@ -14,9 +14,11 @@ export type SettingDefinition = {
     max: number;
     step?: number;
     logarithmic?: boolean;
-    format?: 'multiplier' | 'thousands' | 'precise' | 'degrees' | 'pixels';
+    format?: 'multiplier' | 'thousands' | 'precise' | 'degrees' | 'pixels' | 'more';
     /** A color is a number too: 0xrrggbb. */
     isColor?: boolean;
+    /** Its section is opened at first. */
+    isMain?: boolean;
     /** Names of the values 0, 1, 2…, shown as buttons. They are saved as numbers: new ones go at the end. */
     choices?: readonly string[];
     /** Has the same value in every configuration, which all save it. */
@@ -100,10 +102,14 @@ export const configurationDefinitions = {
     tree: {
         label: 'Arbre', table: 'Tree', axes: [],
         settings: [
-            { key: 'shape', label: 'Disposition', section: 'Disposition', default: 0, min: 0, max: treeShapes.length - 1, choices: treeShapes },
+            { key: 'shape', label: 'Disposition', section: 'Disposition', default: 0, min: 0, max: treeShapes.length - 1, choices: treeShapes, isMain: true },
             { key: 'depth', label: 'Niveaux', section: 'Affichage', default: 2, min: 1, max: 6 },
             ...display(16, 1.12)
         ]
+    },
+    paths: {
+        label: 'Chemins', table: 'Paths', axes: [],
+        settings: [{ key: 'detour', label: 'Détour', section: 'Chemins', default: 0, min: 0, max: 2, format: 'more', isMain: true }, ...display(40, 1)] // every step of a path must be read
     }
 } as const satisfies Record<string, ConfigurationDefinition>;
 

@@ -7,7 +7,7 @@ import type { NodeHTMLElementDrawer } from '../NodeHTMLElementDrawer';
 import type { GraphCamera, Vec3 } from './cameras';
 import { estimateCardSize, isReadable, type CardSize } from './cardMetrics';
 import { createConfiguration } from './configurations';
-import type { Configuration, GraphHost } from './configurations/Configuration';
+import type { Configuration, GraphHost, PathEnds } from './configurations/Configuration';
 import { GraphScene } from './GraphScene';
 import { LabelLayer, type Projection } from './LabelLayer';
 import { highestOf, levelGrowths } from './levelGrowth';
@@ -56,6 +56,7 @@ export class ConceptGraph implements GraphHost {
     growths: number[] = [];
     ends = new Uint32Array(0);
     target = new Float32Array(0);
+    pathEnds: PathEnds = { sources: [], targets: [], avoided: [] };
     /** The nodes to leave out of the graph, as if they were deleted. Call `refilter` when the answer changes. */
     isFiltered: (node: Node) => boolean = () => false;
     /** Called with the name of what `back` does, or null when it does nothing. */
@@ -95,6 +96,7 @@ export class ConceptGraph implements GraphHost {
     private smoothingFrames = 0;
     private simulating = true;
     private controlsEnabled = true;
+    private hovered = -1;
     private dragged: { index: number; position: Vec3 } | null = null;
     /** The last click on a node, that another one can turn into a double click. */
     private lastClick: { nodeId: number; time: number; x: number; y: number } | null = null;
@@ -245,6 +247,7 @@ export class ConceptGraph implements GraphHost {
         };
 
         this.version++;
+        this.hovered = -1;
         this.labels.clear();
         this.dragged = null;
         this.dirtyCards.clear(); // they had other indexes
@@ -307,6 +310,11 @@ export class ConceptGraph implements GraphHost {
     public moveCameraToNode(node: Node) {
         const index = this.indexes.get(node.id);
         if (index !== undefined && this.root) this.active.goTo(this.view, index);
+    }
+
+    public setPathEnds(ends: PathEnds) {
+        this.pathEnds = ends;
+        if (this.root) this.active.pathsChanged();
     }
 
     public back() { if (this.root) this.active.back(); }
@@ -580,6 +588,12 @@ export class ConceptGraph implements GraphHost {
         this.active.nodeDragged(index, position);
     }
 
+    private hover(index: number) {
+        if (index === this.hovered) return;
+        this.hovered = index;
+        this.active.hover(index);
+    }
+
     private click(index: number, event: PointerEvent, x: number, y: number) {
         // With these keys, the user is building a selection: a missed node must not lose it.
         const isExtending = event.ctrlKey || event.shiftKey;
@@ -640,7 +654,9 @@ export class ConceptGraph implements GraphHost {
         root.addEventListener('pointermove', (event) => {
             const [x, y] = local(event);
             if (!pointer) {
-                root.style.cursor = this.controlsEnabled && this.pick(x, y) >= 0 ? 'pointer' : 'grab';
+                const index = this.controlsEnabled ? this.pick(x, y) : -1;
+                root.style.cursor = index >= 0 ? 'pointer' : 'grab';
+                this.hover(index);
                 return;
             }
             if (event.pointerId !== pointer.id) return;
@@ -667,6 +683,7 @@ export class ConceptGraph implements GraphHost {
             this.click(pressed.node, event, ...local(event));
         }, { signal });
         root.addEventListener('pointercancel', release, { signal });
+        root.addEventListener('pointerleave', () => this.hover(-1), { signal });
         root.addEventListener('wheel', (event) => {
             event.preventDefault();
             if (!this.controlsEnabled) return;

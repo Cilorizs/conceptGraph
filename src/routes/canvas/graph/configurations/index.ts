@@ -3,6 +3,7 @@ import type { Configuration } from './Configuration';
 import { FlatConfiguration } from './FlatConfiguration';
 import { GroupsConfiguration } from './GroupsConfiguration';
 import { LevelsConfiguration } from './LevelsConfiguration';
+import { PathsConfiguration } from './PathsConfiguration';
 import { SpaceConfiguration } from './SpaceConfiguration';
 import { TreeConfiguration } from './TreeConfiguration';
 
@@ -11,7 +12,8 @@ const classes: Record<ConfigurationId, new (id: ConfigurationId, saved?: SavedCo
     '3d': SpaceConfiguration,
     levels: LevelsConfiguration,
     groups: GroupsConfiguration,
-    tree: TreeConfiguration
+    tree: TreeConfiguration,
+    paths: PathsConfiguration
 };
 
 export const createConfiguration = (id: ConfigurationId, saved?: SavedConfiguration) => new classes[id](id, saved);

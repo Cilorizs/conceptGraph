@@ -4,6 +4,9 @@ import type { Node } from '$lib/db/schema';
 import type { GraphCamera, Vec3 } from '../cameras';
 import { LINE_CARD_HEIGHT, linkWidth, type CardSize } from '../cardMetrics';
 
+/** Ids of the nodes between which the paths are shown, and of those to go around. */
+export type PathEnds = { sources: number[]; targets: number[]; avoided: number[] };
+
 /** What a configuration may use of the graph it is attached to. */
 export interface GraphHost {
     readonly nodes: Node[];
@@ -18,6 +21,7 @@ export interface GraphHost {
     readonly cardSizes: Float32Array;
     /** Last node selected by the user. */
     readonly selectedId: number | undefined;
+    readonly pathEnds: Readonly<PathEnds>;
     readonly width: number;
     readonly height: number;
     sizeOf(index: number): CardSize;
@@ -100,6 +104,10 @@ export abstract class Configuration {
      */
     click(_index: number, _x: number, _y: number) { return false; }
     back() {}
+    /** The node under the pointer, or -1, is not the same. */
+    hover(_index: number) {}
+    /** `pathEnds` is not the same. */
+    pathsChanged() {}
 
     /** Saved position of a node, completed with zeros. */
     getPosition(nodeId: number): Vec3 | undefined {

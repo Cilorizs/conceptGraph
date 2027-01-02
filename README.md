@@ -2,7 +2,7 @@
 
 **[Ouvrir l'application](https://cilorizs.github.io/conceptGraph/)**
 
-Un éditeur de graphes de concepts, dans le navigateur : des nœuds de texte, de Markdown, de LaTeX ou de graphes de fonctions, rangés par niveaux et reliés entre eux. Un même graphe se voit en 2D, en 3D, par niveaux, par groupes ou en arbre.
+Un éditeur de graphes de concepts, dans le navigateur : des nœuds de texte, de Markdown, de LaTeX ou de graphes de fonctions, rangés par niveaux et reliés entre eux. Un même graphe se voit en 2D, en 3D, par niveaux, par groupes, en arbre, ou par les chemins entre des nœuds.
 
 ## Utilisation
 

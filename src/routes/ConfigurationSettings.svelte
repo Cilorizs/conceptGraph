@@ -2,6 +2,7 @@
     import { toHexColor } from '$lib/configurations';
     import { changeSetting } from './canvas/undo';
     import { conceptGraph, global } from './global.svelte';
+    import PathEnds from './PathEnds.svelte';
     import ColorField from './ui/ColorField.svelte';
     import Section from './ui/Section.svelte';
     import Slider from './ui/Slider.svelte';
@@ -19,12 +20,13 @@
         thousands : (value : number) => `${Math.round(value / 1000)}k`,
         pixels : (value : number) => `${value} px`,
         degrees : (value : number) => `${value}°/s`,
+        more : (value : number) => value ? `+${value}` : '0',
         precise : (value : number) => value.toFixed(4)
     };
 </script>
 
 {#each sections as [title, settings]}
-<Section {title} open={settings.some(({ choices }) => choices)}>
+<Section {title} open={settings.some(({ isMain }) => isMain)}>
     {#each settings as setting}
     {#if setting.isColor}
     <ColorField label={setting.label} bind:value={() => toHexColor(values[setting.key]), (color) => changeSetting(setting.key, parseInt(color.slice(1), 16))}/>
@@ -39,6 +41,7 @@
         logarithmic={setting.logarithmic} format={setting.format && formats[setting.format]} onchange={(value) => changeSetting(setting.key, value)}/>
     {/if}
     {/each}
+    {#if definition.label === 'Chemins' && title === 'Chemins'}<PathEnds/>{/if}
 </Section>
 {/each}
 

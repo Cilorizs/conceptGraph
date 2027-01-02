@@ -5,6 +5,7 @@ import type { LevelRange } from "./canvas/nodeFilters";
 import type { SubgraphMode } from "./canvas/subgraph";
 import type { GraphLink, Node } from "$lib/db/schema";
 import { PendingModifStorer } from "./canvas/pendingModifStorer";
+import type { PathEnds } from "./canvas/graph/configurations/Configuration";
 import {ConceptGraph} from "./canvas/graph/ConceptGraph";
 import {NodeHTMLElementDrawer} from "./canvas/NodeHTMLElementDrawer";
 
@@ -22,6 +23,8 @@ export const global = $state({
     editorData : "",
     editedNodeType : "text" as Node["type"],
     isSimulationToggled : true,
+    /** See `setPathEnds`. */
+    pathEnds : { sources : [], targets : [], avoided : [] } as PathEnds,
     configuration : "2d" as ConfigurationId,
     backLabel : "",
     /** Changes with the settings of the configurations, which are not reactive. */
