@@ -63,15 +63,19 @@ test('gives the same links as walking every path', () => {
     }
 });
 
-test('puts the sources on the left and the targets on the right, without any overlap', () => {
+test.each([['right', 0, 0, 1], ['left', 1, 0, -1], ['down', 2, 1, 1], ['up', 3, 1, -1]])('goes from the sources to the targets to the %s, without any overlap', (_, direction, axis, sign) => {
     const paths = new PathFinder(neighbors, [0], [3, 7], 1), columns = paths.columns();
     expect(columns.get(0)).toBe(0);
     expect(columns.get(3)).toBe(columns.get(7));
     const sizes = Array.from({ length: 9 }, (_, i) => ({ width: 50 + 10 * i, height: 30 + i }));
-    const { positions } = layoutColumns(columns, (a, b) => paths.links.has(paths.linkKey(a, b)), neighbors, sizes);
+    const { positions, box } = layoutColumns(columns, (a, b) => paths.links.has(paths.linkKey(a, b)), neighbors, sizes, direction);
     expect(positions.size).toBe(columns.size);
-    for (const [a, [ax, ay]] of positions) for (const [b, [bx, by]] of positions) {
-        if (columns.get(a)! < columns.get(b)!) expect(ax).toBeLessThan(bx);
-        if (a < b) expect(Math.abs(ax - bx) >= (sizes[a].width + sizes[b].width) / 2 || Math.abs(ay - by) >= (sizes[a].height + sizes[b].height) / 2).toBe(true);
+    for (const [a, [ax, ay]] of positions) {
+        expect(Math.abs(ax - box.x) + sizes[a].width / 2).toBeLessThanOrEqual(box.width / 2 + 0.001);
+        expect(Math.abs(ay - box.y) + sizes[a].height / 2).toBeLessThanOrEqual(box.height / 2 + 0.001);
+        for (const [b, [bx, by]] of positions) {
+            if (columns.get(a)! < columns.get(b)!) expect(sign * [ax, ay][axis]).toBeLessThan(sign * [bx, by][axis]);
+            if (a < b) expect(Math.abs(ax - bx) >= (sizes[a].width + sizes[b].width) / 2 || Math.abs(ay - by) >= (sizes[a].height + sizes[b].height) / 2).toBe(true);
+        }
     }
 });

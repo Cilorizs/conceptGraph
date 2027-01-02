@@ -6,7 +6,7 @@ import { MAX_PAIRS, PathFinder } from '../paths';
 import { ArrangedConfiguration } from './ArrangedConfiguration';
 import type { GraphHost } from './Configuration';
 
-/** Only the paths between some sources and some targets, from left to right. */
+/** Only the paths between some sources and some targets, in the chosen direction. */
 export class PathsConfiguration extends ArrangedConfiguration {
     private neighbors: number[][] = [];
     private paths?: PathFinder;
@@ -18,7 +18,7 @@ export class PathsConfiguration extends ArrangedConfiguration {
     attach(graph: GraphHost, overlay: HTMLElement) {
         super.attach(graph, overlay);
         Object.assign(this.message.style, {
-            position: 'absolute', left: '50%', transform: 'translateX(-50%)', maxWidth: 'calc(100% - 32px)', padding: '6px 14px', borderRadius: '8px',
+            position: 'absolute', maxWidth: 'calc(100% - 32px)', padding: '6px 14px', borderRadius: '8px',
             background: 'var(--ui-raised)', color: 'var(--ui-text)', textAlign: 'center', pointerEvents: 'none', zIndex: '2147483646'
         });
         this.message.setAttribute('role', 'status');
@@ -88,7 +88,7 @@ export class PathsConfiguration extends ArrangedConfiguration {
 
         const { paths } = this;
         if (paths?.nodes.size) {
-            const { positions, box } = layoutColumns(paths.columns(), (a, b) => paths.links.has(paths.linkKey(a, b)), this.neighbors, this.worldSizes());
+            const { positions, box } = layoutColumns(paths.columns(), (a, b) => paths.links.has(paths.linkKey(a, b)), this.neighbors, this.worldSizes(), this.settings.direction);
             this.box = box;
             nodes.forEach((_, i) => {
                 // The hidden nodes wait in the middle, and spread from there when they appear.
@@ -112,6 +112,7 @@ export class PathsConfiguration extends ArrangedConfiguration {
             : !lengths.length ? 'Aucun chemin entre les sources et les cibles' + (this.graph.pathEnds.avoided.length ? ' sans passer par les nœuds évités.' : '.')
             : (least === most ? `Au plus court : ${steps(least)}` : `Au plus court : de ${least} à ${steps(most)}`)
                 + (missing ? ` · ${missing} paire${missing > 1 ? 's' : ''} sur ${pairs} sans chemin` : '');
-        this.message.style.top = lengths.length ? '8px' : '45%';
+        // In a corner, where there is rarely a node, or in the middle of the empty view.
+        Object.assign(this.message.style, lengths.length ? { left: '12px', top: '8px', transform: '' } : { left: '50%', top: '45%', transform: 'translateX(-50%)' });
     }
 }

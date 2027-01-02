@@ -77,6 +77,8 @@ const forces: SettingDefinition[] = [
 
 /** How the branches of the tree are placed. `TREE_SHAPES` has the same order. */
 const treeShapes = ['Étoile', 'Horizontal', 'Vertical', '↓ Bas', '↑ Haut', '← Gauche', '→ Droite', 'Par niveau', 'Anneaux', 'Liste'] as const;
+/** Where the paths go, from the sources to the targets. `layoutColumns` has the same order. */
+const pathDirections = ['→ Droite', '← Gauche', '↓ Bas', '↑ Haut'] as const;
 
 export const configurationDefinitions = {
     '2d': { label: '2D', table: 'View2D', axes: ['x', 'y'], settings: [...display(16, 1.6), ...forces] },
@@ -109,7 +111,11 @@ export const configurationDefinitions = {
     },
     paths: {
         label: 'Chemins', table: 'Paths', axes: [],
-        settings: [{ key: 'detour', label: 'Détour', section: 'Chemins', default: 0, min: 0, max: 2, format: 'more', isMain: true }, ...display(40, 1)] // every step of a path must be read
+        settings: [
+            { key: 'direction', label: 'Sens', section: 'Chemins', default: 0, min: 0, max: pathDirections.length - 1, choices: pathDirections, isMain: true },
+            { key: 'detour', label: 'Détour', section: 'Chemins', default: 0, min: 0, max: 2, format: 'more', isMain: true },
+            ...display(40, 1) // every step of a path must be read
+        ]
     }
 } as const satisfies Record<string, ConfigurationDefinition>;
 
