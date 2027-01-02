@@ -1,12 +1,10 @@
 <script lang="ts">
     import { buildSystem, estimateTokens } from '$lib/ai/prompt';
-    import { DEFAULT_INSTRUCTIONS, forgetKey, getInstructions, getKey, getModel, getScope, isKeyRemembered, models, setInstructions, setKey, setModel, setScope } from '$lib/ai/settings';
+    import { DEFAULT_INSTRUCTIONS, getInstructions, getModel, getScope, models, setInstructions, setModel, setScope } from '$lib/ai/settings';
     import { ai, describeExtract, generate, getExtract } from './ai.svelte';
     import { global } from './global.svelte';
     import Dialog from './ui/Dialog.svelte';
 
-    let hasKey = $state(getKey() !== ''), isRemembered = $state(isKeyRemembered());
-    let key = $state('');
     let modelId = $state(getModel().id);
     let instructions = $state(getInstructions());
     let wantedScope = $state(getScope());
@@ -19,20 +17,14 @@
     let extractLength = $derived(describeExtract(extract, '').length);
     let tokens = $derived(estimateTokens(buildSystem(instructions), ai.request) + Math.ceil(extractLength / 3));
     let price = $derived(tokens * getModel(modelId).inputPrice(tokens) / 1e6);
-    let error = $derived(!ai.request.trim() ? 'Écrivez une demande.' : !hasKey && !key.trim() ? 'Donnez une clé API.'
-        : !hasKey && !/^[!-~]+$/.test(key.trim()) ? 'Cette clé contient des caractères inattendus : copiez-la à nouveau.' : '');
+    let error = $derived(!ai.request.trim() ? 'Écrivez une demande.' : !ai.key.trim() ? 'Donnez une clé API.'
+        : !/^[!-~]+$/.test(ai.key.trim()) ? 'Cette clé contient des caractères inattendus : copiez-la à nouveau.' : '');
 
     const number = new Intl.NumberFormat('fr', { maximumSignificantDigits : 2 });
-
-    function forget(){
-        forgetKey();
-        hasKey = isRemembered = false;
-    }
 
     function submit(){
         isSubmitted = true;
         if(error) return;
-        if(!hasKey) setKey(key.trim(), isRemembered);
         setModel(modelId);
         setScope(wantedScope);
         setInstructions(instructions);
@@ -56,18 +48,10 @@
         </div>
         <p>{extract.nodes.length} nœud{extract.nodes.length > 1 ? 's' : ''} envoyé{extract.nodes.length > 1 ? 's' : ''} à Anthropic, soit environ {number.format(tokens)} tokens ({number.format(price)} $), plus le prix de la réponse.</p>
 
-        {#if hasKey}
-        <div class="row">
-            <p>Clé API gardée {isRemembered ? 'sur cet ordinateur' : "jusqu'à la fermeture de l'onglet"}.</p>
-            <button type="button" class="ui-btn" onclick={forget}>Oublier la clé</button>
-        </div>
-        {:else}
         <label class="key">Clé API Claude
-            <input type="password" class="ui-field" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" bind:value={key}/>
+            <input type="password" class="ui-field" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" bind:value={ai.key}/>
         </label>
-        <label><input type="checkbox" bind:checked={isRemembered}/> Se souvenir sur cet ordinateur</label>
-        <p>Créez une clé réservée à cette application, avec un plafond de dépense, dans la console d'Anthropic. Elle n'est envoyée qu'à Anthropic et n'est jamais dans la base exportée.{#if isRemembered} Les autres sites publiés à l'adresse {location.host} pourront la lire.{/if}</p>
-        {/if}
+        <p>Créez une clé réservée à cette application, avec un plafond de dépense, dans la console d'Anthropic. Elle n'est envoyée qu'à Anthropic et n'est jamais enregistrée : il faudra la redonner après avoir rechargé la page.</p>
 
         <details>
             <summary>Consignes données à chaque demande</summary>

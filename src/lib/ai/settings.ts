@@ -1,5 +1,5 @@
-/** What the browser remembers about the AI. None of it goes in the database: a file received from someone must neither hold a key nor give its own instructions. */
-const KEY = 'ai.key', MODEL = 'ai.model', SCOPE = 'ai.scope', INSTRUCTIONS = 'ai.instructions';
+/** What the browser remembers about the AI. None of it goes in the database: a file received from someone must not give its own instructions. The key is never saved: see `ai.svelte.ts`. */
+const MODEL = 'ai.model', SCOPE = 'ai.scope', INSTRUCTIONS = 'ai.instructions';
 
 /** `inputPrice` is in dollars for a million tokens. `hasFallback`: another model can answer when this one declines. */
 export const models = [
@@ -21,20 +21,6 @@ export const DEFAULT_INSTRUCTIONS = `Un nœud est un concept : soit une seule pr
 - Le nombre de niveaux n'est pas limité : il suit la profondeur réelle du sujet.
 - Relie chaque concept à ceux dont il dépend directement ou qu'il détaille.
 - N'écris que ce dont tu es sûr.`;
-
-/** Kept until the tab is closed or, if the user asks for it, until they forget it. */
-export const getKey = () => sessionStorage.getItem(KEY) ?? localStorage.getItem(KEY) ?? '';
-export const isKeyRemembered = () => localStorage.getItem(KEY) !== null;
-
-export function setKey(key: string, isRemembered: boolean) {
-    forgetKey();
-    (isRemembered ? localStorage : sessionStorage).setItem(KEY, key);
-}
-
-export function forgetKey() {
-    sessionStorage.removeItem(KEY);
-    localStorage.removeItem(KEY);
-}
 
 export const getModel = (id = localStorage.getItem(MODEL)): Model => models.find((model) => model.id === id) ?? models[0];
 export const setModel = (id: ModelId) => localStorage.setItem(MODEL, id);

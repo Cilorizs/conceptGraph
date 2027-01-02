@@ -1,6 +1,6 @@
 import { buildMessage, buildSystem, type Extract } from "$lib/ai/prompt";
 import { ProposalError, readProposal, type Proposal } from "$lib/ai/proposal";
-import { getInstructions, getKey, type Model, type Scope } from "$lib/ai/settings";
+import { getInstructions, type Model, type Scope } from "$lib/ai/settings";
 import type { Class, GraphLink, Node } from "$lib/db/schema";
 import { editedFiles } from "./canvas/embeddedFiles";
 import { applyProposal } from "./canvas/proposalApplication";
@@ -10,6 +10,8 @@ import { global } from "./global.svelte";
 
 export const ai = $state({
     isOpen : false,
+    /** Only in the memory of the page: saved in the browser, it could be read by an extension or another site of the same address. */
+    key : "",
     /** Kept until it succeeds, not to be written again. */
     request : "",
     status : "idle" as "idle" | "running" | "done" | "failed",
@@ -49,7 +51,7 @@ export async function generate(model : Model, scope : Scope){
     ai.message = "Claude réfléchit…";
     try {
         const { askClaude } = await import("$lib/ai/claude"); // not loaded by those who never use it
-        const answer = await askClaude({ key : getKey(), model, system : buildSystem(getInstructions()), message, signal, onText : showProgress });
+        const answer = await askClaude({ key : ai.key.trim(), model, system : buildSystem(getInstructions()), message, signal, onText : showProgress });
         await editorClosed(signal);
         const known = (global.data.nodes as Node[]).filter(({ id }) => sent.has(id));
         const proposal = readProposal(answer, { nodes : known, classNames : global.data.classes.map(({ name } : Class) => name) }, (text) => editedFiles.unfold(text));

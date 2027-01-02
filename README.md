@@ -65,7 +65,7 @@ Le bouton `IA` envoie une demande à Claude, qui peut ajouter, modifier, relier 
 
 - Il faut une [clé API d'Anthropic](https://platform.claude.com), à vos frais. Créez-en une réservée à l'application, avec un plafond de dépense. Claude Opus 5.6 demande qu'Anthropic conserve les échanges 30 jours.
 - La demande part du navigateur vers Anthropic, avec tout le graphe ou seulement le sous-graphe de la sélection. Rien n'est envoyé avant.
-- La clé est oubliée à la fermeture de l'onglet, sauf si vous demandez de la garder. Elle n'est jamais dans la base.
+- La clé n'est jamais enregistrée, ni dans le navigateur ni dans la base : il faut la redonner après avoir rechargé la page, ce que fait aussi l'ouverture d'une autre base.
 - Les consignes données à chaque demande se modifient dans la fenêtre. Elles restent dans le navigateur.
 
 ## Développement
