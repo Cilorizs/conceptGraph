@@ -42,8 +42,7 @@ function handleKeydown(event: KeyboardEvent) {
     if (event.key === '?') global.showHelp = true;
     if (key === 'c') conceptGraph.showAll();
     if (key === 'l' && !event.repeat) makeLinks(global.selectedNode.sources, global.selectedNode.targets);
-    // D may move the camera.
-    if (event.key === 'Delete' || (key === 'd' && !conceptGraph.active.usesLetterKeys)) deleteSelectedNodes();
+    if (event.key === 'Delete') deleteSelectedNodes();
     if (event.key === '+' || event.code === 'NumpadAdd' || (event.code === 'Equal' && event.shiftKey)) {
         event.preventDefault();
         addNode();

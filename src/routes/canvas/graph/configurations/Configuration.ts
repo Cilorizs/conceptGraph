@@ -42,8 +42,6 @@ export abstract class Configuration {
     readonly hasDepth: boolean = false;
     /** Whether the nodes move by themselves, which the user can stop. */
     readonly isSimulated: boolean = false;
-    /** Whether the letters of the keyboard move the camera. */
-    readonly usesLetterKeys: boolean = false;
     protected graph!: GraphHost;
     private positions: Map<number, number[]>;
 

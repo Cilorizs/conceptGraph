@@ -26,7 +26,7 @@ Pour ajouter un exemple : mettre son fichier `.db` dans `static`, l'autoriser da
 | Modifier un nœud | Double-clic, ou `Entrée` |
 | Ajouter un nœud, relié aux sources | `+` |
 | Relier ou délier les sources et les cibles | `L` |
-| Supprimer les nœuds sélectionnés | `Suppr`, ou `D` hors de la 3D |
+| Supprimer les nœuds sélectionnés | `Suppr` |
 | Montrer le sous-graphe du nœud, tout remontrer | `O`, `P` (ou `Échap`, sans rien de sélectionné) |
 | Voir tout le graphe, ou tout le sous-graphe affiché | `C` |
 | Rechercher | `Ctrl+F` ou `/` |
