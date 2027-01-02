@@ -1,5 +1,7 @@
-import { expect, test } from 'vitest';
-import { getSubgraphOfNode } from './subgraph';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { global } from '../global.svelte';
+import { reveal } from './nodeFilters';
+import { getSubgraphOfNode, getSubgraphOfNodes, hideSubgraph, refreshSubgraph, setSubgraphAlone, setSubgraphDepth, showSubgraph } from './subgraph';
 
 const node = (id: number, lvl: number) => ({ id, lvl }) as any;
 const link = (source: any, target: any) => ({ source, target, type: '', data: '' });
@@ -78,4 +80,65 @@ test('depth: applies to the other modes, and leaves no link to a node that is no
             const { nodes, links } = getSubgraphOfNode(first, mode, graph, depth);
             expect(links.every(({ source, target }) => nodes.includes(source) && nodes.includes(target))).toBe(true);
         }
+});
+
+test('puts several subgraphs together, without repeating what they share', () => {
+    const subgraph = getSubgraphOfNodes([first, second], 'below', graph);
+    expect(ids(subgraph.nodes)).toEqual([1, 2, 4, 5, 6]);
+    expect(subgraph.links).toHaveLength(new Set(subgraph.links).size);
+});
+
+beforeEach(() => {
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
+    global.data = { nodes: [top, first, second, middle, shared, low, side, far], links: graph, classes: [], database: { id: 'x' } } as any;
+    global.subgraphStarts = [];
+    global.subgraphNodes = null;
+    global.subgraphDepth = Infinity;
+    global.isSubgraphAlone = false;
+    global.selectedNode.sources.clear();
+});
+const alone = () => global.subgraphNodes && [...global.subgraphNodes].sort((a, b) => a - b);
+const select = (...nodes: any[]) => {
+    global.selectedNode.sources.clear();
+    for (const { id } of nodes) global.selectedNode.sources.add(global.data.nodes.find((node) => node.id === id)!);
+};
+
+test('hides or fades the rest, also once shown', () => {
+    select(first);
+    showSubgraph();
+    expect([alone(), global.subgraphStarts]).toEqual([null, [1]]);
+    setSubgraphAlone(true);
+    expect(alone()).toEqual([1, 4, 5, 6]);
+    setSubgraphDepth(1);
+    expect(alone()).toEqual([1, 4]);
+    setSubgraphAlone(false);
+    expect([alone(), global.subgraphStarts]).toEqual([null, [1]]);
+    expect([hideSubgraph(), hideSubgraph()]).toEqual([true, false]);
+});
+
+test('keeps the nodes that were unlinked or added, until asked again', () => {
+    global.isSubgraphAlone = true;
+    select(first);
+    showSubgraph();
+    global.data.links = global.data.links.filter(({ target }) => target.id !== 6);
+    global.data.nodes.push(node(9, 1));
+    reveal([global.data.nodes.at(-1)!]);
+    refreshSubgraph();
+    expect(alone()).toEqual([1, 4, 5, 6, 9]);
+    setSubgraphDepth(2);
+    expect(alone()).toEqual([1, 4, 5, 9]); // the added one only
+    showSubgraph();
+    expect(alone()).toEqual([1, 4, 5]);
+});
+
+test('shows everything once all the starts are deleted', () => {
+    global.isSubgraphAlone = true;
+    select(first, second);
+    showSubgraph();
+    global.data.nodes = global.data.nodes.filter(({ id }) => id !== 1);
+    refreshSubgraph();
+    expect(alone()).toEqual([1, 2, 4, 5, 6]);
+    global.data.nodes = global.data.nodes.filter(({ id }) => id !== 2);
+    refreshSubgraph();
+    expect(alone()).toBe(null);
 });

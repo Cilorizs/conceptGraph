@@ -15,20 +15,35 @@ export function isLevelHidden({ lvl } : Pick<Node, "lvl">){
     return (min !== null && level < min) || (max !== null && level > max);
 }
 
+/** Whether a node is not in the subgraph that is shown alone, if any. */
+export const isOutsideSubgraph = ({ id } : Pick<Node, "id">) => global.subgraphNodes !== null && !global.subgraphNodes.has(id);
+
+/** What the filters look at. */
+type Filtered = Pick<Node, "id" | "class" | "lvl">;
+
 /** Whether a node is left out of the graph. It stays in the database, and keeps its place. */
-export const isNodeHidden = (node : Pick<Node, "class" | "lvl">) => isClassHidden(node) || isLevelHidden(node);
+export const isNodeHidden = (node : Filtered) => isOutsideSubgraph(node) || isClassHidden(node) || isLevelHidden(node);
 
 /** Hides again what was hidden in this database. To call before the graph is drawn. */
 export function restoreFilters(){
     conceptGraph.isFiltered = isNodeHidden;
     global.hiddenClasses.clear();
     global.levelRange = { min : null, max : null };
+    global.subgraphStarts = [];
+    global.subgraphNodes = null;
     try {
-        const { database, names = [], min, max } = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "{}");
+        const { database, names = [], min, max, subgraph } = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "{}");
         if(database !== global.data.database.id) return;
         for(const { name } of global.data.classes) if(names.includes(name)) global.hiddenClasses.add(name);
         const toLimit = (value : unknown) => Number.isSafeInteger(value) ? value as number : null;
         global.levelRange = { min : toLimit(min), max : toLimit(max) };
+        const known = new Set(global.data.nodes.map(({ id } : Node) => id));
+        const starts = subgraph?.starts.filter((id : number) => known.has(id));
+        if(!starts?.length) return;
+        global.subgraphStarts = starts;
+        global.subgraphAdded = subgraph.added;
+        global.subgraphNodes = new Set<number>([...starts, ...subgraph.nodes]);
+        conceptGraph.holdLayout();
     }
     catch { /* nothing readable: everything is shown */ }
 }
@@ -57,12 +72,18 @@ export function setLevelRange(min : number, max : number){
     refreshHiddenNodes();
 }
 
-/** Shows the nodes of this class and level, by changing as little as possible what is hidden. */
-export function reveal({ class : name, lvl } : { class : string, lvl : number }){
-    const { min, max } = global.levelRange;
-    if(!isNodeHidden({ class : name, lvl })) return;
-    global.hiddenClasses.delete(name);
-    global.levelRange = { min : min === null ? null : Math.min(min, lvl), max : max === null ? null : Math.max(max, lvl) };
+/** Shows these nodes, which may not be in the graph yet, by changing as little as possible what is hidden. */
+export function reveal(nodes : Filtered[]){
+    const hidden = nodes.filter(isNodeHidden);
+    if(!hidden.length) return;
+    for(const { class : name } of hidden) if(name !== null) global.hiddenClasses.delete(name);
+    const { min, max } = global.levelRange, levels = hidden.map(({ lvl }) => lvl ?? 1);
+    global.levelRange = { min : min === null ? null : Math.min(min, ...levels), max : max === null ? null : Math.max(max, ...levels) };
+    if(global.subgraphNodes){
+        const added = hidden.filter(isOutsideSubgraph).map(({ id }) => id);
+        global.subgraphAdded = [...global.subgraphAdded, ...added];
+        global.subgraphNodes = new Set([...global.subgraphNodes, ...added]);
+    }
     refreshHiddenNodes();
 }
 
@@ -70,7 +91,8 @@ export function reveal({ class : name, lvl } : { class : string, lvl : number })
 export function refreshHiddenNodes(){
     const known = new Set(global.data.classes.map(({ name } : Class) => name));
     for(const name of [...global.hiddenClasses]) if(!known.has(name)) global.hiddenClasses.delete(name);
-    localStorage.setItem(HIDDEN_KEY, JSON.stringify({ database : global.data.database.id, names : [...global.hiddenClasses], ...global.levelRange }));
+    const subgraph = global.subgraphNodes ? { starts : global.subgraphStarts, nodes : [...global.subgraphNodes], added : global.subgraphAdded } : undefined;
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify({ database : global.data.database.id, names : [...global.hiddenClasses], ...global.levelRange, subgraph }));
     // Otherwise the next action would change nodes that the user does not see.
     unselect(isNodeHidden);
     conceptGraph.refilter();

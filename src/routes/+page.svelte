@@ -12,6 +12,7 @@
     import Editor from "./Editor.svelte";
     import Help from "./Help.svelte";
     import Sidebar from "./Sidebar.svelte";
+    import SubgraphStatus from "./SubgraphStatus.svelte";
     import TopBar from "./TopBar.svelte";
     import Welcome from "./Welcome.svelte";
 
@@ -63,7 +64,7 @@
         <div class="relative flex min-w-0 flex-1">
             <Canvas/>
             {#if !global.data.nodes.length}<Welcome onexample={(example) => topBar.openExample(example)} onimport={() => topBar.chooseFile()}/>{/if}
-            <AiStatus/>
+            <div class="notices"><SubgraphStatus/><AiStatus/></div>
             {#if isDragging}<div class="drop">Déposez le fichier .db pour l'ouvrir</div>{/if}
         </div>
     </div>
@@ -73,5 +74,8 @@
 {#if ai.isOpen}<AiPrompt/>{/if}
 
 <style>
+    /* Above the nodes, whose z-index can be anything. */
+    .notices { position: absolute; z-index: 2147483647; left: 12px; right: 12px; top: 12px; display: grid; justify-items: center; gap: 8px; pointer-events: none; }
+    .notices > :global(.notice) { max-width: min(640px, 100%); display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--ui-line); border-radius: 8px; pointer-events: auto; }
     .drop { position: absolute; inset: 8px; z-index: 1; display: grid; place-items: center; border: 2px dashed var(--ui-accent); border-radius: 10px; background: color-mix(in srgb, var(--ui-bg) 80%, transparent); color: var(--ui-text); font-size: 16px; pointer-events: none; }
 </style>

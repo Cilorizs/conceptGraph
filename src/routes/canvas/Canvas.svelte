@@ -33,7 +33,8 @@ function handleKeydown(event: KeyboardEvent) {
         return;
     }
     if (event.altKey && /^\p{L}$/u.test(key)) return; // a shortcut of the browser too, such as Alt+D
-    if (event.key === 'Escape' && !clearSelection() && !hideSubgraph()) conceptGraph.back();
+    // What is hidden stays so, as with the other filters: Escape is too easily pressed.
+    if (event.key === 'Escape' && !clearSelection() && (global.subgraphNodes || !hideSubgraph())) conceptGraph.back();
     // On a button or a slider, Enter is for it.
     if (event.key === 'Enter' && !(event.target as HTMLElement).closest?.('button, input, summary') && global.selectedNode.sources.size === 1) {
         event.preventDefault(); // the editor must not receive it

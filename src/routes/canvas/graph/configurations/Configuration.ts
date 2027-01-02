@@ -48,6 +48,8 @@ export abstract class Configuration {
     readonly isSimulated: boolean = false;
     protected graph!: GraphHost;
     private positions: Map<number, number[]>;
+    /** The positions to come back to, while only a part of the graph is arranged. */
+    private heldPositions?: Map<number, number[]>;
 
     constructor(readonly id: ConfigurationId, saved?: SavedConfiguration) {
         this.definition = getDefinition(id);
@@ -116,6 +118,12 @@ export abstract class Configuration {
         const result: Vec3 = [0, 0, 0];
         this.definition.axes.forEach((axis, i) => (result['xyz'.indexOf(axis)] = position[i]));
         return result;
+    }
+
+    holdPositions() { this.heldPositions ??= new Map(this.positions); }
+    releasePositions() {
+        this.positions = this.heldPositions ?? this.positions;
+        this.heldPositions = undefined;
     }
 
     /** Keeps the layout for the next time, and returns it as saved in the database. */

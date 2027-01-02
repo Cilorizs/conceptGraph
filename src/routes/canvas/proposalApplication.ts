@@ -48,7 +48,7 @@ function apply({ classes, add, update, remove, link, unlink } : Proposal){
         conceptGraph.updateNode(node);
         conceptGraph.updateNodeLevel(node.id);
     }
-    for(const { class : name, lvl } of add) reveal({ class : name, lvl }); // the new nodes must be seen
+    reveal(add.map(({ name }) => byId.get(name)!)); // the new nodes must be seen
     refreshHiddenNodes();
     showLinkChanges();
 }

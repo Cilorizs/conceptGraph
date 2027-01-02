@@ -11,7 +11,7 @@ export function addNode(){
     const sources : Node[] = [...global.selectedNode.sources];
     const id = ++global.data.sqliteSequence[0].seq;
     const lvl = sources.length ? Math.max(0, (sources[0].lvl ?? 1) - 1) : clampToRange(4);
-    reveal({ class : DEFAULT_CLASS, lvl }); // the new node must be seen
+    reveal([{ id, class : DEFAULT_CLASS, lvl }]); // the new node must be seen
     const index = global.data.nodes.push({id, type : "text", data : "", lvl, class : DEFAULT_CLASS}) - 1;
     const node = global.data.nodes[index]; // reactive, unlike what was pushed
     pendingModifStorer.addNode(id);

@@ -28,13 +28,15 @@ Pour ajouter un exemple : mettre son fichier `.db` dans `static`, l'autoriser da
 | Demander des nœuds à l'IA | `I` |
 | Relier ou délier les sources et les cibles | `L` |
 | Supprimer les nœuds sélectionnés | `Suppr` |
-| Montrer le sous-graphe du nœud, tout remontrer | `O`, `P` (ou `Échap`, sans rien de sélectionné) |
+| Montrer le sous-graphe des nœuds sélectionnés, tout remontrer | `O`, `P` |
 | Voir tout le graphe, ou tout le sous-graphe affiché | `C` |
 | Rechercher | `Ctrl+F` ou `/` |
 | Annuler, rétablir | `Ctrl+Z`, `Ctrl+Maj+Z` ou `Ctrl+Y` |
 | Tout désélectionner | `Échap`, ou clic dans le vide |
 | Revenir en arrière dans une vue | `Échap`, sans sélection ni sous-graphe affiché |
 | Voir tous les raccourcis | `?` |
+
+Le panneau choisit jusqu'où va le sous-graphe, et si le reste est estompé ou masqué. S'il est masqué, la vue se range sans lui, et retrouve ensuite sa disposition d'avant. Les nœuds ajoutés entre-temps restent visibles.
 
 Dans le Markdown, les formules s'écrivent entre `$` dans le texte et entre `$$` sur leur propre ligne.
 

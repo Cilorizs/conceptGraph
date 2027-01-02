@@ -28,9 +28,9 @@ export const shortcuts : [string, [string, string][]][] = [
     ["Navigation", [
         ["Rechercher", "Ctrl+F, ou /"],
         ["Voir tout le graphe, ou le sous-graphe affiché", "C"],
-        ["Afficher le sous-graphe du nœud sélectionné", "O"],
+        ["Afficher le sous-graphe des nœuds sélectionnés", "O"],
         ["Réafficher tout le graphe", "P"],
-        ["Désélectionner, puis tout réafficher, puis revenir en arrière", "Échap"],
+        ["Désélectionner, puis ne plus estomper, puis revenir en arrière", "Échap"],
         ["Afficher cette aide", "?"],
     ]],
     ["En 3D (clavier AZERTY)", [

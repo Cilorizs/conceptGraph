@@ -62,7 +62,7 @@ export class ConceptGraph implements GraphHost {
     /** Called with the name of what `back` does, or null when it does nothing. */
     onBackChange: (label: string | null) => void = () => {};
     onSettingChange: (id: ConfigurationId, key: string, value: number) => void = () => {};
-    /** Called before another configuration takes the place of the active one. */
+    /** Called before another configuration takes the place of the active one, and before the layout is held: the last time it can be saved. */
     onConfigurationLeave: () => void = () => {};
 
     private configurations = new Map<ConfigurationId, Configuration>([[this.active.id, this.active]]);
@@ -83,6 +83,8 @@ export class ConceptGraph implements GraphHost {
     private positions = new Float32Array(0);
     private projection!: Projection;
     private version = 0;
+    /** See `holdLayout`. */
+    private isLayoutHeld = false;
 
     private highlightedLinks = new Set<GraphLink>();
     /** When a subgraph is shown, the links that keep their opacity. */
@@ -200,8 +202,33 @@ export class ConceptGraph implements GraphHost {
         return [...this.configurations.values()].flatMap(({ id, settings }) => Object.entries(settings).map(([key, value]) => ({ id, key, value })));
     }
 
-    /** The layout of the active configuration, as saved in the database. */
-    public getPositions() { return this.root ? this.active.storePositions() : []; }
+    /** The layout of the active configuration, as saved in the database. Nothing while it is held. */
+    public getPositions() { return this.root && !this.isLayoutHeld ? this.active.storePositions() : []; }
+
+    /** Keeps the layouts as they are now: from then on, the nodes move for a time, until `releaseLayout`. */
+    public holdLayout() {
+        if (this.isLayoutHeld) return;
+        this.onConfigurationLeave();
+        if (this.root && this.indexes.size) this.active.storePositions();
+        for (const configuration of this.configurations.values()) configuration.holdPositions();
+        this.isLayoutHeld = true;
+    }
+
+    /** Puts the nodes back where they were. Those added since then go near their neighbors. */
+    public releaseLayout() {
+        if (!this.isLayoutHeld) return;
+        this.isLayoutHeld = false;
+        for (const configuration of this.configurations.values()) configuration.releasePositions();
+        this.indexes.clear(); // start from these positions
+        this.update(this.data);
+    }
+
+    /** Moves the camera to the whole graph, where the configuration has just arranged it. */
+    public reframe() {
+        if (!this.root) return;
+        this.active.beforeFrame();
+        this.fitView();
+    }
 
     /** Must be called when nodes or links were added or removed. */
     public update(data: GraphData) {

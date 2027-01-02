@@ -4,7 +4,7 @@ import { getInstructions, type Model, type Scope } from "$lib/ai/settings";
 import type { Class, GraphLink, Node } from "$lib/db/schema";
 import { editedFiles } from "./canvas/embeddedFiles";
 import { applyProposal } from "./canvas/proposalApplication";
-import { getSubgraphOfNode } from "./canvas/subgraph";
+import { getSubgraphOfNodes } from "./canvas/subgraph";
 import type { SubgraphMode } from "./canvas/subgraph";
 import { global } from "./global.svelte";
 
@@ -32,8 +32,7 @@ export function getExtract(scope : Scope) : Extract {
     const { nodes, links, classes } = global.data as { nodes : Node[], links : GraphLink[], classes : Class[] };
     const selected = [...global.selectedNode.sources] as Node[];
     if(scope === "graph" || !selected.length) return { nodes, links, classes, selected };
-    const ids = new Set(selected.flatMap((start) =>
-        getSubgraphOfNode(start, global.subgraphMode as SubgraphMode, links, global.subgraphDepth).nodes.map(({ id }) => id)));
+    const ids = new Set(getSubgraphOfNodes(selected, global.subgraphMode as SubgraphMode, links, global.subgraphDepth).nodes.map(({ id }) => id));
     return { nodes : nodes.filter(({ id }) => ids.has(id)), links : links.filter(({ source, target }) => ids.has(source.id) && ids.has(target.id)), classes, selected };
 }
 
