@@ -115,6 +115,7 @@ export class ConceptGraph implements GraphHost {
         this.THREE = await import('three');
         await Promise.race([font, new Promise((resolve) => setTimeout(resolve, FONT_DELAY))]);
         this.root = container;
+        this.measure(container);
         this.cleanup = new AbortController();
         this.text = document.createElement('canvas').getContext('2d');
         this.labels = new LabelLayer(this.drawer, () => { this.redraw = true; });
@@ -312,8 +313,9 @@ export class ConceptGraph implements GraphHost {
 
     // What the configurations use, see GraphHost.
 
-    get width() { return this.root!.clientWidth; }
-    get height() { return this.root!.clientHeight; }
+    /** Size of the view. Kept, because reading it from the page in the middle of a frame computes the whole layout again. */
+    width = 0;
+    height = 0;
     get selectedId() { return this.drawer.getSelectedSource(); }
     get cardSizes() { return this.scene.sizes; }
 
@@ -436,7 +438,13 @@ export class ConceptGraph implements GraphHost {
         this.scene.render(this.view.camera, this.view.pixelScale(), Math.min(1e30, this.active.visibleDistance), Math.min(1e30, this.active.textDistance), this.active.settings[MIN_TEXT_KEY]);
     };
 
+    private measure({ clientWidth, clientHeight }: HTMLElement) {
+        this.width = clientWidth;
+        this.height = clientHeight;
+    }
+
     private resize() {
+        this.measure(this.root!);
         this.scene.resize(this.width, this.height);
         this.view.resize(this.width, this.height);
     }
